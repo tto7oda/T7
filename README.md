@@ -41,7 +41,7 @@ ARM build. `beta` is a universal ARM build with beta naming.
 
 1. Clone the repository with its submodules:
    ```bash
-   git clone --recursive --shallow-submodules https://github.com/exteraSquad/exteraGram.git
+   git clone --recursive --shallow-submodules https://github.com/tto7oda/T7.git
    ```
    If you cloned without `--recursive`:
    ```bash
@@ -61,8 +61,8 @@ ARM build. `beta` is a universal ARM build with beta naming.
    Maps key in the [Google Cloud console](https://console.cloud.google.com/google/maps-apis/credentials).
    Do not ship builds with someone else's keys.
 3. [Generate a signing key](https://developer.android.com/studio/publish/app-signing#generate-key)
-   and save the keystore as `TMessagesProj/config/exteraGram.jks`. Debug builds are signed with it
-   too.
+   and save the keystore as `TMessagesProj/config/exteraGram.jks`. The CI workflow creates a temporary
+   signing key for test builds; do not use that temporary key for public releases.
 4. Build:
    ```bash
    ./gradlew :TMessagesProj:assembleFullArm64Debug
