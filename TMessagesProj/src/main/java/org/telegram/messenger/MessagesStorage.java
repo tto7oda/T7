@@ -15827,6 +15827,66 @@ public class MessagesStorage extends BaseController {
         }
     }
 
+    public static class T7MessageHistoryEntry {
+        public final TLRPC.Message message;
+        public final int eventType;
+        public final int eventDate;
+
+        public T7MessageHistoryEntry(TLRPC.Message message, int eventType, int eventDate) {
+            this.message = message;
+            this.eventType = eventType;
+            this.eventDate = eventDate;
+        }
+    }
+
+    private void ensureT7HistoryTable() throws SQLiteException {
+        database.executeFast("CREATE TABLE IF NOT EXISTS t7_message_history (id INTEGER PRIMARY KEY AUTOINCREMENT, dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, event_type INTEGER NOT NULL, event_date INTEGER NOT NULL, data BLOB NOT NULL)").stepThis().dispose();
+    }
+
+    public void getT7MessageHistory(Utilities.Callback<ArrayList<T7MessageHistoryEntry>> callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<T7MessageHistoryEntry> entries = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                ensureT7HistoryTable();
+                cursor = database.queryFinalized("SELECT event_type, event_date, data FROM t7_message_history ORDER BY id DESC LIMIT 100");
+                while (cursor.next()) {
+                    NativeByteBuffer data = cursor.byteBufferValue(2);
+                    if (data == null) {
+                        continue;
+                    }
+                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message != null) {
+                        message.readAttachPath(data, getUserConfig().getClientUserId());
+                        entries.add(new T7MessageHistoryEntry(message, cursor.intValue(0), cursor.intValue(1)));
+                    }
+                    data.reuse();
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+            AndroidUtilities.runOnUIThread(() -> callback.run(entries));
+        });
+    }
+
+    public void clearT7MessageHistory(Runnable callback) {
+        storageQueue.postRunnable(() -> {
+            try {
+                ensureT7HistoryTable();
+                database.executeFast("DELETE FROM t7_message_history").stepThis().dispose();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            if (callback != null) {
+                AndroidUtilities.runOnUIThread(callback);
+            }
+        });
+    }
+
     private void fixUnsupportedMedia(TLRPC.Message message) {
         if (message == null) {
             return;
