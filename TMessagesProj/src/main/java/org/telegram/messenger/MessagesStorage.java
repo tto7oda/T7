@@ -15857,7 +15857,7 @@ public class MessagesStorage extends BaseController {
                     }
                     TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                     if (message != null) {
-                        message.readAttachPath(data, getUserConfig().getClientUserId());
+                        message.readAttachPath(data, getUserConfig().clientUserId);
                         entries.add(new T7MessageHistoryEntry(message, cursor.intValue(0), cursor.intValue(1)));
                     }
                     data.reuse();
