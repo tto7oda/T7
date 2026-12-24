@@ -302,8 +302,7 @@ public class ApplicationLoader extends Application {
         LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
 
-        ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
-        app.initFirebase();
+        // T7 does not use AyuGram's Firebase project. Firebase stays disabled until T7 has its own project.
     }
 
     public static void startPushService() {
