@@ -1473,8 +1473,8 @@
     <string name="T7GhostTyping">Hide typing indicator</string>
     <string name="T7GhostTypingInfo">Stops sending typing and recording indicators.</string>
     <string name="T7MessagesHeader">Messages</string>
-    <string name="T7SaveDeletedMessages">Save deleted messages</string>
-    <string name="T7SaveDeletedMessagesInfo">Keeps a local copy of deleted messages in T7 history on this device.</string>
+    <string name="T7SaveDeletedMessages">Save message history</string>
+    <string name="T7SaveDeletedMessagesInfo">Keeps deleted messages and previous edited versions locally on this device.</string>
     <string name="T7AppearanceHeader">Appearance · Color gradients</string>
     <string name="T7Gradient1">Dark plum</string>
     <string name="T7Gradient2">White and teal</string>
@@ -1482,4 +1482,12 @@
     <string name="T7Gradient4">Graphite</string>
     <string name="T7Gradient5">Silver</string>
     <string name="T7Gradient6">Night violet</string>
+    <string name="T7OpenMessageHistory">Message history</string>
+    <string name="T7ClearMessageHistory">Clear history</string>
+    <string name="T7ClearMessageHistoryConfirm">All saved deleted messages and previous versions will be permanently removed.</string>
+    <string name="T7MessageHistoryTitle">T7 history</string>
+    <string name="T7MessageHistoryEmpty">There are no saved messages yet.</string>
+    <string name="T7HistoryDeleted">Deleted</string>
+    <string name="T7HistoryEdited">Edited</string>
+    <string name="T7HistoryMediaMessage">Media message</string>
 </resources>
