@@ -8,6 +8,7 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.view.View
 import com.exteragram.messenger.T7GhostMode
+import com.exteragram.messenger.T7GhostMode
 import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -41,6 +42,10 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         ))
         items.add(UItem.asShadow())
 
+        items.add(UItem.asHeader(context.getString(R.string.T7PrivacyHeader)))
+        items.add(uCheck(PreferenceItem.READ_RECEIPTS, context.getString(R.string.T7GhostReadReceipts), T7GhostMode.isEnabled(),
+            subtext = context.getString(R.string.T7GhostReadReceiptsInfo)))
+        items.add(UItem.asShadow())
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
         items.add(uCheck(PreferenceItem.GRADIENT_1, context.getString(R.string.T7Gradient1), selected == 0,
             subtext = "#0d080f → #2a0f1f"))
