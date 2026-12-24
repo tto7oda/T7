@@ -14941,20 +14941,26 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser) {
+                        boolean saveT7History = isT7DeletedHistoryEnabled();
+                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !saveT7History) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);
                         if (data != null) {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                            message.readAttachPath(data, currentUser);
-                            if (deletedMessages != null) {
-                                deletedMessages.add(message);
+                            if (message != null) {
+                                message.readAttachPath(data, currentUser);
+                                if (saveT7History) {
+                                    saveT7MessageHistory(did, message, 0);
+                                }
+                                if (deletedMessages != null) {
+                                    deletedMessages.add(message);
+                                }
+                                if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
+                                    addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
+                                }
                             }
                             data.reuse();
-                            if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
-                                addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
-                            }
 
                             if (did == currentUser) {
                                 long savedDialogId = MessageObject.getSavedDialogId(currentUser, message);
@@ -15770,6 +15776,43 @@ public class MessagesStorage extends BaseController {
             return markMessagesAsDeletedInternal(channelId, mid, deleteFiles);
         }
         return null;
+    }
+
+    private boolean isT7DeletedHistoryEnabled() {
+        return ApplicationLoader.applicationContext != null
+                && ApplicationLoader.applicationContext
+                .getSharedPreferences("t7_history", 0)
+                .getBoolean("save_deleted_messages", false);
+    }
+
+    private void saveT7MessageHistory(long dialogId, TLRPC.Message message, int eventType) {
+        if (message == null) {
+            return;
+        }
+        SQLitePreparedStatement statement = null;
+        NativeByteBuffer buffer = null;
+        try {
+            database.executeFast("CREATE TABLE IF NOT EXISTS t7_message_history (id INTEGER PRIMARY KEY AUTOINCREMENT, dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, event_type INTEGER NOT NULL, event_date INTEGER NOT NULL, data BLOB NOT NULL)").stepThis().dispose();
+            buffer = new NativeByteBuffer(message.getObjectSize());
+            message.serializeToStream(buffer);
+            statement = database.executeFast("INSERT INTO t7_message_history (dialog_id, message_id, event_type, event_date, data) VALUES (?, ?, ?, ?, ?)");
+            statement.requery();
+            statement.bindLong(1, dialogId);
+            statement.bindInteger(2, message.id);
+            statement.bindInteger(3, eventType);
+            statement.bindInteger(4, (int) (System.currentTimeMillis() / 1000L));
+            statement.bindByteBuffer(5, buffer);
+            statement.step();
+        } catch (Exception e) {
+            FileLog.e(e);
+        } finally {
+            if (statement != null) {
+                statement.dispose();
+            }
+            if (buffer != null) {
+                buffer.reuse();
+            }
+        }
     }
 
     private void fixUnsupportedMedia(TLRPC.Message message) {
