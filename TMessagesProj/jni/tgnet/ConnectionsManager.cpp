@@ -3415,22 +3415,31 @@ std::string base64UrlDecode(std::string base64) {
 }
 
 inline std::string decodeSecret(std::string secret) {
-    bool allHex = true;
+    bool allHex = !secret.empty();
     for (char i : secret) {
         if (!((i >= '0' && i <= '9') || (i >= 'a' && i <= 'f') || (i >= 'A' && i <= 'F'))) {
             allHex = false;
             break;
         }
     }
-    if (allHex) {
-        size_t size = secret.size() / 2;
-        char *result = new char[size];
-        for (int32_t i = 0; i < size; i++) {
-            result[i] = (char) (char2int(secret[i * 2]) * 16 + char2int(secret[i * 2 + 1]));
+    // Hex MTProto secrets must contain complete byte pairs.
+    if (allHex && (secret.size() % 2 == 0)) {
+        const size_t size = secret.size() / 2;
+        std::string decoded;
+        decoded.resize(size);
+        for (size_t i = 0; i < size; i++) {
+            decoded[i] = (char) (char2int(secret[i * 2]) * 16 + char2int(secret[i * 2 + 1]));
         }
-        secret = std::string(result, size);
-        delete[] result;
-        return secret;
+        return decoded;
+    }
+
+    // Accept both Base64URL (- and _) and standard Base64 (+ and /).
+    for (char &c : secret) {
+        if (c == '+') {
+            c = '-';
+        } else if (c == '/') {
+            c = '_';
+        }
     }
     return base64UrlDecode(secret);
 }
