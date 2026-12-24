@@ -1463,6 +1463,9 @@
     <!-- T7 -->
     <string name="T7SettingsTitle">T7 Settings</string>
     <string name="T7SettingsHeader">T7</string>
+    <string name="T7PrivacyHeader">Privacy</string>
+    <string name="T7GhostMode">Ghost Mode</string>
+    <string name="T7GhostModeInfo">Hides read receipts in regular chats, your online status and typing. Not active in Secret Chats or Stories yet.</string>
     <string name="T7AppearanceHeader">Appearance · Color gradients</string>
     <string name="T7Gradient1">Dark plum</string>
     <string name="T7Gradient2">White and teal</string>
