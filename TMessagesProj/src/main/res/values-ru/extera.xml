@@ -1427,8 +1427,8 @@
     <string name="T7GhostTyping">Скрывать набор текста</string>
     <string name="T7GhostTypingInfo">Не отправляет индикаторы набора текста и записи голосового сообщения.</string>
     <string name="T7MessagesHeader">Сообщения</string>
-    <string name="T7SaveDeletedMessages">Сохранять удалённые сообщения</string>
-    <string name="T7SaveDeletedMessagesInfo">Сохраняет локальную копию удалённых сообщений в истории T7 на этом устройстве.</string>
+    <string name="T7SaveDeletedMessages">Сохранять историю сообщений</string>
+    <string name="T7SaveDeletedMessagesInfo">Сохраняет удалённые сообщения и предыдущие версии отредактированных сообщений на этом устройстве.</string>
     <string name="T7AppearanceHeader">Внешний вид · Цветовые градиенты</string>
     <string name="T7Gradient1">Тёмная слива</string>
     <string name="T7Gradient2">Белый и бирюзовый</string>
@@ -1436,4 +1436,12 @@
     <string name="T7Gradient4">Графит</string>
     <string name="T7Gradient5">Серебро</string>
     <string name="T7Gradient6">Ночная фиалка</string>
+    <string name="T7OpenMessageHistory">История сообщений</string>
+    <string name="T7ClearMessageHistory">Очистить историю</string>
+    <string name="T7ClearMessageHistoryConfirm">Все сохранённые удалённые сообщения и предыдущие версии будут удалены без возможности восстановления.</string>
+    <string name="T7MessageHistoryTitle">История T7</string>
+    <string name="T7MessageHistoryEmpty">Сохранённых сообщений пока нет.</string>
+    <string name="T7HistoryDeleted">Удалено</string>
+    <string name="T7HistoryEdited">Изменено</string>
+    <string name="T7HistoryMediaMessage">Сообщение с медиафайлом</string>
 </resources>
