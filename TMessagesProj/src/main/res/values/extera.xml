@@ -13,7 +13,7 @@
 
 <resources>
     <string name="exteraAppName" translatable="false">T7</string>
-    <string name="Preferences">T7 Preferences</string>
+    <string name="Preferences">exteraGram Preferences</string>
 
     <!-- Main Menu -->
     <string name="Links">Links</string>
