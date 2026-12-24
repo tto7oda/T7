@@ -20,7 +20,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
     }
 
     private val preferences by lazy {
-        requireContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     }
 
     override fun getTitle(): String = getString(R.string.T7SettingsTitle)
