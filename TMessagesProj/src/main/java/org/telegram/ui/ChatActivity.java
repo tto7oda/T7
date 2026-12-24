@@ -46833,7 +46833,7 @@ public class ChatActivity extends BaseFragment implements
             for (int i = 0; i < entries.size(); i++) {
                 MessagesStorage.T7MessageHistoryEntry entry = entries.get(i);
                 String type = getString(entry.eventType == 1 ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                String preview = entry.message.message == null || entry.message.message.isBlank()
+                String preview = entry.message.message == null || entry.message.message.trim().isEmpty()
                         ? getString(R.string.T7HistoryMediaMessage)
                         : entry.message.message.replace('\n', ' ').trim();
                 if (preview.length() > 72) {
@@ -46845,7 +46845,7 @@ public class ChatActivity extends BaseFragment implements
                     .setTitle(getString(R.string.T7MessageHistoryTitle))
                     .setItems(labels, (dialog, which) -> {
                         MessagesStorage.T7MessageHistoryEntry entry = entries.get(which);
-                        String body = entry.message.message == null || entry.message.message.isBlank()
+                        String body = entry.message.message == null || entry.message.message.trim().isEmpty()
                                 ? getString(R.string.T7HistoryMediaMessage)
                                 : entry.message.message;
                         AlertDialog detail = new AlertDialog.Builder(context, resourceProvider)
