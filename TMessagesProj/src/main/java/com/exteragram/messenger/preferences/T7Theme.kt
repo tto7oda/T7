@@ -23,6 +23,7 @@ internal object T7Theme {
         0xFF322838.toInt()
     )
 
+    @JvmStatic
     fun apply(context: Context) {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
