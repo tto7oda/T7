@@ -102,6 +102,9 @@ jobs:
           chmod 600 TMessagesProj/config/exteraGram.jks API_KEYS
 
       - name: Build T7
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
 
       - name: Upload APK
