@@ -42,9 +42,6 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             subtext = "#000000 → #383838 → #858585 → #ffffff"))
         items.add(uCheck(PreferenceItem.GRADIENT_6, getString(R.string.T7Gradient6), selected == 5,
             subtext = "#322838 → #000000"))
-        items.add(UItem.asShadow())
-        items.add(UItem.asHeader(getString(R.string.T7SettingsAboutHeader)))
-        items.add(UItem.asButton(100, getString(R.string.T7SettingsAboutText)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
