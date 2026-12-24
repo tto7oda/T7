@@ -65,13 +65,23 @@ jobs:
             -storepass t7-ci-temporary \
             -keypass t7-ci-temporary \
             -alias t7-ci \
-            -keyalg RSA -keysize 2048 -validity 2 \
+            -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=T7 CI Test,O=T7,C=US"
 
       - name: Build universal test APK
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleAfatRelease
+
+      - name: Verify APK alignment and signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk/afat/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/33.0.1/zipalign" -c -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/33.0.1/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/33.0.1/aapt" dump badging "$APK" | head -n 8
 
       - name: Upload test APK
         uses: actions/upload-artifact@v4
