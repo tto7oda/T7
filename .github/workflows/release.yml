@@ -1,6 +1,7 @@
 name: Build release APK
 on:
   push:
+    branches: [rewrite]
 
 jobs:
   build:
