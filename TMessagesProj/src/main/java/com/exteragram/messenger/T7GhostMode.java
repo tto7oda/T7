@@ -2,15 +2,20 @@
  * T7 privacy controls. Original T7 integration.
  * exteraGram and Telegram source notices remain intact.
  */
-package com.exteragram.messenger
+package com.exteragram.messenger;
 
-import android.content.Context
-import android.content.SharedPreferences
-import org.telegram.messenger.ApplicationLoader
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.telegram.messenger.ApplicationLoader;
 
 /**
- * Ghost Mode controls for the privacy features currently intercepted by T7.
- * Each feature can be enabled independently while the master switch is active.
+ * Stores T7 Ghost Mode preferences.
+ *
+ * The settings are intentionally kept separate from exteraGram preferences.
+ * Network-level interception must consult these methods before suppressing
+ * Telegram updates; changing a preference alone does not guarantee that a
+ * particular protocol event is intercepted.
  */
 public final class T7GhostMode {
     private static final String PREFS = "t7_privacy";
@@ -24,22 +29,27 @@ public final class T7GhostMode {
 
     private static SharedPreferences preferences() {
         Context context = ApplicationLoader.applicationContext;
-        return context == null ? null : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return context == null
+                ? null
+                : context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     private static boolean isFeatureEnabled(String key) {
-        SharedPreferences preferences = preferences();
-        return preferences != null
-                && preferences.getBoolean(KEY_ENABLED, false)
-                && preferences.getBoolean(key, true);
+        SharedPreferences prefs = preferences();
+        return prefs != null
+                && prefs.getBoolean(KEY_ENABLED, false)
+                && prefs.getBoolean(key, true);
     }
 
     public static boolean isEnabled() {
-        SharedPreferences preferences = preferences();
-        return preferences != null && preferences.getBoolean(KEY_ENABLED, false);
+        SharedPreferences prefs = preferences();
+        return prefs != null && prefs.getBoolean(KEY_ENABLED, false);
     }
 
     public static void setEnabled(Context context, boolean enabled) {
+        if (context == null) {
+            return;
+        }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_ENABLED, enabled)
@@ -71,6 +81,9 @@ public final class T7GhostMode {
     }
 
     private static void setFeature(Context context, String key, boolean enabled) {
+        if (context == null) {
+            return;
+        }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(key, enabled)
