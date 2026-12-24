@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t7-android-\${{ github.ref }}
+  group: t7-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -26,8 +26,8 @@ jobs:
 
       - name: Check Telegram API credentials
         env:
-          T7_APP_ID: \${{ secrets.T7_APP_ID }}
-          T7_APP_HASH: \${{ secrets.T7_APP_HASH }}
+          T7_APP_ID: ${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
         run: |
           if [ -z "$T7_APP_ID" ] || [ -z "$T7_APP_HASH" ]; then
             echo "::error::Repository Actions secrets T7_APP_ID and T7_APP_HASH are required."
@@ -60,8 +60,8 @@ jobs:
 
       - name: Prepare temporary build credentials
         env:
-          T7_APP_ID: \${{ secrets.T7_APP_ID }}
-          T7_APP_HASH: \${{ secrets.T7_APP_HASH }}
+          T7_APP_ID: ${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
         run: |
           cat > API_KEYS <<EOF
           APP_ID = $T7_APP_ID
