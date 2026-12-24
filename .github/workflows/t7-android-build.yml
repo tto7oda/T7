@@ -56,12 +56,18 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | sdkmanager --licenses >/dev/null
+          CMAKE_PACKAGE="$(sdkmanager --list | awk '$1 ~ /^cmake;/ {print $1}' | sort -Vu | tail -n 1)"
+          if [ -z "$CMAKE_PACKAGE" ]; then
+            echo "::error::No CMake package is available from the Android SDK repository."
+            exit 1
+          fi
+          echo "Installing $CMAKE_PACKAGE"
           sdkmanager \
             "platform-tools" \
             "platforms;android-37.0" \
             "build-tools;36.0.0" \
             "ndk;29.0.14206865" \
-            "cmake;4.0.0"
+            "$CMAKE_PACKAGE"
 
       - name: Prepare temporary build credentials
         env:
