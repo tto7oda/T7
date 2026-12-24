@@ -17,6 +17,9 @@ class T7PreferencesActivity : BasePreferencesActivity() {
 
     private enum class PreferenceItem {
         GHOST_MODE,
+        GHOST_READ_RECEIPTS,
+        GHOST_ONLINE_STATUS,
+        GHOST_TYPING,
         GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6
     }
 
@@ -28,6 +31,8 @@ class T7PreferencesActivity : BasePreferencesActivity() {
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         val selected = preferences.getInt(KEY_SELECTED_GRADIENT, 0)
+        val ghostEnabled = T7GhostMode.isEnabled()
+
         items.add(UItem.asHeader(context.getString(R.string.T7SettingsHeader)))
         items.add(UItem.asShadow())
 
@@ -35,10 +40,31 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(
             PreferenceItem.GHOST_MODE,
             context.getString(R.string.T7GhostMode),
-            T7GhostMode.isEnabled(),
+            ghostEnabled,
             subtext = context.getString(R.string.T7GhostModeInfo),
             linkAlias = "ghostMode"
         ))
+
+        if (ghostEnabled) {
+            items.add(uCheck(
+                PreferenceItem.GHOST_READ_RECEIPTS,
+                context.getString(R.string.T7GhostReadReceipts),
+                T7GhostMode.shouldHideReadReceipts(),
+                subtext = context.getString(R.string.T7GhostReadReceiptsInfo)
+            ))
+            items.add(uCheck(
+                PreferenceItem.GHOST_ONLINE_STATUS,
+                context.getString(R.string.T7GhostOnlineStatus),
+                T7GhostMode.shouldHideOnlineStatus(),
+                subtext = context.getString(R.string.T7GhostOnlineStatusInfo)
+            ))
+            items.add(uCheck(
+                PreferenceItem.GHOST_TYPING,
+                context.getString(R.string.T7GhostTyping),
+                T7GhostMode.shouldHideTyping(),
+                subtext = context.getString(R.string.T7GhostTypingInfo)
+            ))
+        }
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
@@ -60,6 +86,18 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         when (item.id) {
             PreferenceItem.GHOST_MODE.ordinal + 1 -> {
                 T7GhostMode.setEnabled(context, !T7GhostMode.isEnabled())
+                listView.adapter?.update(true)
+            }
+            PreferenceItem.GHOST_READ_RECEIPTS.ordinal + 1 -> {
+                T7GhostMode.setHideReadReceipts(context, !T7GhostMode.shouldHideReadReceipts())
+                listView.adapter?.update(true)
+            }
+            PreferenceItem.GHOST_ONLINE_STATUS.ordinal + 1 -> {
+                T7GhostMode.setHideOnlineStatus(context, !T7GhostMode.shouldHideOnlineStatus())
+                listView.adapter?.update(true)
+            }
+            PreferenceItem.GHOST_TYPING.ordinal + 1 -> {
+                T7GhostMode.setHideTyping(context, !T7GhostMode.shouldHideTyping())
                 listView.adapter?.update(true)
             }
             in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_6.ordinal + 1) -> {
