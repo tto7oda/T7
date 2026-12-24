@@ -48,6 +48,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         if (item.id in 1..PreferenceItem.entries.size) {
             val selected = item.id - 1
             preferences.edit().putInt(KEY_SELECTED_GRADIENT, selected).apply()
+            T7Theme.apply(context)
             listView.adapter?.update(true)
         }
     }
