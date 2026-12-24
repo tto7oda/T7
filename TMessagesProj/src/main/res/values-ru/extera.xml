@@ -1445,6 +1445,7 @@
     <string name="T7HistoryEdited">Изменено</string>
     <string name="T7HistoryMediaMessage">Сообщение с медиафайлом</string>
 
+    <string name="T7SaveChatHistory">Сохранять удалённые в этом чате</string>
     <string name="T7ModTitle">T7 Mod</string>
     <string name="T7ViewChatHistory">Посмотреть историю удалённых и изменённых</string>
     <string name="T7ExcludeSave">Исключить чат из сохранения удалённых</string>

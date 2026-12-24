@@ -1491,6 +1491,7 @@
     <string name="T7HistoryEdited">Edited</string>
     <string name="T7HistoryMediaMessage">Media message</string>
 
+    <string name="T7SaveChatHistory">Save deleted messages in this chat</string>
     <string name="T7ModTitle">T7 Mod</string>
     <string name="T7ViewChatHistory">View deleted and edited history</string>
     <string name="T7ExcludeSave">Exclude this chat from deleted-message saving</string>

@@ -46775,11 +46775,14 @@ public class ChatActivity extends BaseFragment implements
         }
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
+        boolean saveChat = prefs.getBoolean("save_deleted_messages_" + suffix,
+                prefs.getBoolean("save_deleted_messages", false));
         boolean excludeSave = prefs.getBoolean("exclude_save_" + suffix, false);
         boolean excludeRead = prefs.getBoolean("exclude_read_" + suffix, false);
         boolean excludeTyping = prefs.getBoolean("exclude_typing_" + suffix, false);
         CharSequence[] items = new CharSequence[] {
                 getString(R.string.T7ViewChatHistory),
+                getString(R.string.T7SaveChatHistory) + (saveChat ? "  ✓" : ""),
                 getString(R.string.T7ExcludeSave) + (excludeSave ? "  ✓" : ""),
                 getString(R.string.T7ExcludeReadReceipts) + (excludeRead ? "  ✓" : ""),
                 getString(R.string.T7ExcludeTyping) + (excludeTyping ? "  ✓" : ""),
@@ -46791,15 +46794,18 @@ public class ChatActivity extends BaseFragment implements
                     if (which == 0) {
                         showT7ChatHistory();
                     } else if (which == 1) {
-                        prefs.edit().putBoolean("exclude_save_" + suffix, !excludeSave).apply();
+                        prefs.edit().putBoolean("save_deleted_messages_" + suffix, !saveChat).apply();
                         showT7ChatModMenu();
                     } else if (which == 2) {
-                        prefs.edit().putBoolean("exclude_read_" + suffix, !excludeRead).apply();
+                        prefs.edit().putBoolean("exclude_save_" + suffix, !excludeSave).apply();
                         showT7ChatModMenu();
                     } else if (which == 3) {
-                        prefs.edit().putBoolean("exclude_typing_" + suffix, !excludeTyping).apply();
+                        prefs.edit().putBoolean("exclude_read_" + suffix, !excludeRead).apply();
                         showT7ChatModMenu();
                     } else if (which == 4) {
+                        prefs.edit().putBoolean("exclude_typing_" + suffix, !excludeTyping).apply();
+                        showT7ChatModMenu();
+                    } else if (which == 5) {
                         AlertDialog confirm = new AlertDialog.Builder(context, resourceProvider)
                                 .setTitle(getString(R.string.T7ClearChatHistory))
                                 .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
