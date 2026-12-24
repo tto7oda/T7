@@ -1417,6 +1417,9 @@
     <!-- T7 -->
     <string name="T7SettingsTitle">Настройки T7</string>
     <string name="T7SettingsHeader">T7</string>
+    <string name="T7PrivacyHeader">Приватность</string>
+    <string name="T7GhostMode">Режим призрака</string>
+    <string name="T7GhostModeInfo">Скрывает отметку о прочтении в обычных чатах, ваш онлайн и набор текста. В секретных чатах и историях пока не действует.</string>
     <string name="T7AppearanceHeader">Внешний вид · Цветовые градиенты</string>
     <string name="T7Gradient1">Тёмная слива</string>
     <string name="T7Gradient2">Белый и бирюзовый</string>
