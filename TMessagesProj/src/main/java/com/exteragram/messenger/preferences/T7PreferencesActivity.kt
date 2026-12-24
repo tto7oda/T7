@@ -164,7 +164,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                 "$type · $preview"
             }.toTypedArray()
             val listDialog = AlertDialog.Builder(context, resourceProvider)
-                .setTitle(R.string.T7MessageHistoryTitle)
+                .setTitle(context.getString(R.string.T7MessageHistoryTitle))
                 .setItems(labels) { _, which ->
                     val entry = entries[which]
                     val type = if (entry.eventType == 1) context.getString(R.string.T7HistoryEdited) else context.getString(R.string.T7HistoryDeleted)
@@ -173,7 +173,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                     val detail = AlertDialog.Builder(context, resourceProvider)
                         .setTitle(type)
                         .setMessage(body)
-                        .setPositiveButton(R.string.OK, null)
+                        .setPositiveButton(context.getString(R.string.OK), null)
                     showDialog(detail.create())
                 }
                 .setPositiveButton(R.string.OK, null)
