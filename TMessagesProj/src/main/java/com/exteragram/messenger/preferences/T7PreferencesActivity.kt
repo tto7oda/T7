@@ -20,11 +20,16 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         GHOST_READ_RECEIPTS,
         GHOST_ONLINE_STATUS,
         GHOST_TYPING,
+        SAVE_DELETED_MESSAGES,
         GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6
     }
 
     private val preferences by lazy {
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+    }
+
+    private val historyPreferences by lazy {
+        context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
     }
 
     override fun getTitle(): String = context.getString(R.string.T7SettingsTitle)
@@ -67,6 +72,15 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         }
         items.add(UItem.asShadow())
 
+        items.add(UItem.asHeader(context.getString(R.string.T7MessagesHeader)))
+        items.add(uCheck(
+            PreferenceItem.SAVE_DELETED_MESSAGES,
+            context.getString(R.string.T7SaveDeletedMessages),
+            historyPreferences.getBoolean("save_deleted_messages", false),
+            subtext = context.getString(R.string.T7SaveDeletedMessagesInfo)
+        ))
+        items.add(UItem.asShadow())
+
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
         items.add(uCheck(PreferenceItem.GRADIENT_1, context.getString(R.string.T7Gradient1), selected == 0,
             subtext = "#0d080f → #2a0f1f"))
@@ -98,6 +112,11 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             }
             PreferenceItem.GHOST_TYPING.ordinal + 1 -> {
                 T7GhostMode.setHideTyping(context, !T7GhostMode.shouldHideTyping())
+                listView.adapter?.update(true)
+            }
+            PreferenceItem.SAVE_DELETED_MESSAGES.ordinal + 1 -> {
+                val enabled = historyPreferences.getBoolean("save_deleted_messages", false)
+                historyPreferences.edit().putBoolean("save_deleted_messages", !enabled).apply()
                 listView.adapter?.update(true)
             }
             in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_6.ordinal + 1) -> {
