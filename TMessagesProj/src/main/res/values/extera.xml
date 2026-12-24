@@ -1463,6 +1463,9 @@
     <!-- T7 -->
     <string name="T7SettingsTitle">T7 Settings</string>
     <string name="T7SettingsHeader">T7</string>
+    <string name="T7PrivacyHeader">Privacy · Ghost mode</string>
+    <string name="T7GhostReadReceipts">Hide read receipts</string>
+    <string name="T7GhostReadReceiptsInfo">Stops sending read receipts. Online status and typing indicators are not hidden yet.</string>
     <string name="T7PrivacyHeader">Privacy</string>
     <string name="T7GhostMode">Ghost Mode</string>
     <string name="T7GhostModeInfo">Hides read receipts in regular chats, your online status and typing. Not active in Secret Chats or Stories yet.</string>
