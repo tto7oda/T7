@@ -98,6 +98,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.AvatarCornerType;
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportPanelCell;
 import com.exteragram.messenger.export.ui.ExportUiHelper;
 import com.exteragram.messenger.config.BottomNavigationBar;
@@ -14023,6 +14024,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             Theme.turnOffAutoNight(BulletinFactory.of(this), () -> {
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
+        });
+        io.add(R.drawable.ghost, getString(R.string.T7GhostMode) + (T7GhostMode.isEnabled() ? " ✓" : ""), () -> {
+            T7GhostMode.setEnabled(getParentActivity(), !T7GhostMode.isEnabled());
+            io.dismiss();
         });
         io.addGap();
         MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext);
