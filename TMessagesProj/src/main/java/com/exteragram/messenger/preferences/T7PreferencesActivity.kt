@@ -6,7 +6,6 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
-import android.content.DialogInterface
 import android.view.View
 import com.exteragram.messenger.T7GhostMode
 import org.telegram.messenger.MessagesStorage
@@ -84,8 +83,8 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             historyPreferences.getBoolean("save_deleted_messages", false),
             subtext = context.getString(R.string.T7SaveDeletedMessagesInfo)
         ))
-        items.add(UItem.asButton(PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1, R.drawable.msg_log, context.getString(R.string.T7OpenMessageHistory)))
-        items.add(UItem.asButton(PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1, R.drawable.msg_delete, context.getString(R.string.T7ClearMessageHistory)))
+        items.add(UItem.asButton(PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1, context.getString(R.string.T7OpenMessageHistory)))
+        items.add(UItem.asButton(PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1, context.getString(R.string.T7ClearMessageHistory)))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
