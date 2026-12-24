@@ -128,10 +128,10 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1 -> showT7MessageHistory()
             PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1 -> {
                 val builder = AlertDialog.Builder(context, resourceProvider)
-                    .setTitle(R.string.T7ClearMessageHistory)
-                    .setMessage(R.string.T7ClearMessageHistoryConfirm)
-                    .setNegativeButton(R.string.Cancel, null)
-                    .setPositiveButton(R.string.Delete) { _, _ ->
+                    .setTitle(context.getString(R.string.T7ClearMessageHistory))
+                    .setMessage(context.getString(R.string.T7ClearMessageHistoryConfirm))
+                    .setNegativeButton(context.getString(R.string.Cancel), null)
+                    .setPositiveButton(context.getString(R.string.Delete)) { _, _ ->
                         MessagesStorage.getInstance(currentAccount).clearT7MessageHistory {
                             listView.adapter?.update(true)
                         }
@@ -152,9 +152,9 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
             if (entries.isEmpty()) {
                 val emptyDialog = AlertDialog.Builder(context, resourceProvider)
-                    .setTitle(R.string.T7MessageHistoryTitle)
-                    .setMessage(R.string.T7MessageHistoryEmpty)
-                    .setPositiveButton(R.string.OK, null)
+                    .setTitle(context.getString(R.string.T7MessageHistoryTitle))
+                    .setMessage(context.getString(R.string.T7MessageHistoryEmpty))
+                    .setPositiveButton(context.getString(R.string.OK), null)
                 showDialog(emptyDialog.create())
                 return@getT7MessageHistory
             }
