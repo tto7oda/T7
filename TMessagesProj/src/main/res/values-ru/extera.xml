@@ -1414,4 +1414,14 @@
     <string name="MaximumReactionsGroupValue_many">%d реакций на сообщение</string>
     <string name="MaximumReactionsGroupValue_other">%d реакций на сообщение</string>
     <string name="MaximumReactionsGroupInfo">Ограничьте количество разных реакций, которые можно поставить на сообщение, включая уже отправленные.</string>
+    <!-- T7 -->
+    <string name="T7SettingsTitle">Настройки T7</string>
+    <string name="T7SettingsHeader">T7</string>
+    <string name="T7AppearanceHeader">Внешний вид · Цветовые градиенты</string>
+    <string name="T7Gradient1">Тёмная слива</string>
+    <string name="T7Gradient2">Белый и бирюзовый</string>
+    <string name="T7Gradient3">Глубокий океан</string>
+    <string name="T7Gradient4">Графит</string>
+    <string name="T7Gradient5">Серебро</string>
+    <string name="T7Gradient6">Ночная фиалка</string>
 </resources>
