@@ -18,12 +18,6 @@ jobs:
     name: Build T7 Full ARM64 Debug
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout T7 with submodules
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 1
-
       - name: Check Telegram API credentials
         env:
           T7_APP_ID: ${{ secrets.T7_APP_ID }}
@@ -33,6 +27,12 @@ jobs:
             echo "::error::Repository Actions secrets T7_APP_ID and T7_APP_HASH are required."
             exit 1
           fi
+
+      - name: Checkout T7 with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
 
       - name: Set up Java
         uses: actions/setup-java@v4
