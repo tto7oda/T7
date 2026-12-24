@@ -45,11 +45,6 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          # The action's legacy default "tools" package no longer exists.
-          tools: ''
 
       - name: Install Android SDK components
         run: |
