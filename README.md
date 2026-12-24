@@ -1,30 +1,20 @@
-<p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="exteraGram">
-</p>
-
-<h1 align="center">exteraGram</h1>
+<h1 align="center">T7</h1>
 
 <p align="center">
-  A third-party Telegram client for Android, built on the
-  <a href="https://github.com/DrKLO/Telegram">official sources</a>.
+  A third-party Telegram client for Android, built on official Telegram sources
+  and incorporating components from <a href="https://github.com/exteraSquad/exteraGram">exteraGram</a>.
 </p>
 
 <p align="center">
-  <a href="https://t.me/exteraGram"><img src="https://img.shields.io/badge/Channel-Telegram-blue.svg" alt="Channel"></a>
-  <a href="https://t.me/exteraChat"><img src="https://img.shields.io/badge/Chat-Telegram-blue.svg" alt="Chat"></a>
-  <a href="https://t.me/exteraReleases"><img src="https://img.shields.io/badge/Download-Telegram-blue.svg" alt="Download"></a>
-  <a href="https://crowdin.com/project/exteralocales"><img src="https://img.shields.io/badge/Translate-Crowdin-green.svg" alt="Crowdin"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-orange.svg" alt="License"></a>
 </p>
-
-## What it adds
 
 - Plugins written in Python that can hook into the app, with their own settings and an SDK
   ([`plugins-pysdk`](plugins-pysdk/README.md)).
 - Material You themes, icon packs and alternative app icons.
 - A long list of interface and chat options that the official client does not have.
 
-Releases are published in [@exteraReleases](https://t.me/exteraReleases).
+T7 is an independent project. exteraGram remains credited as an upstream component; see [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md) for attribution requirements.
 
 ## Editions
 
