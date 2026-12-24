@@ -176,7 +176,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                         .setPositiveButton(context.getString(R.string.OK), null)
                     showDialog(detail.create())
                 }
-                .setPositiveButton(R.string.OK, null)
+                .setPositiveButton(context.getString(R.string.OK), null)
             showDialog(listDialog.create())
         }
     }
