@@ -15778,6 +15778,18 @@ public class MessagesStorage extends BaseController {
         return null;
     }
 
+    public void saveT7EditedMessageHistory(long dialogId, int messageId) {
+        if (!isT7DeletedHistoryEnabled()) {
+            return;
+        }
+        storageQueue.postRunnable(() -> {
+            TLRPC.Message previousMessage = getMessageInternal(dialogId, messageId);
+            if (previousMessage != null) {
+                saveT7MessageHistory(dialogId, previousMessage, 1);
+            }
+        });
+    }
+
     private boolean isT7DeletedHistoryEnabled() {
         return ApplicationLoader.applicationContext != null
                 && ApplicationLoader.applicationContext
