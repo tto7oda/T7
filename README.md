@@ -38,6 +38,14 @@ Please visit and support the original projects:
 - [Nagram](https://github.com/NextAlone/Nagram)
 - [Telegram FOSS](https://github.com/Telegram-FOSS-Team/Telegram-FOSS)
 
+### Build compatibility helpers
+
+The original AyuGram4A source references two compatibility classes that are not
+available from its public source checkout: `AyuMessageUtils` and `AyuHistoryHook`.
+T7 includes GPL-2.0 implementations adapted from
+[Fun4Android/NotSoAndroidAyuGram](https://github.com/Fun4Android/NotSoAndroidAyuGram).
+The upstream AyuGram and other applicable copyright notices are retained.
+
 T7 retains the applicable upstream license notices. This project is distributed under
 the terms required by its inherited open-source components. See [LICENSE](LICENSE).
 
