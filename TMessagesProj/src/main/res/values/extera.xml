@@ -1460,4 +1460,14 @@
     <string name="MessageExportStickerToSavedMessages">Sticker sent to **Saved Messages**.</string>
     <string name="MessageExportStickerToUser">Sticker sent to **%1$s**.</string>
     <string name="MessageExportStickerToChats">Sticker sent to **%1$s**.</string>
+    <!-- T7 -->
+    <string name="T7SettingsTitle">T7 Settings</string>
+    <string name="T7SettingsHeader">T7</string>
+    <string name="T7AppearanceHeader">Appearance · Color gradients</string>
+    <string name="T7Gradient1">Dark plum</string>
+    <string name="T7Gradient2">White and teal</string>
+    <string name="T7Gradient3">Deep ocean</string>
+    <string name="T7Gradient4">Graphite</string>
+    <string name="T7Gradient5">Silver</string>
+    <string name="T7Gradient6">Night violet</string>
 </resources>
