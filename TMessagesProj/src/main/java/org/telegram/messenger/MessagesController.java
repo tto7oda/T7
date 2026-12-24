@@ -11533,7 +11533,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
-        if (com.exteragram.messenger.T7GhostMode.shouldHideTyping()) {
+        if (com.exteragram.messenger.T7GhostMode.shouldHideTyping(dialogId)) {
             return false;
         }
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
@@ -14792,7 +14792,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
-        if (com.exteragram.messenger.T7GhostMode.shouldHideReadReceipts()) {
+        if (com.exteragram.messenger.T7GhostMode.shouldHideReadReceipts(task.dialogId)) {
             return;
         }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
