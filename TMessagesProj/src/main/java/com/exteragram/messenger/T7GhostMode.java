@@ -8,8 +8,9 @@ import android.content.Context
 import org.telegram.messenger.ApplicationLoader
 
 /**
- * Minimal T7 privacy preference shared by the settings UI and message controller.
- * The current beta scope covers ordinary-chat read receipts, online status and typing.
+ * T7 privacy preference shared by the settings UI and message controller.
+ * Current scope: suppress read-history requests. Online status and typing indicators
+ * are handled separately and are not disabled by this preference.
  */
 public final class T7GhostMode {
     private static final String PREFS = "t7_privacy";
