@@ -17,6 +17,8 @@ jobs:
   build:
     name: Build T7 Full ARM64 Debug
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
       - name: Check Telegram API credentials
         env:
@@ -45,11 +47,17 @@ jobs:
         with:
           python-version: '3.11'
 
-
       - name: Install Android SDK components
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager \
+          SDKMANAGER="$(find "$ANDROID_HOME" -type f -path '*/bin/sdkmanager' -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::Android SDK command-line tools were not found under $ANDROID_HOME"
+            find "$ANDROID_HOME" -maxdepth 4 -type d -print 2>/dev/null | head -80
+            exit 1
+          fi
+          echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" \
             "platform-tools" \
             "platforms;android-37" \
             "build-tools;36.0.0" \
