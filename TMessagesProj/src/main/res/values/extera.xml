@@ -1490,4 +1490,12 @@
     <string name="T7HistoryDeleted">Deleted</string>
     <string name="T7HistoryEdited">Edited</string>
     <string name="T7HistoryMediaMessage">Media message</string>
+
+    <string name="T7ModTitle">T7 Mod</string>
+    <string name="T7ViewChatHistory">View deleted and edited history</string>
+    <string name="T7ExcludeSave">Exclude this chat from deleted-message saving</string>
+    <string name="T7ExcludeReadReceipts">Read-receipt exception</string>
+    <string name="T7ExcludeTyping">Typing-indicator exception</string>
+    <string name="T7ClearChatHistory">Clear deleted history in this chat</string>
+    <string name="T7ChatHistoryEmpty">There are no saved deleted or edited messages in this chat.</string>
 </resources>

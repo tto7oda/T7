@@ -60,12 +60,30 @@ public final class T7GhostMode {
         return isFeatureEnabled(KEY_READ_RECEIPTS);
     }
 
+    public static boolean shouldHideReadReceipts(long dialogId) {
+        if (!shouldHideReadReceipts()) {
+            return false;
+        }
+        Context context = ApplicationLoader.applicationContext;
+        return context == null || !context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
+                .getBoolean("exclude_read_" + dialogId, false);
+    }
+
     public static boolean shouldHideOnlineStatus() {
         return isFeatureEnabled(KEY_ONLINE_STATUS);
     }
 
     public static boolean shouldHideTyping() {
         return isFeatureEnabled(KEY_TYPING);
+    }
+
+    public static boolean shouldHideTyping(long dialogId) {
+        if (!shouldHideTyping()) {
+            return false;
+        }
+        Context context = ApplicationLoader.applicationContext;
+        return context == null || !context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
+                .getBoolean("exclude_typing_" + dialogId, false);
     }
 
     public static void setHideReadReceipts(Context context, boolean enabled) {

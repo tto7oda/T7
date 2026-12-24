@@ -1444,4 +1444,12 @@
     <string name="T7HistoryDeleted">Удалено</string>
     <string name="T7HistoryEdited">Изменено</string>
     <string name="T7HistoryMediaMessage">Сообщение с медиафайлом</string>
+
+    <string name="T7ModTitle">T7 Mod</string>
+    <string name="T7ViewChatHistory">Посмотреть историю удалённых и изменённых</string>
+    <string name="T7ExcludeSave">Исключить чат из сохранения удалённых</string>
+    <string name="T7ExcludeReadReceipts">Исключение отметок о прочтении</string>
+    <string name="T7ExcludeTyping">Исключение индикатора набора текста</string>
+    <string name="T7ClearChatHistory">Очистить удалённые в этом чате</string>
+    <string name="T7ChatHistoryEmpty">В этом чате пока нет сохранённых удалённых или изменённых сообщений.</string>
 </resources>

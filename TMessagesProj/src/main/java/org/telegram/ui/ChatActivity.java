@@ -134,6 +134,7 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportActivity;
 import com.exteragram.messenger.player.PlayerLauncher;
 import com.exteragram.messenger.player.mini.MiniPlayerUiHelper;
@@ -1960,6 +1961,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int recent_actions = 93;
     private final static int show_pinned = 94;
     private final static int export_history = 98;
+    private final static int t7_mod = 99;
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -4434,6 +4436,8 @@ public class ChatActivity extends BaseFragment implements
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/help", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
                 } else if (id == bot_settings) {
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
+                } else if (id == t7_mod) {
+                    showT7ChatModMenu();
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
                 } else if (id == translate) {
@@ -4854,6 +4858,9 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
+            if (chatMode == MODE_DEFAULT && !isReport()) {
+                headerItem.lazilyAddSubItem(t7_mod, R.drawable.msg_settings, LocaleController.getString(R.string.T7ModTitle));
+            }
             headerItem.lazilyAddSubItem(to_beginning, R.drawable.msg_to_beginning, LocaleController.getString(R.string.ToBeginning));
 
             boolean allowShowPinned = currentChat != null ? (ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_PIN) || ChatObject.isChannel(currentChat)) : (currentEncryptedChat == null ? (currentUser != null) : false);
@@ -46758,6 +46765,100 @@ public class ChatActivity extends BaseFragment implements
         pullingDownAnimateProgress = p;
         fragmentView.invalidate();
         chatListView.invalidate();
+    }
+
+
+    private void showT7ChatModMenu() {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
+        String suffix = Long.toString(dialog_id);
+        boolean excludeSave = prefs.getBoolean("exclude_save_" + suffix, false);
+        boolean excludeRead = prefs.getBoolean("exclude_read_" + suffix, false);
+        boolean excludeTyping = prefs.getBoolean("exclude_typing_" + suffix, false);
+        CharSequence[] items = new CharSequence[] {
+                getString(R.string.T7ViewChatHistory),
+                getString(R.string.T7ExcludeSave) + (excludeSave ? "  ✓" : ""),
+                getString(R.string.T7ExcludeReadReceipts) + (excludeRead ? "  ✓" : ""),
+                getString(R.string.T7ExcludeTyping) + (excludeTyping ? "  ✓" : ""),
+                getString(R.string.T7ClearChatHistory)
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(context, resourceProvider)
+                .setTitle(getString(R.string.T7ModTitle))
+                .setItems(items, (dialog, which) -> {
+                    if (which == 0) {
+                        showT7ChatHistory();
+                    } else if (which == 1) {
+                        prefs.edit().putBoolean("exclude_save_" + suffix, !excludeSave).apply();
+                        showT7ChatModMenu();
+                    } else if (which == 2) {
+                        prefs.edit().putBoolean("exclude_read_" + suffix, !excludeRead).apply();
+                        showT7ChatModMenu();
+                    } else if (which == 3) {
+                        prefs.edit().putBoolean("exclude_typing_" + suffix, !excludeTyping).apply();
+                        showT7ChatModMenu();
+                    } else if (which == 4) {
+                        AlertDialog confirm = new AlertDialog.Builder(context, resourceProvider)
+                                .setTitle(getString(R.string.T7ClearChatHistory))
+                                .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
+                                .setNegativeButton(getString(R.string.Cancel), null)
+                                .setPositiveButton(getString(R.string.Delete), (d, w) ->
+                                        MessagesStorage.getInstance(currentAccount).clearT7MessageHistory(dialog_id, null))
+                                .create();
+                        showDialog(confirm);
+                    }
+                })
+                .setNegativeButton(getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showT7ChatHistory() {
+        MessagesStorage.getInstance(currentAccount).getT7MessageHistory(dialog_id, entries -> {
+            Context context = getContext();
+            if (context == null) {
+                return;
+            }
+            if (entries.isEmpty()) {
+                AlertDialog empty = new AlertDialog.Builder(context, resourceProvider)
+                        .setTitle(getString(R.string.T7MessageHistoryTitle))
+                        .setMessage(getString(R.string.T7ChatHistoryEmpty))
+                        .setPositiveButton(getString(R.string.OK), null)
+                        .create();
+                showDialog(empty);
+                return;
+            }
+            String[] labels = new String[entries.size()];
+            for (int i = 0; i < entries.size(); i++) {
+                MessagesStorage.T7MessageHistoryEntry entry = entries.get(i);
+                String type = getString(entry.eventType == 1 ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
+                String preview = entry.message.message == null || entry.message.message.isBlank()
+                        ? getString(R.string.T7HistoryMediaMessage)
+                        : entry.message.message.replace('\n', ' ').trim();
+                if (preview.length() > 72) {
+                    preview = preview.substring(0, 72) + "…";
+                }
+                labels[i] = type + " · " + preview;
+            }
+            AlertDialog history = new AlertDialog.Builder(context, resourceProvider)
+                    .setTitle(getString(R.string.T7MessageHistoryTitle))
+                    .setItems(labels, (dialog, which) -> {
+                        MessagesStorage.T7MessageHistoryEntry entry = entries.get(which);
+                        String body = entry.message.message == null || entry.message.message.isBlank()
+                                ? getString(R.string.T7HistoryMediaMessage)
+                                : entry.message.message;
+                        AlertDialog detail = new AlertDialog.Builder(context, resourceProvider)
+                                .setTitle(getString(entry.eventType == 1 ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted))
+                                .setMessage(body)
+                                .setPositiveButton(getString(R.string.OK), null)
+                                .create();
+                        showDialog(detail);
+                    })
+                    .setPositiveButton(getString(R.string.OK), null)
+                    .create();
+            showDialog(history);
+        });
     }
 
     private void showChatThemeBottomSheet() {

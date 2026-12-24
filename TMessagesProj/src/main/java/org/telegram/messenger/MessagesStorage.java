@@ -14941,7 +14941,7 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        boolean saveT7History = isT7DeletedHistoryEnabled();
+                        boolean saveT7History = isT7DeletedHistoryEnabled(did);
                         if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !saveT7History) {
                             continue;
                         }
@@ -15779,7 +15779,7 @@ public class MessagesStorage extends BaseController {
     }
 
     public void saveT7EditedMessageHistory(long dialogId, int messageId) {
-        if (!isT7DeletedHistoryEnabled()) {
+        if (!isT7DeletedHistoryEnabled(dialogId)) {
             return;
         }
         storageQueue.postRunnable(() -> {
@@ -15795,6 +15795,19 @@ public class MessagesStorage extends BaseController {
                 && ApplicationLoader.applicationContext
                 .getSharedPreferences("t7_history", 0)
                 .getBoolean("save_deleted_messages", false);
+    }
+
+    private boolean isT7DeletedHistoryEnabled(long dialogId) {
+        if (ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("t7_history", 0);
+        String suffix = Long.toString(dialogId);
+        if (prefs.getBoolean("exclude_save_" + suffix, false)) {
+            return false;
+        }
+        return prefs.getBoolean("save_deleted_messages_" + suffix,
+                prefs.getBoolean("save_deleted_messages", false));
     }
 
     private void saveT7MessageHistory(long dialogId, TLRPC.Message message, int eventType) {
@@ -15869,6 +15882,53 @@ public class MessagesStorage extends BaseController {
                 }
             }
             AndroidUtilities.runOnUIThread(() -> callback.run(entries));
+        });
+    }
+
+
+    public void getT7MessageHistory(long dialogId, Utilities.Callback<ArrayList<T7MessageHistoryEntry>> callback) {
+        storageQueue.postRunnable(() -> {
+            ArrayList<T7MessageHistoryEntry> entries = new ArrayList<>();
+            SQLiteCursor cursor = null;
+            try {
+                ensureT7HistoryTable();
+                cursor = database.queryFinalized(String.format(Locale.US,
+                        "SELECT event_type, event_date, data FROM t7_message_history WHERE dialog_id = %d ORDER BY id DESC LIMIT 200",
+                        dialogId));
+                while (cursor.next()) {
+                    NativeByteBuffer data = cursor.byteBufferValue(2);
+                    if (data == null) {
+                        continue;
+                    }
+                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message != null) {
+                        entries.add(new T7MessageHistoryEntry(message, cursor.intValue(0), cursor.intValue(1)));
+                    }
+                    data.reuse();
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            } finally {
+                if (cursor != null) {
+                    cursor.dispose();
+                }
+            }
+            AndroidUtilities.runOnUIThread(() -> callback.run(entries));
+        });
+    }
+
+    public void clearT7MessageHistory(long dialogId, Runnable callback) {
+        storageQueue.postRunnable(() -> {
+            try {
+                ensureT7HistoryTable();
+                database.executeFast(String.format(Locale.US,
+                        "DELETE FROM t7_message_history WHERE dialog_id = %d", dialogId)).stepThis().dispose();
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            if (callback != null) {
+                AndroidUtilities.runOnUIThread(callback);
+            }
         });
     }
 
