@@ -9,6 +9,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-orange.svg" alt="License"></a>
 </p>
 
+## What T7 adds
+
 - Plugins written in Python that can hook into the app, with their own settings and an SDK
   ([`plugins-pysdk`](plugins-pysdk/README.md)).
 - Material You themes, icon packs and alternative app icons.
