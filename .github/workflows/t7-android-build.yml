@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: t7-android-${{ github.ref }}
+  group: t7-android-\${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -24,13 +24,13 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
-      - name: Check required Telegram API credentials
+      - name: Check Telegram API credentials
         env:
-          T7_APP_ID: ${{ secrets.T7_APP_ID }}
-          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_APP_ID: \${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: \${{ secrets.T7_APP_HASH }}
         run: |
           if [ -z "$T7_APP_ID" ] || [ -z "$T7_APP_HASH" ]; then
-            echo "::error::Add repository Actions secrets T7_APP_ID and T7_APP_HASH before building."
+            echo "::error::Repository Actions secrets T7_APP_ID and T7_APP_HASH are required."
             exit 1
           fi
 
@@ -51,12 +51,17 @@ jobs:
       - name: Install Android SDK components
         run: |
           yes | sdkmanager --licenses >/dev/null
-          sdkmanager             "platform-tools"             "platforms;android-37"             "build-tools;36.0.0"             "ndk;29.0.14206865"             "cmake;4.0.0"
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-37" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "cmake;4.0.0"
 
       - name: Prepare temporary build credentials
         env:
-          T7_APP_ID: ${{ secrets.T7_APP_ID }}
-          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_APP_ID: \${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: \${{ secrets.T7_APP_HASH }}
         run: |
           cat > API_KEYS <<EOF
           APP_ID = $T7_APP_ID
@@ -67,7 +72,13 @@ jobs:
           SIGNING_KEY_STORE_PASSWORD = t7-temporary-build
           EOF
           mkdir -p TMessagesProj/config
-          keytool -genkeypair -v             -keystore TMessagesProj/config/exteraGram.jks             -storepass t7-temporary-build             -alias t7             -keypass t7-temporary-build             -keyalg RSA -keysize 2048 -validity 3650             -dname "CN=T7 Temporary Build, OU=Development, O=T7, L=Unknown, ST=Unknown, C=US"
+          keytool -genkeypair -v \
+            -keystore TMessagesProj/config/exteraGram.jks \
+            -storepass t7-temporary-build \
+            -alias t7 \
+            -keypass t7-temporary-build \
+            -keyalg RSA -keysize 2048 -validity 3650 \
+            -dname "CN=T7 Temporary Build, OU=Development, O=T7, L=Unknown, ST=Unknown, C=US"
 
       - name: Build T7
         run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
