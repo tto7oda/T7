@@ -6,9 +6,12 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.content.DialogInterface
 import android.view.View
 import com.exteragram.messenger.T7GhostMode
+import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
@@ -21,6 +24,8 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         GHOST_ONLINE_STATUS,
         GHOST_TYPING,
         SAVE_DELETED_MESSAGES,
+        OPEN_MESSAGE_HISTORY,
+        CLEAR_MESSAGE_HISTORY,
         GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6
     }
 
@@ -79,6 +84,8 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             historyPreferences.getBoolean("save_deleted_messages", false),
             subtext = context.getString(R.string.T7SaveDeletedMessagesInfo)
         ))
+        items.add(UItem.asButton(PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1, R.drawable.msg_log, context.getString(R.string.T7OpenMessageHistory)))
+        items.add(UItem.asButton(PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1, R.drawable.msg_delete, context.getString(R.string.T7ClearMessageHistory)))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
@@ -119,12 +126,59 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                 historyPreferences.edit().putBoolean("save_deleted_messages", !enabled).apply()
                 listView.adapter?.update(true)
             }
+            PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1 -> showT7MessageHistory()
+            PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1 -> {
+                val builder = AlertDialog.Builder(context, resourceProvider)
+                    .setTitle(R.string.T7ClearMessageHistory)
+                    .setMessage(R.string.T7ClearMessageHistoryConfirm)
+                    .setNegativeButton(R.string.Cancel, null)
+                    .setPositiveButton(R.string.Delete) { _, _ ->
+                        MessagesStorage.getInstance(currentAccount).clearT7MessageHistory {
+                            listView.adapter?.update(true)
+                        }
+                    }
+                showDialog(builder.create())
+            }
             in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_6.ordinal + 1) -> {
                 val selected = item.id - (PreferenceItem.GRADIENT_1.ordinal + 1)
                 preferences.edit().putInt(KEY_SELECTED_GRADIENT, selected).apply()
                 T7Theme.apply(context)
                 listView.adapter?.update(true)
             }
+        }
+    }
+
+
+    private fun showT7MessageHistory() {
+        MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
+            if (entries.isEmpty()) {
+                val emptyDialog = AlertDialog.Builder(context, resourceProvider)
+                    .setTitle(R.string.T7MessageHistoryTitle)
+                    .setMessage(R.string.T7MessageHistoryEmpty)
+                    .setPositiveButton(R.string.OK, null)
+                showDialog(emptyDialog.create())
+                return@getT7MessageHistory
+            }
+            val labels = entries.map { entry ->
+                val type = if (entry.eventType == 1) context.getString(R.string.T7HistoryEdited) else context.getString(R.string.T7HistoryDeleted)
+                val preview = entry.message.message?.take(90)?.replace('\n', ' ') ?: context.getString(R.string.T7HistoryMediaMessage)
+                "$type · $preview"
+            }.toTypedArray()
+            val listDialog = AlertDialog.Builder(context, resourceProvider)
+                .setTitle(R.string.T7MessageHistoryTitle)
+                .setItems(labels) { _, which ->
+                    val entry = entries[which]
+                    val type = if (entry.eventType == 1) context.getString(R.string.T7HistoryEdited) else context.getString(R.string.T7HistoryDeleted)
+                    val body = entry.message.message?.takeIf { it.isNotBlank() }
+                        ?: context.getString(R.string.T7HistoryMediaMessage)
+                    val detail = AlertDialog.Builder(context, resourceProvider)
+                        .setTitle(type)
+                        .setMessage(body)
+                        .setPositiveButton(R.string.OK, null)
+                    showDialog(detail.create())
+                }
+                .setPositiveButton(R.string.OK, null)
+            showDialog(listDialog.create())
         }
     }
 
