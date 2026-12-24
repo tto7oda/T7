@@ -20,13 +20,24 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
     steps:
-      - name: Check Telegram API credentials
+      - name: Check Telegram API and permanent signing credentials
         env:
           T7_APP_ID: ${{ secrets.T7_APP_ID }}
           T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_SIGNING_KEYSTORE_BASE64: ${{ secrets.T7_SIGNING_KEYSTORE_BASE64 }}
+          T7_SIGNING_STORE_PASSWORD: ${{ secrets.T7_SIGNING_STORE_PASSWORD }}
+          T7_SIGNING_KEY_PASSWORD: ${{ secrets.T7_SIGNING_KEY_PASSWORD }}
+          T7_SIGNING_KEY_ALIAS: ${{ secrets.T7_SIGNING_KEY_ALIAS }}
         run: |
-          if [ -z "$T7_APP_ID" ] || [ -z "$T7_APP_HASH" ]; then
-            echo "::error::Repository Actions secrets T7_APP_ID and T7_APP_HASH are required."
+          missing=0
+          for name in T7_APP_ID T7_APP_HASH T7_SIGNING_KEYSTORE_BASE64 T7_SIGNING_STORE_PASSWORD T7_SIGNING_KEY_PASSWORD T7_SIGNING_KEY_ALIAS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository Actions secret $name is required."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Add the missing repository secrets in Settings -> Secrets and variables -> Actions."
             exit 1
           fi
 
@@ -50,7 +61,6 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # Avoid the removed legacy "tools" package; install platform-tools.
           packages: platform-tools
 
       - name: Install Android SDK components
@@ -69,27 +79,27 @@ jobs:
             "ndk;29.0.14206865" \
             "$CMAKE_PACKAGE"
 
-      - name: Prepare temporary build credentials
+      - name: Prepare API keys and permanent signing key
         env:
           T7_APP_ID: ${{ secrets.T7_APP_ID }}
           T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_SIGNING_KEYSTORE_BASE64: ${{ secrets.T7_SIGNING_KEYSTORE_BASE64 }}
+          T7_SIGNING_STORE_PASSWORD: ${{ secrets.T7_SIGNING_STORE_PASSWORD }}
+          T7_SIGNING_KEY_PASSWORD: ${{ secrets.T7_SIGNING_KEY_PASSWORD }}
+          T7_SIGNING_KEY_ALIAS: ${{ secrets.T7_SIGNING_KEY_ALIAS }}
         run: |
           cat > API_KEYS <<EOF
           APP_ID = $T7_APP_ID
           APP_HASH = "$T7_APP_HASH"
           MAPS_V2_API = ""
-          SIGNING_KEY_PASSWORD = t7-temporary-build
-          SIGNING_KEY_ALIAS = t7
-          SIGNING_KEY_STORE_PASSWORD = t7-temporary-build
+          SIGNING_KEY_PASSWORD = $T7_SIGNING_KEY_PASSWORD
+          SIGNING_KEY_ALIAS = $T7_SIGNING_KEY_ALIAS
+          SIGNING_KEY_STORE_PASSWORD = $T7_SIGNING_STORE_PASSWORD
           EOF
           mkdir -p TMessagesProj/config
-          keytool -genkeypair -v \
-            -keystore TMessagesProj/config/exteraGram.jks \
-            -storepass t7-temporary-build \
-            -alias t7 \
-            -keypass t7-temporary-build \
-            -keyalg RSA -keysize 2048 -validity 3650 \
-            -dname "CN=T7 Temporary Build, OU=Development, O=T7, L=Unknown, ST=Unknown, C=US"
+          printf '%s' "$T7_SIGNING_KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/exteraGram.jks
+          keytool -list -keystore TMessagesProj/config/exteraGram.jks -storepass "$T7_SIGNING_STORE_PASSWORD" -alias "$T7_SIGNING_KEY_ALIAS" >/dev/null
+          chmod 600 TMessagesProj/config/exteraGram.jks API_KEYS
 
       - name: Build T7
         run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
