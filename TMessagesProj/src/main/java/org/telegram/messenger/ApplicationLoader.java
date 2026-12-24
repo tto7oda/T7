@@ -428,7 +428,7 @@ public class ApplicationLoader extends Application implements Provider {
         // extera debug
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
-        app.initFirebase();
+        // Firebase initialization is disabled until T7 has its own Firebase project configuration.
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);
