@@ -3299,6 +3299,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         };
         actionBar.setAllowOverlayTitle(true);
         actionBar.setUseContainerForTitles();
+        actionBar.centerTitle();
         ThemeBind.actionBarItemsBackgroundColor(actionBar, Theme.key_actionBarDefaultSelector, getResourceProvider(), false);
         ThemeBind.actionBarItemsBackgroundColor(actionBar, Theme.key_actionBarActionModeDefaultSelector, getResourceProvider(), true);
         ThemeBind.actionBarItemsColor(actionBar, Theme.key_actionBarDefaultIcon, getResourceProvider(), false);
