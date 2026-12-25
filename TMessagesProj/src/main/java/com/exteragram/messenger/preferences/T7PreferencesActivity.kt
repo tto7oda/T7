@@ -8,6 +8,10 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -623,25 +627,23 @@ class T7PreferencesActivity : BaseFragment() {
                 }.start()
             }
         }
-        val glyph = when {
-            title.contains("Приват") || title.contains("призрак") || title.contains("Ghost", true) -> "◈"
-            title.contains("истори", true) || title.contains("удал", true) -> "◷"
-            title.contains("тем", true) || title.contains("оформ", true) -> "✦"
-            title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> "◎"
-            title.contains("плагин", true) -> "⌘"
-            title.contains("основ", true) || title.contains("настрой", true) -> "⚙"
-            title.contains("очист", true) || title.contains("сброс", true) -> "↺"
-            else -> "◇"
+        val iconKind = when {
+            title.contains("Приват", true) || title.contains("призрак", true) || title.contains("Ghost", true) -> T7ActionIcon.Kind.SHIELD
+            title.contains("истори", true) || title.contains("удал", true) -> T7ActionIcon.Kind.HISTORY
+            title.contains("тем", true) || title.contains("оформ", true) -> T7ActionIcon.Kind.PALETTE
+            title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.PROFILE
+            title.contains("плагин", true) -> T7ActionIcon.Kind.PLUGINS
+            title.contains("основ", true) || title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
+            title.contains("очист", true) || title.contains("сброс", true) -> T7ActionIcon.Kind.RESET
+            else -> T7ActionIcon.Kind.GRID
         }
-        val icon = TextView(context).apply {
-            text = glyph
-            textSize = 18f
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            setTextColor(if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)))
-            background = rounded(T7Theme.backgroundColor(context), 12f)
-        }
-        row.addView(icon, LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { marginEnd = dp(12f) })
+        val icon = T7ActionIcon(
+            context,
+            iconKind,
+            if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
+            T7Theme.backgroundColor(context)
+        )
+        row.addView(icon, LinearLayout.LayoutParams(dp(42f), dp(42f)).apply { marginEnd = dp(12f) })
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
         labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
@@ -737,3 +739,121 @@ class T7PreferencesActivity : BaseFragment() {
         private const val KEY_SELECTED_GRADIENT = "selected_gradient"
     }
 }
+
+/**
+ * Small vector-drawn T7 settings icon. Drawing locally avoids emoji/font fallback,
+ * keeps icon geometry crisp at every density and lets the active palette recolor it.
+ */
+private class T7ActionIcon(
+    context: Context,
+    private val kind: Kind,
+    private val tint: Int,
+    surface: Int
+) : View(context) {
+    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID }
+
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = AndroidUtilities.dp(1.8f).toFloat()
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
+        color = tint
+    }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = tint
+        alpha = 28
+    }
+    private val surfaceDrawable = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(ColorUtilsBlend(surface, tint, 0.22f), surface)
+    ).apply {
+        cornerRadius = AndroidUtilities.dp(13f).toFloat()
+        setStroke(AndroidUtilities.dp(1f), ColorUtilsBlend(surface, tint, 0.42f))
+    }
+
+    init { background = surfaceDrawable }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val save = canvas.save()
+        val cx = width / 2f
+        val cy = height / 2f
+        val s = AndroidUtilities.dp(10f).toFloat()
+        canvas.translate(cx, cy)
+        when (kind) {
+            Kind.SHIELD -> {
+                val p = Path().apply {
+                    moveTo(0f, -s); lineTo(s * .82f, -s * .62f); lineTo(s * .72f, s * .25f)
+                    quadTo(0f, s * 1.18f, 0f, s * 1.18f); quadTo(-s * .72f, s * .25f, -s * .72f, s * .25f)
+                    lineTo(-s * .82f, -s * .62f); close()
+                }
+                canvas.drawPath(p, paint)
+                canvas.drawLine(-s * .35f, 0f, -s * .05f, s * .3f, paint)
+                canvas.drawLine(-s * .05f, s * .3f, s * .42f, -s * .28f, paint)
+            }
+            Kind.HISTORY -> {
+                canvas.drawCircle(0f, 0f, s * .82f, paint)
+                canvas.drawLine(0f, 0f, 0f, -s * .48f, paint)
+                canvas.drawLine(0f, 0f, s * .42f, s * .2f, paint)
+                canvas.drawArc(RectF(-s * 1.15f, -s * 1.15f, s * 1.15f, s * 1.15f), 205f, 85f, false, paint)
+            }
+            Kind.PALETTE -> {
+                canvas.drawCircle(0f, 0f, s * .92f, paint)
+                canvas.drawCircle(-s * .35f, -s * .18f, s * .12f, paint)
+                canvas.drawCircle(s * .12f, -s * .42f, s * .12f, paint)
+                canvas.drawCircle(s * .42f, 0f, s * .12f, paint)
+                canvas.drawCircle(0f, s * .36f, s * .12f, paint)
+            }
+            Kind.PROFILE -> {
+                canvas.drawCircle(0f, -s * .32f, s * .32f, paint)
+                canvas.drawArc(RectF(-s * .82f, -s * .05f, s * .82f, s * 1.12f), 180f, 180f, false, paint)
+                canvas.drawCircle(0f, 0f, s * 1.12f, paint)
+            }
+            Kind.PLUGINS -> {
+                val p = Path().apply {
+                    moveTo(-s, -s * .55f); lineTo(-s * .35f, -s * .55f)
+                    lineTo(-s * .35f, -s); lineTo(s * .05f, -s); lineTo(s * .05f, -s * .55f)
+                    lineTo(s, -s * .55f); lineTo(s, s); lineTo(-s, s); close()
+                }
+                canvas.drawPath(p, paint)
+                canvas.drawLine(-s * .28f, 0f, s * .28f, 0f, paint)
+            }
+            Kind.SETTINGS -> {
+                canvas.drawCircle(0f, 0f, s * .72f, paint)
+                canvas.drawCircle(0f, 0f, s * .25f, paint)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    val x1 = kotlin.math.cos(a).toFloat() * s * .78f
+                    val y1 = kotlin.math.sin(a).toFloat() * s * .78f
+                    val x2 = kotlin.math.cos(a).toFloat() * s
+                    val y2 = kotlin.math.sin(a).toFloat() * s
+                    canvas.drawLine(x1, y1, x2, y2, paint)
+                }
+            }
+            Kind.RESET -> {
+                canvas.drawArc(RectF(-s, -s, s, s), 45f, 285f, false, paint)
+                canvas.drawLine(-s * .82f, -s * .62f, -s * .82f, 0f, paint)
+                canvas.drawLine(-s * .82f, -s * .62f, -s * .28f, -s * .62f, paint)
+                canvas.drawLine(0f, 0f, 0f, -s * .42f, paint)
+            }
+            Kind.GRID -> {
+                val r = s * .35f
+                for (x in -1..1 step 2) for (y in -1..1 step 2) {
+                    canvas.drawRoundRect(RectF(x * s * .55f - r, y * s * .55f - r, x * s * .55f + r, y * s * .55f + r), r * .35f, r * .35f, paint)
+                }
+            }
+        }
+        canvas.restoreToCount(save)
+    }
+
+    private fun ColorUtilsBlend(from: Int, to: Int, amount: Float): Int {
+        val t = amount.coerceIn(0f, 1f)
+        return Color.rgb(
+            (Color.red(from) * (1f - t) + Color.red(to) * t).toInt(),
+            (Color.green(from) * (1f - t) + Color.green(to) * t).toInt(),
+            (Color.blue(from) * (1f - t) + Color.blue(to) * t).toInt()
+        )
+    }
+}
+
