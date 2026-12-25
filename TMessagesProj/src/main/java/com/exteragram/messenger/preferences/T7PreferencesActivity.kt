@@ -164,33 +164,69 @@ class T7PreferencesActivity : BasePreferencesActivity() {
     private fun showT7MessageHistory() {
         MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
             if (entries.isEmpty()) {
-                val emptyDialog = AlertDialog.Builder(context, resourceProvider)
-                    .setTitle(context.getString(R.string.T7MessageHistoryTitle))
-                    .setMessage(context.getString(R.string.T7MessageHistoryEmpty))
-                    .setPositiveButton(context.getString(R.string.OK), null)
-                showDialog(emptyDialog.create())
+                val rows = listOf(
+                    com.exteragram.messenger.T7DarkMenu.Row(
+                        "empty", "◷", context.getString(R.string.T7MessageHistoryEmpty)
+                    )
+                )
+                showDialog(
+                    com.exteragram.messenger.T7DarkMenu.create(
+                        context,
+                        AlertDialog.Builder(context, resourceProvider),
+                        context.getString(R.string.T7MessageHistoryTitle),
+                        rows
+                    ) { }
+                )
                 return@getT7MessageHistory
             }
-            val labels = entries.map { entry ->
-                val type = if (entry.eventType == 1) context.getString(R.string.T7HistoryEdited) else context.getString(R.string.T7HistoryDeleted)
-                val preview = entry.message.message?.take(90)?.replace('\n', ' ') ?: context.getString(R.string.T7HistoryMediaMessage)
-                "$type · $preview"
-            }.toTypedArray()
-            val listDialog = AlertDialog.Builder(context, resourceProvider)
-                .setTitle(context.getString(R.string.T7MessageHistoryTitle))
-                .setItems(labels) { _, which ->
-                    val entry = entries[which]
-                    val type = if (entry.eventType == 1) context.getString(R.string.T7HistoryEdited) else context.getString(R.string.T7HistoryDeleted)
-                    val body = entry.message.message?.takeIf { it.isNotBlank() }
-                        ?: context.getString(R.string.T7HistoryMediaMessage)
-                    val detail = AlertDialog.Builder(context, resourceProvider)
-                        .setTitle(type)
-                        .setMessage(body)
-                        .setPositiveButton(context.getString(R.string.OK), null)
-                    showDialog(detail.create())
+
+            val rows = entries.mapIndexed { index, entry ->
+                val edited = entry.eventType == 1
+                val type = context.getString(
+                    if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
+                )
+                val preview = entry.message.message?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.T7HistoryMediaMessage)
+                com.exteragram.messenger.T7DarkMenu.Row(
+                    "entry:$index",
+                    if (edited) "✎" else "⌫",
+                    type,
+                    preview
+                )
+            }
+
+            showDialog(
+                com.exteragram.messenger.T7DarkMenu.create(
+                    context,
+                    AlertDialog.Builder(context, resourceProvider),
+                    context.getString(R.string.T7MessageHistoryTitle),
+                    rows
+                ) { action ->
+                    if (action.startsWith("entry:")) {
+                        val index = action.substringAfter(':').toIntOrNull() ?: return@create
+                        val entry = entries.getOrNull(index) ?: return@create
+                        val edited = entry.eventType == 1
+                        val type = context.getString(
+                            if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
+                        )
+                        val body = entry.message.message?.takeIf { it.isNotBlank() }
+                            ?: context.getString(R.string.T7HistoryMediaMessage)
+                        val detailRows = listOf(
+                            com.exteragram.messenger.T7DarkMenu.Row(
+                                "close", if (edited) "✎" else "⌫", body
+                            )
+                        )
+                        showDialog(
+                            com.exteragram.messenger.T7DarkMenu.create(
+                                context,
+                                AlertDialog.Builder(context, resourceProvider),
+                                type,
+                                detailRows
+                            ) { }
+                        )
+                    }
                 }
-                .setPositiveButton(context.getString(R.string.OK), null)
-            showDialog(listDialog.create())
+            )
         }
     }
 
