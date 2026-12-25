@@ -23,6 +23,7 @@ import com.exteragram.messenger.T7GhostMode
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
+import org.telegram.messenger.UserConfig
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
@@ -36,6 +37,9 @@ class T7PreferencesActivity : BaseFragment() {
     private val historyPreferences by lazy {
         context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
     }
+
+    private fun profileCosmeticKey(name: String): String =
+        "profile_${currentAccount}_${UserConfig.getInstance(currentAccount).clientUserId}_$name"
 
     private var screenRoot: LinearLayout? = null
     private var currentPage = "home"
@@ -297,7 +301,7 @@ class T7PreferencesActivity : BaseFragment() {
 
         section(context, content, "РАМКИ ПРОФИЛЯ")
         val frames = card(context, content)
-        val selectedFrame = preferences.getInt("profile_frame_id", -1)
+        val selectedFrame = preferences.getInt(profileCosmeticKey("frame_id"), -1)
         frameNames.forEachIndexed { index, name ->
             val selected = selectedFrame == index
             val row = LinearLayout(context).apply {
@@ -307,7 +311,7 @@ class T7PreferencesActivity : BaseFragment() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    preferences.edit().putInt("profile_frame_id", if (selected) -1 else index).apply()
+                    preferences.edit().putInt(profileCosmeticKey("frame_id"), if (selected) -1 else index).apply()
                     screenRoot?.let { buildScreen(context, it) }
                 }
             }
@@ -336,7 +340,7 @@ class T7PreferencesActivity : BaseFragment() {
 
         section(context, content, "БАННЕРЫ ПРОФИЛЯ")
         val banners = card(context, content)
-        val selectedBanner = preferences.getInt("profile_banner_id", -1)
+        val selectedBanner = preferences.getInt(profileCosmeticKey("banner_id"), -1)
         bannerNames.forEachIndexed { index, name ->
             val selected = selectedBanner == index
             val tile = LinearLayout(context).apply {
@@ -349,7 +353,7 @@ class T7PreferencesActivity : BaseFragment() {
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    preferences.edit().putInt("profile_banner_id", if (selected) -1 else index).apply()
+                    preferences.edit().putInt(profileCosmeticKey("banner_id"), if (selected) -1 else index).apply()
                     screenRoot?.let { buildScreen(context, it) }
                 }
                 addView(text(context, "T7", 18f, Color.WHITE, true))
@@ -361,18 +365,18 @@ class T7PreferencesActivity : BaseFragment() {
         section(context, content, "ЗНАЧКИ И ЭФФЕКТЫ")
         val extras = card(context, content)
         val badgeNames = listOf("Verified", "OG", "Founder", "Developer", "Legendary")
-        val selectedBadge = preferences.getInt("profile_badge_id", -1)
+        val selectedBadge = preferences.getInt(profileCosmeticKey("badge_id"), -1)
         badgeNames.forEachIndexed { index, name ->
             actionRow(context, extras, name, if (selectedBadge == index) "Выбран · нажми, чтобы снять" else "Коллекционный значок", action = {
-                preferences.edit().putInt("profile_badge_id", if (selectedBadge == index) -1 else index).apply()
+                preferences.edit().putInt(profileCosmeticKey("badge_id"), if (selectedBadge == index) -1 else index).apply()
                 screenRoot?.let { buildScreen(context, it) }
             })
         }
         val effects = listOf("Без эффекта", "Мягкое свечение", "Частицы", "Голографический перелив")
-        val selectedEffect = preferences.getInt("profile_effect_id", 0)
+        val selectedEffect = preferences.getInt(profileCosmeticKey("effect_id"), 0)
         effects.forEachIndexed { index, name ->
             actionRow(context, extras, name, if (selectedEffect == index) "Активно" else "Нажми, чтобы выбрать", action = {
-                preferences.edit().putInt("profile_effect_id", index).apply()
+                preferences.edit().putInt(profileCosmeticKey("effect_id"), index).apply()
                 screenRoot?.let { buildScreen(context, it) }
             })
         }
@@ -380,10 +384,10 @@ class T7PreferencesActivity : BaseFragment() {
         val reset = card(context, content)
         actionRow(context, reset, "Сбросить оформление", "Снять рамку, баннер и значок; отключить эффекты", danger = true, action = {
             preferences.edit()
-                .putInt("profile_frame_id", -1)
-                .putInt("profile_banner_id", -1)
-                .putInt("profile_badge_id", -1)
-                .putInt("profile_effect_id", 0)
+                .putInt(profileCosmeticKey("frame_id"), -1)
+                .putInt(profileCosmeticKey("banner_id"), -1)
+                .putInt(profileCosmeticKey("badge_id"), -1)
+                .putInt(profileCosmeticKey("effect_id"), 0)
                 .apply()
             screenRoot?.let { buildScreen(context, it) }
         })
