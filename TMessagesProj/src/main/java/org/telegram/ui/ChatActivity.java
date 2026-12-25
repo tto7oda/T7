@@ -46861,7 +46861,7 @@ public class ChatActivity extends BaseFragment implements
             if (entries.isEmpty()) {
                 ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
                 emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                        "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false));
+                        "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false, false));
                 showDialog(com.exteragram.messenger.T7DarkMenu.create(
                         context, new AlertDialog.Builder(context, resourceProvider),
                         getString(R.string.T7MessageHistoryTitle), emptyRows,
