@@ -308,7 +308,7 @@ public class AppUtils {
         }
 
         if (AppUtils.isAppModified()) {
-            builder.append("\nbased on @exteraGram");
+            builder.append("\nbased on @T7Gram");
         }
 
         return builder.toString();
