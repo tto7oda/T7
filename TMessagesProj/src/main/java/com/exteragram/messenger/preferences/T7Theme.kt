@@ -58,6 +58,12 @@ internal object T7Theme {
         Theme.setColor(Theme.key_chat_messagePanelIcons, accent, false)
         Theme.setColor(Theme.key_chat_messagePanelCursor, accent, false)
         Theme.setColor(Theme.key_chat_messagePanelSend, accent, false)
+        // Apply the selected T7 accent to outgoing bubbles while keeping readable text.
+        Theme.setColor(Theme.key_chat_inBubble, surface, false)
+        Theme.setColor(Theme.key_chat_outBubble, accent, false)
+        Theme.setColor(Theme.key_chat_messageTextIn, primaryText, false)
+        Theme.setColor(Theme.key_chat_messageTextOut, if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt(), false)
+        Theme.setColor(Theme.key_chat_outTimeText, if (isLight(accent)) 0xFF49434A.toInt() else 0xFFE9E2EA.toInt(), false)
 
         // Keep T7's main tabs readable in both selected and idle states.
         Theme.setColor(Theme.key_glass_targetMainTabs, surface, false)
@@ -88,6 +94,13 @@ internal object T7Theme {
         Theme.setColor(Theme.key_profile_actionPressedBackground, pressed, false)
 
         LaunchActivity.instance?.notifyThemeColorsChanged()
+    }
+
+    private fun isLight(color: Int): Boolean {
+        val red = (color shr 16) and 0xFF
+        val green = (color shr 8) and 0xFF
+        val blue = color and 0xFF
+        return (red * 299 + green * 587 + blue * 114) / 1000 >= 160
     }
 
     private fun withAlpha(color: Int, alpha: Int): Int =
