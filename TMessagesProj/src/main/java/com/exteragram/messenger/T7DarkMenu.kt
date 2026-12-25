@@ -127,7 +127,6 @@ object T7DarkMenu {
                     text = subtitle
                     textSize = 12f
                     setTextColor(Color.rgb(166, 166, 166))
-                    maxLines = 4
                     setPadding(0, dp(context, 3), 0, 0)
                 }
                 labels.addView(detail)
