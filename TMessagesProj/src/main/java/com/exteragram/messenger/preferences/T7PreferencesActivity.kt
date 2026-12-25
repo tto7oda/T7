@@ -90,30 +90,22 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
-        items.add(uCheck(PreferenceItem.GRADIENT_1, context.getString(R.string.T7Gradient1), selected == 0,
-            subtext = "#0d080f → #2a0f1f"))
-        items.add(uCheck(PreferenceItem.GRADIENT_2, context.getString(R.string.T7Gradient2), selected == 1,
-            subtext = "#ffffff → #1e5b57"))
-        items.add(uCheck(PreferenceItem.GRADIENT_3, context.getString(R.string.T7Gradient3), selected == 2,
-            subtext = "#06282d → #000000 → #000000 → #06282d"))
-        items.add(uCheck(PreferenceItem.GRADIENT_4, context.getString(R.string.T7Gradient4), selected == 3,
-            subtext = "#000000 → #242424 → #404040"))
-        items.add(uCheck(PreferenceItem.GRADIENT_5, context.getString(R.string.T7Gradient5), selected == 4,
-            subtext = "#000000 → #383838 → #858585 → #ffffff"))
-        items.add(uCheck(PreferenceItem.GRADIENT_6, context.getString(R.string.T7Gradient6), selected == 5,
-            subtext = "#322838 → #000000"))
-        items.add(uCheck(PreferenceItem.GRADIENT_7, context.getString(R.string.T7Gradient7), selected == 6,
-            subtext = "#070d18 → #122b46 → #00d6e8"))
-        items.add(uCheck(PreferenceItem.GRADIENT_8, context.getString(R.string.T7Gradient8), selected == 7,
-            subtext = "#110a07 → #472718 → #d89a47"))
-        items.add(uCheck(PreferenceItem.GRADIENT_9, context.getString(R.string.T7Gradient9), selected == 8,
-            subtext = "#06131b → #1c4752 → #85d6e5"))
-        items.add(uCheck(PreferenceItem.GRADIENT_10, context.getString(R.string.T7Gradient10), selected == 9,
-            subtext = "#10060b → #481323 → #d93f61"))
-        items.add(uCheck(PreferenceItem.GRADIENT_11, context.getString(R.string.T7Gradient11), selected == 10,
-            subtext = "#06120b → #173a27 → #5aae7f"))
-        items.add(uCheck(PreferenceItem.GRADIENT_12, context.getString(R.string.T7Gradient12), selected == 11,
-            subtext = "#080d20 → #1b2854 → #6d8af5"))
+        // Theme choices are action rows, not boolean switches or raw HEX values.
+        val themeNames = listOf(
+            R.string.T7Gradient1, R.string.T7Gradient2, R.string.T7Gradient3,
+            R.string.T7Gradient4, R.string.T7Gradient5, R.string.T7Gradient6,
+            R.string.T7Gradient7, R.string.T7Gradient8, R.string.T7Gradient9,
+            R.string.T7Gradient10, R.string.T7Gradient11, R.string.T7Gradient12
+        )
+        themeNames.forEachIndexed { index, nameRes ->
+            items.add(uButton(
+                PreferenceItem.values()[PreferenceItem.GRADIENT_1.ordinal + index],
+                context.getString(nameRes),
+                value = if (selected == index) "Выбрана" else "Выбрать",
+                showDivider = index != themeNames.lastIndex,
+                searchable = false
+            ))
+        }
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
