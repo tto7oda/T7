@@ -5646,7 +5646,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
 
         // T7 profile banner: a cosmetic layer behind the profile photo, owned by T7 settings.
-        int t7BannerId = getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getInt("profile_${currentAccount}_${getUserConfig().clientUserId}_banner_id", -1);
+        int t7BannerId = userId == getUserConfig().clientUserId ? getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_banner_id", -1) : -1;
         int[][] t7BannerColors = new int[][] {
             {0xFF0D080F, 0xFF2A0F1F},
             {0xFF06282D, 0xFF1E5B57},
@@ -5701,9 +5701,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         // T7 profile frame is drawn over the existing Telegram photo; it never replaces or edits the avatar.
         SharedPreferences t7ProfilePreferences = getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE);
-        int t7FrameId = t7ProfilePreferences.getInt("profile_${currentAccount}_${getUserConfig().clientUserId}_frame_id", -1);
-        int t7BadgeId = t7ProfilePreferences.getInt("profile_${currentAccount}_${getUserConfig().clientUserId}_badge_id", -1);
-        int t7EffectId = t7ProfilePreferences.getInt("profile_${currentAccount}_${getUserConfig().clientUserId}_effect_id", 0);
+        int t7FrameId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_frame_id", -1) : -1;
+        int t7BadgeId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_badge_id", -1) : -1;
+        int t7EffectId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_effect_id", 0) : 0;
         int[][] t7FrameColors = new int[][] {
             {0xFF76617F, 0xFF17131D, 0xFFB7A0C2},
             {0xFF6ED9C5, 0xFF0D5B58, 0xFFA8F4E4},
