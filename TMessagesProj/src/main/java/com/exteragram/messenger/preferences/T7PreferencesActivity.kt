@@ -6,6 +6,7 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -66,6 +67,7 @@ class T7PreferencesActivity : BaseFragment() {
     )
 
     override fun createView(context: Context): View {
+        T7Theme.apply(context)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Colors.BACKGROUND)
@@ -166,7 +168,7 @@ class T7PreferencesActivity : BaseFragment() {
                         intArrayOf(theme.start, theme.end)
                     ).apply {
                         cornerRadius = dp(15f).toFloat()
-                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) Colors.PURPLE else Colors.STROKE)
+                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentAt(index) else Colors.STROKE)
                     }
                     minimumHeight = dp(92f)
                     setOnClickListener {
@@ -268,6 +270,9 @@ class T7PreferencesActivity : BaseFragment() {
         labels.addView(text(context, subtitle, 11f, Colors.SECONDARY, false).apply { setPadding(0, dp(4f), 0, 0) })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         val toggle = Switch(context).apply {
+            val accent = T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0))
+            thumbTintList = ColorStateList.valueOf(accent)
+            trackTintList = ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x55000000)
             isChecked = checked
             setOnCheckedChangeListener { _: CompoundButton, value: Boolean -> onChanged(value) }
         }
