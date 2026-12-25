@@ -10,6 +10,7 @@ import android.view.View
 import com.exteragram.messenger.T7GhostMode
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
+import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -161,12 +162,21 @@ class T7PreferencesActivity : BasePreferencesActivity() {
     }
 
 
+    private fun getT7HistoryPreview(message: TLRPC.Message): String {
+        message.message?.takeIf { it.isNotBlank() }?.let { return it.trim() }
+        return when (message.media) {
+            is TLRPC.TL_messageMediaPhoto -> "Фото"
+            is TLRPC.TL_messageMediaDocument -> "Файл"
+            else -> "Вложение"
+        }
+    }
+
     private fun showT7MessageHistory() {
         MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
             if (entries.isEmpty()) {
                 val rows = listOf(
                     com.exteragram.messenger.T7DarkMenu.Row(
-                        "empty", "◷", context.getString(R.string.T7MessageHistoryEmpty)
+                        "empty", "empty", context.getString(R.string.T7MessageHistoryEmpty)
                     )
                 )
                 showDialog(
@@ -185,13 +195,13 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                 val type = context.getString(
                     if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
                 )
-                val preview = entry.message.message?.takeIf { it.isNotBlank() }
-                    ?: context.getString(R.string.T7HistoryMediaMessage)
+                val preview = getT7HistoryPreview(entry.message)
                 com.exteragram.messenger.T7DarkMenu.Row(
                     "entry:$index",
-                    if (edited) "✎" else "⌫",
+                    if (edited) "edited" else "deleted",
                     type,
-                    preview
+                    preview,
+                    alertIcon = !edited
                 )
             }
 
@@ -209,11 +219,11 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                         val type = context.getString(
                             if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
                         )
-                        val body = entry.message.message?.takeIf { it.isNotBlank() }
-                            ?: context.getString(R.string.T7HistoryMediaMessage)
+                        val body = getT7HistoryPreview(entry.message)
                         val detailRows = listOf(
                             com.exteragram.messenger.T7DarkMenu.Row(
-                                "close", if (edited) "✎" else "⌫", body
+                                "close", if (edited) "edited" else "deleted", body,
+                                alertIcon = !edited
                             )
                         )
                         showDialog(
