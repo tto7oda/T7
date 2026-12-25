@@ -5,7 +5,11 @@
 package com.exteragram.messenger
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -45,6 +49,75 @@ object T7DarkMenu {
             cornerRadius = dp(context, radius).toFloat()
             if (stroke != Color.TRANSPARENT) setStroke(dp(context, 1), stroke)
         }
+
+
+    private class MenuIconView(
+        context: Context,
+        private val name: String,
+        private val tint: Int
+    ) : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = tint
+            style = Paint.Style.STROKE
+            strokeWidth = dp(context, 1.7f)
+            strokeCap = Paint.Cap.ROUND
+            strokeJoin = Paint.Join.ROUND
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            val save = canvas.save()
+            val unit = dp(context, 1f)
+            canvas.translate((width - 20f * unit) / 2f, (height - 20f * unit) / 2f)
+            canvas.scale(unit, unit)
+            when (name) {
+                "history", "empty" -> {
+                    canvas.drawCircle(10f, 10f, 7.2f, paint)
+                    canvas.drawLine(10f, 5.2f, 10f, 10f, paint)
+                    canvas.drawLine(10f, 10f, 13.5f, 12f, paint)
+                }
+                "save", "excludeSave" -> {
+                    val path = Path().apply {
+                        moveTo(5f, 3f); lineTo(15f, 3f); lineTo(15f, 17f)
+                        lineTo(10f, 13.8f); lineTo(5f, 17f); close()
+                    }
+                    canvas.drawPath(path, paint)
+                    if (name == "excludeSave") canvas.drawLine(3f, 17f, 17f, 3f, paint)
+                }
+                "excludeRead" -> {
+                    val eye = Path().apply {
+                        moveTo(2.5f, 10f); quadTo(10f, 2.5f, 17.5f, 10f)
+                        quadTo(10f, 17.5f, 2.5f, 10f)
+                    }
+                    canvas.drawPath(eye, paint)
+                    canvas.drawCircle(10f, 10f, 2.2f, paint)
+                    canvas.drawLine(3f, 17f, 17f, 3f, paint)
+                }
+                "excludeTyping", "edited" -> {
+                    val path = Path().apply {
+                        moveTo(4f, 15.5f); lineTo(5.2f, 11.7f); lineTo(13.5f, 3.5f)
+                        lineTo(16.5f, 6.5f); lineTo(8.2f, 14.8f); close()
+                    }
+                    canvas.drawPath(path, paint)
+                    canvas.drawLine(4f, 15.5f, 8.2f, 14.8f, paint)
+                }
+                "clear", "deleted" -> {
+                    canvas.drawLine(4f, 5.5f, 16f, 5.5f, paint)
+                    canvas.drawLine(7f, 5.5f, 7.8f, 16.5f, paint)
+                    canvas.drawLine(13f, 5.5f, 12.2f, 16.5f, paint)
+                    canvas.drawLine(6f, 3f, 14f, 3f, paint)
+                    canvas.drawLine(8f, 3f, 8.5f, 2f, paint)
+                    canvas.drawLine(12f, 3f, 11.5f, 2f, paint)
+                    canvas.drawLine(7.8f, 16.5f, 12.2f, 16.5f, paint)
+                }
+                else -> canvas.drawCircle(10f, 10f, 6f, paint)
+            }
+            canvas.restoreToCount(save)
+        }
+    }
+
+    private fun dp(context: Context, value: Float): Float =
+        value * context.resources.displayMetrics.density
 
     @JvmStatic
     fun create(
@@ -132,12 +205,13 @@ object T7DarkMenu {
             }
 
             // Fixed icon column keeps every row on the same visual grid.
-            val icon = TextView(context).apply {
-                text = row.icon
-                textSize = 18f
-                gravity = Gravity.CENTER
-                setTextColor(if (row.destructive) DANGER else ICON)
-                includeFontPadding = false
+            val icon = MenuIconView(
+                context,
+                row.icon,
+                if (row.destructive) DANGER else ICON
+            ).apply {
+                contentDescription = row.title
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             item.addView(icon, LinearLayout.LayoutParams(dp(context, 30), dp(context, 34)))
 
