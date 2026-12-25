@@ -91,6 +91,7 @@ class T7PreferencesActivity : BaseFragment() {
             "appearance" to "Внешний вид",
             "themes" to "Темы T7",
             "deleted" to "Кастомизация удалённых",
+            "studio" to "T7 Profile Studio",
             "general" to "Основные"
         )
         val toolbar = LinearLayout(context).apply {
@@ -130,6 +131,7 @@ class T7PreferencesActivity : BaseFragment() {
             "appearance" -> renderAppearance(context, content)
             "themes" -> renderThemeChoices(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
+            "studio" -> renderStudio(context, content)
             else -> renderHome(context, content)
         }
     }
@@ -266,6 +268,124 @@ class T7PreferencesActivity : BaseFragment() {
         val group = card(context, content)
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
+        actionRow(context, group, "T7 Profile Studio", "Рамки профиля, баннеры, значки и эффекты. Без аватарной косметики.", action = { navigate("studio") })
+    }
+
+
+    private fun renderStudio(context: Context, content: LinearLayout) {
+        content.addView(text(context, "T7 Profile Studio", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Собирай оформление профиля из отдельных предметов. Аватары не входят в косметическую систему T7.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+
+        val frameNames = listOf("Obsidian", "Aurora", "Royal Gold", "Frost", "Neon Pulse")
+        val frameColors = listOf(
+            intArrayOf(0xFF17131D.toInt(), 0xFF76617F.toInt()),
+            intArrayOf(0xFF0D5B58.toInt(), 0xFF6ED9C5.toInt()),
+            intArrayOf(0xFF6A4216.toInt(), 0xFFFFD98A.toInt()),
+            intArrayOf(0xFF60798F.toInt(), 0xFFE6F4FF.toInt()),
+            intArrayOf(0xFF5C1C76.toInt(), 0xFFE64E9B.toInt())
+        )
+        val bannerNames = listOf("Midnight", "Emerald Flow", "Solar", "Monochrome")
+        val bannerColors = listOf(
+            intArrayOf(0xFF0D080F.toInt(), 0xFF2A0F1F.toInt()),
+            intArrayOf(0xFF06282D.toInt(), 0xFF1E5B57.toInt()),
+            intArrayOf(0xFF7B3E16.toInt(), 0xFFE8B65B.toInt()),
+            intArrayOf(0xFF000000.toInt(), 0xFF858585.toInt())
+        )
+
+        section(context, content, "РАМКИ ПРОФИЛЯ")
+        val frames = card(context, content)
+        val selectedFrame = preferences.getInt("profile_frame_id", -1)
+        frameNames.forEachIndexed { index, name ->
+            val selected = selectedFrame == index
+            val row = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(9f), 0, dp(9f))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    preferences.edit().putInt("profile_frame_id", if (selected) -1 else index).apply()
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+            }
+            val preview = TextView(context).apply {
+                text = "T7"
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setTextColor(Color.WHITE)
+                typeface = Typeface.create("sans-serif-bold", Typeface.NORMAL)
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, frameColors[index]).apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(dp(3f), if (selected) Color.WHITE else frameColors[index][1])
+                }
+            }
+            row.addView(preview, LinearLayout.LayoutParams(dp(42f), dp(42f)))
+            val labels = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12f), 0, 0, 0)
+                addView(text(context, name, 14f, T7Theme.primaryTextColor(context), true))
+                addView(text(context, if (selected) "Выбрана · нажми, чтобы снять" else "Нажми, чтобы применить", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(3f), 0, 0) })
+            }
+            row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(context, if (selected) "✓" else "›", 18f, T7Theme.accentAt(index), true))
+            frames.addView(row)
+        }
+
+        section(context, content, "БАННЕРЫ ПРОФИЛЯ")
+        val banners = card(context, content)
+        val selectedBanner = preferences.getInt("profile_banner_id", -1)
+        bannerNames.forEachIndexed { index, name ->
+            val selected = selectedBanner == index
+            val tile = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, bannerColors[index]).apply {
+                    cornerRadius = dp(13f).toFloat()
+                    setStroke(dp(if (selected) 2f else 1f), if (selected) Color.WHITE else T7Theme.strokeColor(context))
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    preferences.edit().putInt("profile_banner_id", if (selected) -1 else index).apply()
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                addView(text(context, "T7", 18f, Color.WHITE, true))
+                addView(text(context, "$name${if (selected) "  ✓" else ""}", 12f, Color.WHITE, true).apply { setPadding(0, dp(8f), 0, 0) })
+            }
+            banners.addView(tile, LinearLayout.LayoutParams(-1, dp(76f)).apply { bottomMargin = dp(8f) })
+        }
+
+        section(context, content, "ЗНАЧКИ И ЭФФЕКТЫ")
+        val extras = card(context, content)
+        val badgeNames = listOf("Verified", "OG", "Founder", "Developer", "Legendary")
+        val selectedBadge = preferences.getInt("profile_badge_id", -1)
+        badgeNames.forEachIndexed { index, name ->
+            actionRow(context, extras, name, if (selectedBadge == index) "Выбран · нажми, чтобы снять" else "Коллекционный значок", action = {
+                preferences.edit().putInt("profile_badge_id", if (selectedBadge == index) -1 else index).apply()
+                screenRoot?.let { buildScreen(context, it) }
+            })
+        }
+        val effects = listOf("Без эффекта", "Мягкое свечение", "Частицы", "Голографический перелив")
+        val selectedEffect = preferences.getInt("profile_effect_id", 0)
+        effects.forEachIndexed { index, name ->
+            actionRow(context, extras, name, if (selectedEffect == index) "Активно" else "Нажми, чтобы выбрать", action = {
+                preferences.edit().putInt("profile_effect_id", index).apply()
+                screenRoot?.let { buildScreen(context, it) }
+            })
+        }
+
+        val reset = card(context, content)
+        actionRow(context, reset, "Сбросить оформление", "Снять рамку, баннер и значок; отключить эффекты", danger = true, action = {
+            preferences.edit()
+                .putInt("profile_frame_id", -1)
+                .putInt("profile_banner_id", -1)
+                .putInt("profile_badge_id", -1)
+                .putInt("profile_effect_id", 0)
+                .apply()
+            screenRoot?.let { buildScreen(context, it) }
+        })
     }
 
     private fun renderThemeChoices(context: Context, content: LinearLayout) {
