@@ -13,23 +13,31 @@ internal object T7Theme {
     private const val PREFERENCES = "t7_settings"
     private const val SELECTED_GRADIENT = "selected_gradient"
 
-    private data class Palette(val accent: Int, val surface: Int)
+    // A single source of truth for both the chooser preview and the live Telegram palette.
+    // The preview gradient must never drift away from the colors actually applied to screens.
+    data class Palette(
+        val title: String,
+        val start: Int,
+        val end: Int,
+        val accent: Int,
+        val surface: Int
+    )
 
     @Volatile private var activeOverrides: SparseIntArray? = null
 
-    private val palettes = arrayOf(
-        Palette(0xFFB56AA3.toInt(), 0xFF281923.toInt()),
-        Palette(0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
-        Palette(0xFF13858B.toInt(), 0xFF10282A.toInt()),
-        Palette(0xFF8B959E.toInt(), 0xFF292D32.toInt()),
-        Palette(0xFFC1C6CF.toInt(), 0xFF34373D.toInt()),
-        Palette(0xFF8F70AC.toInt(), 0xFF28202F.toInt()),
-        Palette(0xFF11CCDE.toInt(), 0xFF112A3A.toInt()),
-        Palette(0xFFD99A47.toInt(), 0xFF392819.toInt()),
-        Palette(0xFF81CDD9.toInt(), 0xFF1B3840.toInt()),
-        Palette(0xFFD93F61.toInt(), 0xFF3B1A28.toInt()),
-        Palette(0xFF56A777.toInt(), 0xFF1A3525.toInt()),
-        Palette(0xFF708AF0.toInt(), 0xFF1C2850.toInt())
+    val palettes = arrayOf(
+        Palette("Обсидиан и винный", 0xFF0D080F.toInt(), 0xFF2A0F1F.toInt(), 0xFFB56AA3.toInt(), 0xFF281923.toInt()),
+        Palette("Мята и нефрит", 0xFFFFFFFF.toInt(), 0xFF1E5B57.toInt(), 0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
+        Palette("Глубокий океан", 0xFF06282D.toInt(), 0xFF000000.toInt(), 0xFF13858B.toInt(), 0xFF10282A.toInt()),
+        Palette("Уголь и графит", 0xFF000000.toInt(), 0xFF404040.toInt(), 0xFF8B959E.toInt(), 0xFF292D32.toInt()),
+        Palette("Платиновый монохром", 0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFC1C6CF.toInt(), 0xFF34373D.toInt()),
+        Palette("Полуночная фиалка", 0xFF322838.toInt(), 0xFF080609.toInt(), 0xFF8F70AC.toInt(), 0xFF28202F.toInt()),
+        Palette("Неоновый циан", 0xFF06232B.toInt(), 0xFF11CCDE.toInt(), 0xFF11CCDE.toInt(), 0xFF112A3A.toInt()),
+        Palette("Янтарный закат", 0xFF21150D.toInt(), 0xFFD99A47.toInt(), 0xFFD99A47.toInt(), 0xFF392819.toInt()),
+        Palette("Ледяное сияние", 0xFF10252D.toInt(), 0xFF81CDD9.toInt(), 0xFF81CDD9.toInt(), 0xFF1B3840.toInt()),
+        Palette("Алый оникс", 0xFF220B13.toInt(), 0xFFD93F61.toInt(), 0xFFD93F61.toInt(), 0xFF3B1A28.toInt()),
+        Palette("Изумрудный лес", 0xFF0B1C13.toInt(), 0xFF56A777.toInt(), 0xFF56A777.toInt(), 0xFF1A3525.toInt()),
+        Palette("Космический индиго", 0xFF10152B.toInt(), 0xFF708AF0.toInt(), 0xFF708AF0.toInt(), 0xFF1C2850.toInt())
     )
 
     fun accentAt(index: Int): Int = palettes.getOrNull(index)?.accent ?: palettes[0].accent
