@@ -163,10 +163,16 @@ class T7PreferencesActivity : BasePreferencesActivity() {
 
 
     private fun getT7HistoryPreview(message: TLRPC.Message): String {
-        message.message?.takeIf { it.isNotBlank() }?.let { return it.trim() }
-        return when (message.media) {
+        val text = message.message?.trim().orEmpty()
+        val attachment = when (message.media) {
             is TLRPC.TL_messageMediaPhoto -> "Фото"
             is TLRPC.TL_messageMediaDocument -> "Файл"
+            else -> null
+        }
+        return when {
+            text.isNotEmpty() && attachment != null -> "$text\\n$attachment"
+            text.isNotEmpty() -> text
+            attachment != null -> attachment
             else -> "Вложение"
         }
     }
