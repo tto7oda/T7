@@ -46783,21 +46783,21 @@ public class ChatActivity extends BaseFragment implements
 
         ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "history", "history", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false));
+                "history", "history", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "save", "save", "Сохранение", null,
-                saveChat ? "●" : "○", false, false));
+                saveChat ? "●" : "○", false, false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "excludeSave", "excludeSave", "Исключить сохранение", null,
-                excludeSave ? "●" : "○", false, false));
+                excludeSave ? "●" : "○", false, false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "excludeRead", "excludeRead", "Нечиталка", null,
-                excludeRead ? "●" : "○", false, false));
+                excludeRead ? "●" : "○", false, false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "excludeTyping", "excludeTyping", "Неписалка", null,
-                excludeTyping ? "●" : "○", false, false));
+                excludeTyping ? "●" : "○", false, false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "clear", "clear", "Очистить удалёнки", null, null, false, true));
+                "clear", "clear", "Очистить удалёнки", null, null, false, true, true));
 
         AlertDialog menu = com.exteragram.messenger.T7DarkMenu.create(
                 context,
@@ -46830,7 +46830,8 @@ public class ChatActivity extends BaseFragment implements
                         showDialog(confirm);
                     }
                     return kotlin.Unit.INSTANCE;
-                });
+                },
+                () -> { });
         showDialog(menu);
     }
 
