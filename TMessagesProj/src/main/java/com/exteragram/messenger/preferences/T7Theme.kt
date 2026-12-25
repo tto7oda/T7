@@ -100,6 +100,41 @@ internal object T7Theme {
         overrides.put(Theme.key_chats_message, secondaryText)
         overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
+        // Profile headers and profile action controls use a separate color family in Telegram.
+        // Without these overrides the profile can keep its stock blue/grey accents while chats
+        // already use the selected T7 palette.
+        overrides.put(Theme.key_profile_title, primaryText)
+        overrides.put(Theme.key_profile_status, accent)
+        overrides.put(Theme.key_profile_verifiedBackground, accent)
+        overrides.put(Theme.key_profile_verifiedCheck, if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt())
+        overrides.put(Theme.key_profile_creatorIcon, accent)
+        overrides.put(Theme.key_actionBarDefaultSubtitle, secondaryText)
+        overrides.put(Theme.key_player_actionBarTitle, primaryText)
+        overrides.put(Theme.key_player_actionBarSubtitle, secondaryText)
+
+        // Shared settings/list surfaces used by profile subpages and Telegram cells.
+        overrides.put(Theme.key_windowBackgroundWhiteBlueHeader, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteBlueText4, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteGrayIcon, secondaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteGrayText2, secondaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteGrayText3, secondaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteGrayText4, secondaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteValueText, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteGreenText2, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteLinkSelection, selector)
+        overrides.put(Theme.key_graySection, elevatedSurface)
+        overrides.put(Theme.key_graySectionText, secondaryText)
+        overrides.put(Theme.key_divider, withAlpha(primaryText, 0x18))
+        overrides.put(Theme.key_listSelector, selector)
+        overrides.put(Theme.key_dialogButtonSelector, selector)
+        overrides.put(Theme.key_actionBarDefaultSubmenuBackground, elevatedSurface)
+        overrides.put(Theme.key_actionBarDefaultSubmenuItem, primaryText)
+        overrides.put(Theme.key_actionBarDefaultSubmenuItemIcon, accent)
+        overrides.put(Theme.key_actionBarDefaultSubmenuSeparator, withAlpha(primaryText, 0x18))
+        overrides.put(Theme.key_actionBarActionModeDefault, surface)
+        overrides.put(Theme.key_actionBarActionModeDefaultIcon, accent)
+        overrides.put(Theme.key_actionBarActionModeDefaultSelector, selector)
+
         // Chat canvas and message bubbles. The drawable renderer reads the gradient keys,
         // not only key_chat_outBubble, so all of them must be updated together.
         overrides.put(Theme.key_chat_wallpaper, background)
