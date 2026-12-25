@@ -46879,8 +46879,9 @@ public class ChatActivity extends BaseFragment implements
                                     "close", entry.eventType == 1 ? "✎" : "⌫", body, null, null, false, false));
                             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                                     context, new AlertDialog.Builder(context, resourceProvider),
-                                    type, detailRows, ignored -> { }));
+                                    type, detailRows, ignored -> kotlin.Unit.INSTANCE));
                         }
+                        return kotlin.Unit.INSTANCE;
                     }));
         });
     }
