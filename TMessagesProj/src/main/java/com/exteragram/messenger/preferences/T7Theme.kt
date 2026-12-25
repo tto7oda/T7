@@ -54,6 +54,18 @@ internal object T7Theme {
         Theme.setColor(Theme.key_chats_message, secondaryText, false)
         Theme.setColor(Theme.key_chat_messagePanelBackground, surface, false)
         Theme.setColor(Theme.key_chat_messagePanelText, primaryText, false)
+        Theme.setColor(Theme.key_chat_messagePanelHint, secondaryText, false)
+        Theme.setColor(Theme.key_chat_messagePanelIcons, accent, false)
+        Theme.setColor(Theme.key_chat_messagePanelCursor, accent, false)
+        Theme.setColor(Theme.key_chat_messagePanelSend, accent, false)
+
+        // Keep T7's main tabs readable in both selected and idle states.
+        Theme.setColor(Theme.key_glass_targetMainTabs, surface, false)
+        Theme.setColor(Theme.key_glass_tabSelected, withAlpha(accent, 0x35), false)
+        Theme.setColor(Theme.key_glass_tabSelectedText, accent, false)
+        Theme.setColor(Theme.key_glass_tabUnselected, secondaryText, false)
+        Theme.setColor(Theme.key_glass_defaultIcon, accent, false)
+        Theme.setColor(Theme.key_glass_defaultText, primaryText, false)
 
         Theme.setColor(Theme.key_actionBarDefaultIcon, accent, false)
         Theme.setColor(Theme.key_actionBarDefaultSelector, selector, false)
