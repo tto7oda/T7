@@ -170,7 +170,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             else -> null
         }
         return when {
-            text.isNotEmpty() && attachment != null -> "$text\\n$attachment"
+            text.isNotEmpty() && attachment != null -> "$text\n$attachment"
             text.isNotEmpty() -> text
             attachment != null -> attachment
             else -> "Вложение"
