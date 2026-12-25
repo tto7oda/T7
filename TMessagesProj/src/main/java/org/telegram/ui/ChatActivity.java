@@ -46838,16 +46838,17 @@ public class ChatActivity extends BaseFragment implements
         if (message == null) {
             return "Вложение";
         }
-        if (!TextUtils.isEmpty(message.message) && !message.message.trim().isEmpty()) {
-            return message.message.trim();
-        }
+        String text = message.message == null ? "" : message.message.trim();
+        String attachment = null;
         if (message.media instanceof TLRPC.TL_messageMediaPhoto) {
-            return "Фото";
+            attachment = "Фото";
+        } else if (message.media instanceof TLRPC.TL_messageMediaDocument) {
+            attachment = "Файл";
         }
-        if (message.media instanceof TLRPC.TL_messageMediaDocument) {
-            return "Файл";
+        if (!TextUtils.isEmpty(text)) {
+            return attachment == null ? text : text + "\n" + attachment;
         }
-        return "Вложение";
+        return attachment == null ? "Вложение" : attachment;
     }
 
     private void showT7ChatHistory() {
