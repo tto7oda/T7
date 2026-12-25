@@ -46780,34 +46780,48 @@ public class ChatActivity extends BaseFragment implements
         boolean excludeSave = prefs.getBoolean("exclude_save_" + suffix, false);
         boolean excludeRead = prefs.getBoolean("exclude_read_" + suffix, false);
         boolean excludeTyping = prefs.getBoolean("exclude_typing_" + suffix, false);
-        CharSequence[] items = new CharSequence[] {
-                getString(R.string.T7ViewChatHistory),
-                getString(R.string.T7SaveChatHistory) + (saveChat ? "  ✓" : ""),
-                getString(R.string.T7ExcludeSave) + (excludeSave ? "  ✓" : ""),
-                getString(R.string.T7ExcludeReadReceipts) + (excludeRead ? "  ✓" : ""),
-                getString(R.string.T7ExcludeTyping) + (excludeTyping ? "  ✓" : ""),
-                getString(R.string.T7ClearChatHistory)
-        };
-        AlertDialog.Builder builder = new AlertDialog.Builder(context, resourceProvider)
-                .setTitle(getString(R.string.T7ModTitle))
-                .setItems(items, (dialog, which) -> {
-                    if (which == 0) {
+
+        ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "history", "◷", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false));
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "save", "▣", "Сохранение", "Хранить историю сообщений этого чата",
+                saveChat ? "●" : "○", false, false));
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "excludeSave", "⌁", "Исключить сохранение", null,
+                excludeSave ? "●" : "○", false, false));
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "excludeRead", "◉", "Нечиталка", "Не отправлять отметку о прочтении",
+                excludeRead ? "●" : "○", false, false));
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "excludeTyping", "✎", "Неписалка", "Не показывать статус набора текста",
+                excludeTyping ? "●" : "○", false, false));
+        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                "clear", "⌫", "Очистить удалёнки", null, null, false, true));
+
+        AlertDialog menu = com.exteragram.messenger.T7DarkMenu.create(
+                context,
+                new AlertDialog.Builder(context, resourceProvider),
+                "Инструменты",
+                rows,
+                action -> {
+                    if ("history".equals(action)) {
                         showT7ChatHistory();
-                    } else if (which == 1) {
+                    } else if ("save".equals(action)) {
                         prefs.edit().putBoolean("save_deleted_messages_" + suffix, !saveChat).apply();
                         showT7ChatModMenu();
-                    } else if (which == 2) {
+                    } else if ("excludeSave".equals(action)) {
                         prefs.edit().putBoolean("exclude_save_" + suffix, !excludeSave).apply();
                         showT7ChatModMenu();
-                    } else if (which == 3) {
+                    } else if ("excludeRead".equals(action)) {
                         prefs.edit().putBoolean("exclude_read_" + suffix, !excludeRead).apply();
                         showT7ChatModMenu();
-                    } else if (which == 4) {
+                    } else if ("excludeTyping".equals(action)) {
                         prefs.edit().putBoolean("exclude_typing_" + suffix, !excludeTyping).apply();
                         showT7ChatModMenu();
-                    } else if (which == 5) {
+                    } else if ("clear".equals(action)) {
                         AlertDialog confirm = new AlertDialog.Builder(context, resourceProvider)
-                                .setTitle(getString(R.string.T7ClearChatHistory))
+                                .setTitle("Очистить удалёнки")
                                 .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
                                 .setNegativeButton(getString(R.string.Cancel), null)
                                 .setPositiveButton(getString(R.string.Delete), (d, w) ->
@@ -46815,9 +46829,8 @@ public class ChatActivity extends BaseFragment implements
                                 .create();
                         showDialog(confirm);
                     }
-                })
-                .setNegativeButton(getString(R.string.Cancel), null);
-        showDialog(builder.create());
+                });
+        showDialog(menu);
     }
 
     private void showT7ChatHistory() {
@@ -46827,43 +46840,48 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             if (entries.isEmpty()) {
-                AlertDialog empty = new AlertDialog.Builder(context, resourceProvider)
-                        .setTitle(getString(R.string.T7MessageHistoryTitle))
-                        .setMessage(getString(R.string.T7ChatHistoryEmpty))
-                        .setPositiveButton(getString(R.string.OK), null)
-                        .create();
-                showDialog(empty);
+                ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
+                emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                        "empty", "◷", getString(R.string.T7ChatHistoryEmpty), null, null, false, false));
+                showDialog(com.exteragram.messenger.T7DarkMenu.create(
+                        context, new AlertDialog.Builder(context, resourceProvider),
+                        getString(R.string.T7MessageHistoryTitle), emptyRows, action -> { }));
                 return;
             }
-            String[] labels = new String[entries.size()];
+            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
             for (int i = 0; i < entries.size(); i++) {
                 MessagesStorage.T7MessageHistoryEntry entry = entries.get(i);
-                String type = getString(entry.eventType == 1 ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
+                String type = getString(entry.eventType == 1
+                        ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
                 String preview = entry.message.message == null || entry.message.message.trim().isEmpty()
                         ? getString(R.string.T7HistoryMediaMessage)
-                        : entry.message.message.replace('\n', ' ').trim();
-                if (preview.length() > 72) {
-                    preview = preview.substring(0, 72) + "…";
-                }
-                labels[i] = type + " · " + preview;
+                        : entry.message.message.trim();
+                rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                        "entry:" + i, entry.eventType == 1 ? "✎" : "⌫",
+                        type, preview, null, true, false));
             }
-            AlertDialog history = new AlertDialog.Builder(context, resourceProvider)
-                    .setTitle(getString(R.string.T7MessageHistoryTitle))
-                    .setItems(labels, (dialog, which) -> {
-                        MessagesStorage.T7MessageHistoryEntry entry = entries.get(which);
-                        String body = entry.message.message == null || entry.message.message.trim().isEmpty()
-                                ? getString(R.string.T7HistoryMediaMessage)
-                                : entry.message.message;
-                        AlertDialog detail = new AlertDialog.Builder(context, resourceProvider)
-                                .setTitle(getString(entry.eventType == 1 ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted))
-                                .setMessage(body)
-                                .setPositiveButton(getString(R.string.OK), null)
-                                .create();
-                        showDialog(detail);
-                    })
-                    .setPositiveButton(getString(R.string.OK), null)
-                    .create();
-            showDialog(history);
+            showDialog(com.exteragram.messenger.T7DarkMenu.create(
+                    context,
+                    new AlertDialog.Builder(context, resourceProvider),
+                    getString(R.string.T7MessageHistoryTitle),
+                    rows,
+                    action -> {
+                        if (action.startsWith("entry:")) {
+                            int index = Integer.parseInt(action.substring(6));
+                            MessagesStorage.T7MessageHistoryEntry entry = entries.get(index);
+                            String type = getString(entry.eventType == 1
+                                    ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
+                            String body = entry.message.message == null || entry.message.message.trim().isEmpty()
+                                    ? getString(R.string.T7HistoryMediaMessage)
+                                    : entry.message.message.trim();
+                            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> detailRows = new ArrayList<>();
+                            detailRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                                    "close", entry.eventType == 1 ? "✎" : "⌫", body, null, null, false, false));
+                            showDialog(com.exteragram.messenger.T7DarkMenu.create(
+                                    context, new AlertDialog.Builder(context, resourceProvider),
+                                    type, detailRows, ignored -> { }));
+                        }
+                    }));
         });
     }
 
