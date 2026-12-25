@@ -1453,4 +1453,5 @@
     <string name="T7ExcludeTyping">Исключение индикатора набора текста</string>
     <string name="T7ClearChatHistory">Очистить удалённые в этом чате</string>
     <string name="T7ChatHistoryEmpty">В этом чате пока нет сохранённых удалённых или изменённых сообщений.</string>
+    <string name="T7ClearChatHistoryConfirm">Очистить сохранённую историю сообщений в этом чате?</string>
 </resources>
