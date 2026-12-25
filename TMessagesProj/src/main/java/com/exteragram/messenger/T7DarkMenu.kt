@@ -9,7 +9,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
@@ -60,7 +59,7 @@ object T7DarkMenu {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = tint
             style = Paint.Style.STROKE
-            strokeWidth = dp(context, 1.7f)
+            strokeWidth = T7DarkMenu.dp(context, 1.7f)
             strokeCap = Paint.Cap.ROUND
             strokeJoin = Paint.Join.ROUND
         }
@@ -68,7 +67,7 @@ object T7DarkMenu {
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val save = canvas.save()
-            val unit = dp(context, 1f)
+            val unit = T7DarkMenu.dp(context, 1f)
             canvas.translate((width - 20f * unit) / 2f, (height - 20f * unit) / 2f)
             canvas.scale(unit, unit)
             when (name) {
