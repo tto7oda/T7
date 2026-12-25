@@ -244,6 +244,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                         )
                     }
                 }
+                )
             )
         }
     }
