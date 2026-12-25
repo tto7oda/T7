@@ -218,7 +218,7 @@ class T7PreferencesActivity : BaseFragment() {
     private fun renderThemeChoices(context: Context, content: LinearLayout) {
         section(context, content, "ТЕМЫ T7")
         val selected = preferences.getInt(KEY_SELECTED_GRADIENT, 0)
-        themes.chunked(2).forEachIndexed { rowIndex, pair ->
+        themes.asList().chunked(2).forEachIndexed { rowIndex, pair ->
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEachIndexed { columnIndex, theme ->
                 val index = rowIndex * 2 + columnIndex
