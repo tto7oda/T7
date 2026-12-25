@@ -46783,21 +46783,21 @@ public class ChatActivity extends BaseFragment implements
 
         ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "history", "◷", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false));
+                "history", "history", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "save", "▣", "Сохранение", null,
+                "save", "save", "Сохранение", null,
                 saveChat ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeSave", "◌", "Исключить сохранение", null,
+                "excludeSave", "excludeSave", "Исключить сохранение", null,
                 excludeSave ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeRead", "◉", "Нечиталка", null,
+                "excludeRead", "excludeRead", "Нечиталка", null,
                 excludeRead ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeTyping", "✎", "Неписалка", null,
+                "excludeTyping", "excludeTyping", "Неписалка", null,
                 excludeTyping ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "clear", "⌫", "Очистить удалёнки", null, null, false, true));
+                "clear", "clear", "Очистить удалёнки", null, null, false, true));
 
         AlertDialog menu = com.exteragram.messenger.T7DarkMenu.create(
                 context,
@@ -46834,6 +46834,22 @@ public class ChatActivity extends BaseFragment implements
         showDialog(menu);
     }
 
+    private String getT7HistoryPreview(TLRPC.Message message) {
+        if (message == null) {
+            return "Вложение";
+        }
+        if (!TextUtils.isEmpty(message.message) && !message.message.trim().isEmpty()) {
+            return message.message.trim();
+        }
+        if (message.media instanceof TLRPC.TL_messageMediaPhoto) {
+            return "Фото";
+        }
+        if (message.media instanceof TLRPC.TL_messageMediaDocument) {
+            return "Файл";
+        }
+        return "Вложение";
+    }
+
     private void showT7ChatHistory() {
         MessagesStorage.getInstance(currentAccount).getT7MessageHistory(dialog_id, entries -> {
             Context context = getContext();
@@ -46843,7 +46859,7 @@ public class ChatActivity extends BaseFragment implements
             if (entries.isEmpty()) {
                 ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
                 emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                        "empty", "◷", getString(R.string.T7ChatHistoryEmpty), null, null, false, false));
+                        "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false));
                 showDialog(com.exteragram.messenger.T7DarkMenu.create(
                         context, new AlertDialog.Builder(context, resourceProvider),
                         getString(R.string.T7MessageHistoryTitle), emptyRows,
@@ -46856,11 +46872,9 @@ public class ChatActivity extends BaseFragment implements
                 MessagesStorage.T7MessageHistoryEntry entry = entries.get(i);
                 String type = getString(entry.eventType == 1
                         ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                String preview = entry.message.message == null || entry.message.message.trim().isEmpty()
-                        ? getString(R.string.T7HistoryMediaMessage)
-                        : entry.message.message.trim();
+                String preview = getT7HistoryPreview(entry.message);
                 rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                        "entry:" + i, entry.eventType == 1 ? "✎" : "⌫",
+                        "entry:" + i, entry.eventType == 1 ? "edited" : "deleted",
                         type, preview, null, true, false));
             }
             showDialog(com.exteragram.messenger.T7DarkMenu.create(
@@ -46874,12 +46888,10 @@ public class ChatActivity extends BaseFragment implements
                             MessagesStorage.T7MessageHistoryEntry entry = entries.get(index);
                             String type = getString(entry.eventType == 1
                                     ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                            String body = entry.message.message == null || entry.message.message.trim().isEmpty()
-                                    ? getString(R.string.T7HistoryMediaMessage)
-                                    : entry.message.message.trim();
+                            String body = getT7HistoryPreview(entry.message);
                             ArrayList<com.exteragram.messenger.T7DarkMenu.Row> detailRows = new ArrayList<>();
                             detailRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                                    "close", entry.eventType == 1 ? "✎" : "⌫", body, null, null, false, false));
+                                    "close", entry.eventType == 1 ? "edited" : "deleted", body, null, null, false, false));
                             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                                     context, new AlertDialog.Builder(context, resourceProvider),
                                     type, detailRows, ignored -> kotlin.Unit.INSTANCE,
