@@ -46831,7 +46831,7 @@ public class ChatActivity extends BaseFragment implements
                     }
                     return kotlin.Unit.INSTANCE;
                 },
-                () -> { });
+                () -> kotlin.Unit.INSTANCE);
         showDialog(menu);
     }
 
