@@ -17,7 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
-import com.exteragram.messenger.T7DarkMenu
+import com.exteragram.messenger.*
 import com.exteragram.messenger.T7GhostMode
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import org.telegram.messenger.AndroidUtilities
@@ -89,7 +89,8 @@ class T7PreferencesActivity : BaseFragment() {
             "history" to "История сообщений",
             "appearance" to "Внешний вид",
             "themes" to "Темы T7",
-            "deleted" to "Кастомизация удалённых"
+            "deleted" to "Кастомизация удалённых",
+            "general" to "Основные"
         )
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -121,6 +122,7 @@ class T7PreferencesActivity : BaseFragment() {
 
         when (currentPage) {
             "home" -> renderHome(context, content)
+            "general" -> renderGeneral(context, content)
             "privacy" -> renderPrivacy(context, content)
             "ghost" -> renderGhost(context, content)
             "history" -> renderHistory(context, content)
@@ -137,10 +139,61 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val categories = card(context, content)
+        actionRow(context, categories, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
         actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
         actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
         actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
         actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
+    }
+
+
+    private fun renderGeneral(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Основные настройки", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Здесь собраны рабочие параметры клиента. Изменения сохраняются в конфигурации движка и применяются сразу там, где это поддерживается.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+
+        section(context, content, "ОТОБРАЖЕНИЕ И УДОБСТВО")
+        val general = card(context, content)
+        switchRow(context, general, "Не округлять большие числа", "Показывать точное значение вместо 1,2K", disableNumberRounding) {
+            disableNumberRounding = it
+        }
+        switchRow(context, general, "Показывать секунды", "Формат времени, например 12:34:56", formatTimeWithSeconds) {
+            formatTimeWithSeconds = it
+            LocaleController.getInstance().recreateFormatters()
+            parentLayout?.rebuildFragments(0)
+        }
+        switchRow(context, general, "Вибрация внутри приложения", "Включить тактильный отклик интерфейса", inAppVibration) {
+            inAppVibration = it
+        }
+        switchRow(context, general, "Отключить задержку уведомлений", "Не применять дополнительную задержку клиента", disableNotificationDelay) {
+            disableNotificationDelay = it
+        }
+        switchRow(context, general, "Фильтровать Zalgo", "Убирать чрезмерные комбинируемые символы из текста", filterZalgo) {
+            filterZalgo = it
+        }
+
+        section(context, content, "ПРОИЗВОДИТЕЛЬНОСТЬ")
+        val performance = card(context, content)
+        val speedNames = arrayOf("Выключено", "Быстро", "Ультра")
+        actionRow(context, performance, "Ускорение загрузки", "Текущий режим: ${speedNames[downloadSpeedBoost.coerceIn(0, 2)]}", action = {
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Ускорение загрузки")
+                .setSingleChoiceItems(speedNames, downloadSpeedBoost.coerceIn(0, 2)) { dialog, which ->
+                    downloadSpeedBoost = which
+                    dialog.dismiss()
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                .setNegativeButton("Отмена", null)
+                .show()
+        })
+        switchRow(context, performance, "Ускорение отправки", "Использовать ускоренный режим загрузки файлов на сервер", uploadSpeedBoost) {
+            uploadSpeedBoost = it
+        }
+
+        content.addView(text(context, "Параметры перевода, выбора языка и папки сохранения подключим отдельными подразделами после переноса их диалогов и проверок из исходного интерфейса. Здесь намеренно нет переключателей-заглушек.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(dp(3f), dp(14f), dp(3f), 0)
+        })
     }
 
     private fun renderPrivacy(context: Context, content: LinearLayout) {
