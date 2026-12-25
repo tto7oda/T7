@@ -25,7 +25,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
         SAVE_DELETED_MESSAGES,
         OPEN_MESSAGE_HISTORY,
         CLEAR_MESSAGE_HISTORY,
-        GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6
+        GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6,\n        GRADIENT_7, GRADIENT_8, GRADIENT_9, GRADIENT_10, GRADIENT_11, GRADIENT_12
     }
 
     private val preferences by lazy {
@@ -100,6 +100,18 @@ class T7PreferencesActivity : BasePreferencesActivity() {
             subtext = "#000000 → #383838 → #858585 → #ffffff"))
         items.add(uCheck(PreferenceItem.GRADIENT_6, context.getString(R.string.T7Gradient6), selected == 5,
             subtext = "#322838 → #000000"))
+        items.add(uCheck(PreferenceItem.GRADIENT_7, context.getString(R.string.T7Gradient7), selected == 6,
+            subtext = "#070d18 → #122b46 → #00d6e8"))
+        items.add(uCheck(PreferenceItem.GRADIENT_8, context.getString(R.string.T7Gradient8), selected == 7,
+            subtext = "#110a07 → #472718 → #d89a47"))
+        items.add(uCheck(PreferenceItem.GRADIENT_9, context.getString(R.string.T7Gradient9), selected == 8,
+            subtext = "#06131b → #1c4752 → #85d6e5"))
+        items.add(uCheck(PreferenceItem.GRADIENT_10, context.getString(R.string.T7Gradient10), selected == 9,
+            subtext = "#10060b → #481323 → #d93f61"))
+        items.add(uCheck(PreferenceItem.GRADIENT_11, context.getString(R.string.T7Gradient11), selected == 10,
+            subtext = "#06120b → #173a27 → #5aae7f"))
+        items.add(uCheck(PreferenceItem.GRADIENT_12, context.getString(R.string.T7Gradient12), selected == 11,
+            subtext = "#080d20 → #1b2854 → #6d8af5"))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -138,7 +150,7 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                     }
                 showDialog(builder.create())
             }
-            in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_6.ordinal + 1) -> {
+            in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_12.ordinal + 1) -> {
                 val selected = item.id - (PreferenceItem.GRADIENT_1.ordinal + 1)
                 preferences.edit().putInt(KEY_SELECTED_GRADIENT, selected).apply()
                 T7Theme.apply(context)
