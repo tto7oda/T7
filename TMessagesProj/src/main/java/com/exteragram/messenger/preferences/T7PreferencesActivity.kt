@@ -1,169 +1,319 @@
 /*
- * T7 settings entry point.
- * The underlying exteraGram code and its notices remain intact.
+ * T7-owned settings surface.
+ * ExteraGram is used as the application foundation; this screen owns its presentation.
  * Licensed under GPL-3.0-or-later; see repository ADDITIONAL_TERMS.md.
  */
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
 import android.view.View
+import android.widget.CompoundButton
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import com.exteragram.messenger.T7DarkMenu
 import com.exteragram.messenger.T7GhostMode
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
-import org.telegram.ui.Components.UItem
-import org.telegram.ui.Components.UniversalAdapter
-import java.util.ArrayList
+import org.telegram.ui.ActionBar.BaseFragment
 
-class T7PreferencesActivity : BasePreferencesActivity() {
-
-    private enum class PreferenceItem {
-        GHOST_MODE,
-        GHOST_READ_RECEIPTS,
-        GHOST_ONLINE_STATUS,
-        GHOST_TYPING,
-        SAVE_DELETED_MESSAGES,
-        OPEN_MESSAGE_HISTORY,
-        CLEAR_MESSAGE_HISTORY,
-        GRADIENT_1, GRADIENT_2, GRADIENT_3, GRADIENT_4, GRADIENT_5, GRADIENT_6,
-        GRADIENT_7, GRADIENT_8, GRADIENT_9, GRADIENT_10, GRADIENT_11, GRADIENT_12
-    }
-
+class T7PreferencesActivity : BaseFragment() {
     private val preferences by lazy {
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     }
-
     private val historyPreferences by lazy {
         context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
     }
 
-    override fun getTitle(): String = context.getString(R.string.T7SettingsTitle)
+    private var screenRoot: LinearLayout? = null
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+    private fun dp(value: Float): Int = AndroidUtilities.dp(value)
+
+    private object Colors {
+        const val BACKGROUND = 0xFF0B0B0D.toInt()
+        const val SURFACE = 0xFF151517.toInt()
+        const val SURFACE_ALT = 0xFF1C1C20.toInt()
+        const val STROKE = 0xFF303035.toInt()
+        const val PRIMARY = 0xFFF4F1F5.toInt()
+        const val SECONDARY = 0xFF9A969F.toInt()
+        const val PURPLE = 0xFFB56AA3.toInt()
+        const val DANGER = 0xFFE35D5B.toInt()
+    }
+
+    private data class ThemeChoice(val title: String, val start: Int, val end: Int)
+
+    private val themes = listOf(
+        ThemeChoice("Обсидиан и винный", 0xFF0D080F.toInt(), 0xFF2A0F1F.toInt()),
+        ThemeChoice("Мята и нефрит", 0xFFFFFFFF.toInt(), 0xFF1E5B57.toInt()),
+        ThemeChoice("Глубокий океан", 0xFF06282D.toInt(), 0xFF000000.toInt()),
+        ThemeChoice("Уголь и графит", 0xFF000000.toInt(), 0xFF404040.toInt()),
+        ThemeChoice("Платиновый монохром", 0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
+        ThemeChoice("Полуночная фиалка", 0xFF322838.toInt(), 0xFF080609.toInt()),
+        ThemeChoice("Неоновый циан", 0xFF06232B.toInt(), 0xFF11CCDE.toInt()),
+        ThemeChoice("Янтарный закат", 0xFF21150D.toInt(), 0xFFD99A47.toInt()),
+        ThemeChoice("Ледяное сияние", 0xFF10252D.toInt(), 0xFF81CDD9.toInt()),
+        ThemeChoice("Алый оникс", 0xFF220B13.toInt(), 0xFFD93F61.toInt()),
+        ThemeChoice("Изумрудный лес", 0xFF0B1C13.toInt(), 0xFF56A777.toInt()),
+        ThemeChoice("Космический индиго", 0xFF10152B.toInt(), 0xFF708AF0.toInt())
+    )
+
+    override fun createView(context: Context): View {
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Colors.BACKGROUND)
+        }
+        screenRoot = root
+        buildScreen(context, root)
+        fragmentView = root
+        return root
+    }
+
+    private fun buildScreen(context: Context, root: LinearLayout) {
+        root.removeAllViews()
+
+        val toolbar = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18f), dp(12f), dp(18f), dp(12f))
+            setBackgroundColor(Colors.BACKGROUND)
+        }
+        val back = text(context, "‹", 32f, Colors.PRIMARY, true).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener { finishFragment() }
+        }
+        toolbar.addView(back, LinearLayout.LayoutParams(dp(42f), dp(42f)))
+        val titleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        titleColumn.addView(text(context, "T7", 21f, Colors.PRIMARY, true))
+        titleColumn.addView(text(context, "Настройки клиента", 12f, Colors.SECONDARY, false))
+        toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(toolbar)
+
+        val scroll = ScrollView(context).apply {
+            clipToPadding = false
+            isFillViewport = true
+            setPadding(dp(16f), dp(8f), dp(16f), dp(28f))
+        }
+        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        content.addView(text(context, "Твой T7", 27f, Colors.PRIMARY, true))
+        content.addView(text(context, "Интерфейс, приватность и инструменты в одном месте.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(4f), 0, dp(18f))
+        })
+
+        section(context, content, "ПРИВАТНОСТЬ")
+        val privacy = card(context, content)
+        switchRow(context, privacy, "Режим призрака", "Скрывать активность в сети", T7GhostMode.isEnabled()) {
+            T7GhostMode.setEnabled(context, it)
+            buildScreen(context, root)
+        }
+        if (T7GhostMode.isEnabled()) {
+            switchRow(context, privacy, "Скрывать прочтение", "Не отправлять отметки о прочтении", T7GhostMode.shouldHideReadReceipts()) {
+                T7GhostMode.setHideReadReceipts(context, it)
+            }
+            switchRow(context, privacy, "Скрывать онлайн", "Не показывать статус в сети", T7GhostMode.shouldHideOnlineStatus()) {
+                T7GhostMode.setHideOnlineStatus(context, it)
+            }
+            switchRow(context, privacy, "Скрывать набор текста", "Не показывать индикатор набора", T7GhostMode.shouldHideTyping()) {
+                T7GhostMode.setHideTyping(context, it)
+            }
+        }
+
+        section(context, content, "ИСТОРИЯ СООБЩЕНИЙ")
+        val history = card(context, content)
+        switchRow(context, history, "Сохранять удалённые", "Хранить копии удалённых и изменённых сообщений", historyPreferences.getBoolean("save_deleted_messages", false)) {
+            historyPreferences.edit().putBoolean("save_deleted_messages", it).apply()
+        }
+        actionRow(context, history, "Открыть историю", "Просмотр удалённых и изменённых сообщений") {
+            showT7MessageHistory()
+        }
+        actionRow(context, history, "Очистить историю", "Удалить сохранённые записи", danger = true) {
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Очистить историю T7?")
+                .setMessage("Все сохранённые записи будут удалены без возможности восстановления.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Очистить") { _, _ ->
+                    MessagesStorage.getInstance(currentAccount).clearT7MessageHistory { }
+                }
+                .show()
+        }
+
+        section(context, content, "ВНЕШНИЙ ВИД")
+        content.addView(text(context, "Выбери оформление", 15f, Colors.PRIMARY, true).apply {
+            setPadding(dp(2f), dp(2f), 0, dp(10f))
+        })
         val selected = preferences.getInt(KEY_SELECTED_GRADIENT, 0)
-        val ghostEnabled = T7GhostMode.isEnabled()
-
-        items.add(UItem.asHeader(context.getString(R.string.T7SettingsHeader)))
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(context.getString(R.string.T7PrivacyHeader)))
-        items.add(uCheck(
-            PreferenceItem.GHOST_MODE,
-            context.getString(R.string.T7GhostMode),
-            ghostEnabled,
-            subtext = context.getString(R.string.T7GhostModeInfo),
-            linkAlias = "ghostMode"
-        ))
-
-        if (ghostEnabled) {
-            items.add(uCheck(
-                PreferenceItem.GHOST_READ_RECEIPTS,
-                context.getString(R.string.T7GhostReadReceipts),
-                T7GhostMode.shouldHideReadReceipts(),
-                subtext = context.getString(R.string.T7GhostReadReceiptsInfo)
-            ))
-            items.add(uCheck(
-                PreferenceItem.GHOST_ONLINE_STATUS,
-                context.getString(R.string.T7GhostOnlineStatus),
-                T7GhostMode.shouldHideOnlineStatus(),
-                subtext = context.getString(R.string.T7GhostOnlineStatusInfo)
-            ))
-            items.add(uCheck(
-                PreferenceItem.GHOST_TYPING,
-                context.getString(R.string.T7GhostTyping),
-                T7GhostMode.shouldHideTyping(),
-                subtext = context.getString(R.string.T7GhostTypingInfo)
-            ))
-        }
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(context.getString(R.string.T7MessagesHeader)))
-        items.add(uCheck(
-            PreferenceItem.SAVE_DELETED_MESSAGES,
-            context.getString(R.string.T7SaveDeletedMessages),
-            historyPreferences.getBoolean("save_deleted_messages", false),
-            subtext = context.getString(R.string.T7SaveDeletedMessagesInfo)
-        ))
-        items.add(UItem.asButton(PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1, context.getString(R.string.T7OpenMessageHistory)))
-        items.add(UItem.asButton(PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1, context.getString(R.string.T7ClearMessageHistory)))
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(context.getString(R.string.T7AppearanceHeader)))
-        // Theme choices are action rows, not boolean switches or raw HEX values.
-        val themeNames = listOf(
-            R.string.T7Gradient1, R.string.T7Gradient2, R.string.T7Gradient3,
-            R.string.T7Gradient4, R.string.T7Gradient5, R.string.T7Gradient6,
-            R.string.T7Gradient7, R.string.T7Gradient8, R.string.T7Gradient9,
-            R.string.T7Gradient10, R.string.T7Gradient11, R.string.T7Gradient12
-        )
-        themeNames.forEachIndexed { index, nameRes ->
-            items.add(uButton(
-                PreferenceItem.values()[PreferenceItem.GRADIENT_1.ordinal + index],
-                context.getString(nameRes),
-                value = if (selected == index) "Выбрана" else "Выбрать",
-                showDivider = index != themeNames.lastIndex,
-                searchable = false
-            ))
-        }
-    }
-
-    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        when (item.id) {
-            PreferenceItem.GHOST_MODE.ordinal + 1 -> {
-                T7GhostMode.setEnabled(context, !T7GhostMode.isEnabled())
-                listView.adapter?.update(true)
-            }
-            PreferenceItem.GHOST_READ_RECEIPTS.ordinal + 1 -> {
-                T7GhostMode.setHideReadReceipts(context, !T7GhostMode.shouldHideReadReceipts())
-                listView.adapter?.update(true)
-            }
-            PreferenceItem.GHOST_ONLINE_STATUS.ordinal + 1 -> {
-                T7GhostMode.setHideOnlineStatus(context, !T7GhostMode.shouldHideOnlineStatus())
-                listView.adapter?.update(true)
-            }
-            PreferenceItem.GHOST_TYPING.ordinal + 1 -> {
-                T7GhostMode.setHideTyping(context, !T7GhostMode.shouldHideTyping())
-                listView.adapter?.update(true)
-            }
-            PreferenceItem.SAVE_DELETED_MESSAGES.ordinal + 1 -> {
-                val enabled = historyPreferences.getBoolean("save_deleted_messages", false)
-                historyPreferences.edit().putBoolean("save_deleted_messages", !enabled).apply()
-                listView.adapter?.update(true)
-            }
-            PreferenceItem.OPEN_MESSAGE_HISTORY.ordinal + 1 -> showT7MessageHistory()
-            PreferenceItem.CLEAR_MESSAGE_HISTORY.ordinal + 1 -> {
-                val builder = AlertDialog.Builder(context, resourceProvider)
-                    .setTitle(context.getString(R.string.T7ClearMessageHistory))
-                    .setMessage(context.getString(R.string.T7ClearMessageHistoryConfirm))
-                    .setNegativeButton(context.getString(R.string.Cancel), null)
-                    .setPositiveButton(context.getString(R.string.Delete)) { _, _ ->
-                        MessagesStorage.getInstance(currentAccount).clearT7MessageHistory {
-                            listView.adapter?.update(true)
-                        }
+        themes.chunked(2).forEachIndexed { rowIndex, pair ->
+            val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { columnIndex, theme ->
+                val index = rowIndex * 2 + columnIndex
+                val chosen = selected == index
+                val tile = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.BOTTOM or Gravity.START
+                    setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(theme.start, theme.end)
+                    ).apply {
+                        cornerRadius = dp(15f).toFloat()
+                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) Colors.PURPLE else Colors.STROKE)
                     }
-                showDialog(builder.create())
+                    minimumHeight = dp(92f)
+                    setOnClickListener {
+                        preferences.edit().putInt(KEY_SELECTED_GRADIENT, index).apply()
+                        T7Theme.apply(context)
+                        buildScreen(context, root)
+                    }
+                }
+                tile.addView(text(context, theme.title, 13f, Color.WHITE, true))
+                tile.addView(text(context, if (chosen) "✓ Выбрана" else "Нажми для выбора", 11f, 0xFFE0DCE2.toInt(), false).apply {
+                    setPadding(0, dp(5f), 0, 0)
+                })
+                val params = LinearLayout.LayoutParams(0, dp(100f), 1f)
+                if (columnIndex == 0) params.marginEnd = dp(7f) else params.marginStart = dp(7f)
+                row.addView(tile, params)
             }
-            in (PreferenceItem.GRADIENT_1.ordinal + 1)..(PreferenceItem.GRADIENT_12.ordinal + 1) -> {
-                val selected = item.id - (PreferenceItem.GRADIENT_1.ordinal + 1)
-                preferences.edit().putInt(KEY_SELECTED_GRADIENT, selected).apply()
-                T7Theme.apply(context)
-                listView.adapter?.update(true)
+            content.addView(row)
+            if (rowIndex < 5) content.addView(View(context), LinearLayout.LayoutParams(1, dp(10f)))
+        }
+
+        section(context, content, "КАСТОМИЗАЦИЯ УДАЛЁННЫХ")
+        val customization = card(context, content)
+        val preview = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+            background = rounded(0xFF242127.toInt(), 13f)
+        }
+        preview.addView(text(context, "Предпросмотр сообщения", 11f, Colors.SECONDARY, true))
+        preview.addView(text(context, "Сообщение удалено  ·  🗑", 14f, Colors.PRIMARY, true).apply {
+            setPadding(0, dp(9f), 0, 0)
+        })
+        customization.addView(preview, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10f)
+        })
+        switchRow(context, customization, "Полупрозрачные удалёнки", "Показывать удалённые сообщения полупрозрачно", preferences.getBoolean("deleted_translucent", true)) {
+            preferences.edit().putBoolean("deleted_translucent", it).apply()
+        }
+        text(context, "ЦВЕТ МЕТКИ", 11f, Colors.SECONDARY, true).also {
+            customization.addView(it)
+            it.setPadding(0, dp(10f), 0, dp(9f))
+        }
+        val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
+        val markerRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        markerColors.forEachIndexed { index, color ->
+            val dot = TextView(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    if (preferences.getInt("deleted_marker_color", 0) == index) setStroke(dp(3f), Colors.PRIMARY)
+                }
+                setOnClickListener { preferences.edit().putInt("deleted_marker_color", index).apply(); buildScreen(context, root) }
             }
+            markerRow.addView(dot, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(12f) })
+        }
+        customization.addView(markerRow)
+        actionRow(context, customization, "Значок метки", "Выбрать символ для удалённого сообщения") {
+            val options = arrayOf("Убрать значок", "Корзинка", "Крестик", "Глазик", "Отмена")
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Значок метки")
+                .setItems(options) { dialog, which ->
+                    if (which < 4) preferences.edit().putInt("deleted_marker_icon", which).apply()
+                }
+                .show()
         }
     }
 
+    private fun section(context: Context, parent: LinearLayout, title: String) {
+        parent.addView(text(context, title, 11f, Colors.SECONDARY, true).apply {
+            letterSpacing = 0.12f
+            setPadding(dp(2f), dp(19f), 0, dp(9f))
+        })
+    }
+
+    private fun card(context: Context, parent: LinearLayout): LinearLayout {
+        val view = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14f), dp(4f), dp(14f), dp(4f))
+            background = rounded(Colors.SURFACE, 17f, Colors.STROKE)
+        }
+        parent.addView(view, LinearLayout.LayoutParams(-1, -2))
+        return view
+    }
+
+    private fun switchRow(
+        context: Context,
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        checked: Boolean,
+        onChanged: (Boolean) -> Unit
+    ) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(11f), 0, dp(11f))
+        }
+        val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(text(context, title, 14f, Colors.PRIMARY, true))
+        labels.addView(text(context, subtitle, 11f, Colors.SECONDARY, false).apply { setPadding(0, dp(4f), 0, 0) })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        val toggle = Switch(context).apply {
+            isChecked = checked
+            setOnCheckedChangeListener { _: CompoundButton, value: Boolean -> onChanged(value) }
+        }
+        row.addView(toggle)
+        parent.addView(row)
+    }
+
+    private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12f), 0, dp(12f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        row.addView(text(context, title, 14f, if (danger) Colors.DANGER else Colors.PRIMARY, true))
+        row.addView(text(context, subtitle, 11f, Colors.SECONDARY, false).apply { setPadding(0, dp(4f), 0, 0) })
+        parent.addView(row)
+    }
+
+    private fun text(context: Context, value: String, size: Float, color: Int, bold: Boolean): TextView =
+        TextView(context).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.create("sans-serif", Typeface.NORMAL)
+            includeFontPadding = false
+        }
+
+    private fun rounded(color: Int, radius: Float, stroke: Int = Color.TRANSPARENT) =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+            if (stroke != Color.TRANSPARENT) setStroke(dp(1f), stroke)
+        }
 
     private fun getT7HistoryPreview(message: TLRPC.Message): String {
-        val text = message.message?.trim().orEmpty()
+        val value = message.message?.trim().orEmpty()
         val attachment = when (message.media) {
             is TLRPC.TL_messageMediaPhoto -> "Фото"
             is TLRPC.TL_messageMediaDocument -> "Файл"
             else -> null
         }
         return when {
-            text.isNotEmpty() && attachment != null -> "$text\n$attachment"
-            text.isNotEmpty() -> text
+            value.isNotEmpty() && attachment != null -> "$value\n$attachment"
+            value.isNotEmpty() -> value
             attachment != null -> attachment
             else -> "Вложение"
         }
@@ -172,72 +322,50 @@ class T7PreferencesActivity : BasePreferencesActivity() {
     private fun showT7MessageHistory() {
         MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
             if (entries.isEmpty()) {
-                val rows = listOf(
-                    com.exteragram.messenger.T7DarkMenu.Row(
-                        "empty", "empty", context.getString(R.string.T7MessageHistoryEmpty)
-                    )
-                )
-                showDialog(
-                    com.exteragram.messenger.T7DarkMenu.create(
-                        context,
-                        AlertDialog.Builder(context, resourceProvider),
-                        context.getString(R.string.T7MessageHistoryTitle),
-                        rows,
-                        onAction = { }
-                    )
-                )
+                showDialog(T7DarkMenu.create(
+                    context,
+                    AlertDialog.Builder(context, resourceProvider),
+                    "История T7",
+                    listOf(T7DarkMenu.Row("empty", "empty", "История пока пуста")),
+                    onAction = { }
+                ))
                 return@getT7MessageHistory
             }
-
             val rows = entries.mapIndexed { index, entry ->
                 val edited = entry.eventType == 1
-                val type = context.getString(
-                    if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
-                )
-                val preview = getT7HistoryPreview(entry.message)
-                com.exteragram.messenger.T7DarkMenu.Row(
+                T7DarkMenu.Row(
                     "entry:$index",
                     if (edited) "edited" else "deleted",
-                    type,
-                    preview,
+                    if (edited) "Сообщение изменено" else "Сообщение удалено",
+                    getT7HistoryPreview(entry.message),
                     alertIcon = !edited
                 )
             }
-
-            showDialog(
-                com.exteragram.messenger.T7DarkMenu.create(
-                    context,
-                    AlertDialog.Builder(context, resourceProvider),
-                    context.getString(R.string.T7MessageHistoryTitle),
-                    rows,
-                    onAction = { action ->
-                    if (action.startsWith("entry:")) {
-                        val index = action.substringAfter(':').toIntOrNull() ?: return@create
+            showDialog(T7DarkMenu.create(
+                context,
+                AlertDialog.Builder(context, resourceProvider),
+                "История T7",
+                rows,
+                onAction = { key ->
+                    if (key.startsWith("entry:")) {
+                        val index = key.substringAfter(':').toIntOrNull() ?: return@create
                         val entry = entries.getOrNull(index) ?: return@create
                         val edited = entry.eventType == 1
-                        val type = context.getString(
-                            if (edited) R.string.T7HistoryEdited else R.string.T7HistoryDeleted
-                        )
-                        val body = getT7HistoryPreview(entry.message)
-                        val detailRows = listOf(
-                            com.exteragram.messenger.T7DarkMenu.Row(
-                                "close", if (edited) "edited" else "deleted", body,
+                        showDialog(T7DarkMenu.create(
+                            context,
+                            AlertDialog.Builder(context, resourceProvider),
+                            if (edited) "Изменённое сообщение" else "Удалённое сообщение",
+                            listOf(T7DarkMenu.Row(
+                                "details",
+                                if (edited) "edited" else "deleted",
+                                getT7HistoryPreview(entry.message),
                                 alertIcon = !edited
-                            )
-                        )
-                        showDialog(
-                            com.exteragram.messenger.T7DarkMenu.create(
-                                context,
-                                AlertDialog.Builder(context, resourceProvider),
-                                type,
-                                detailRows,
-                                onAction = { }
-                            )
-                        )
+                            )),
+                            onAction = { }
+                        ))
                     }
                 }
-                )
-            )
+            ))
         }
     }
 
