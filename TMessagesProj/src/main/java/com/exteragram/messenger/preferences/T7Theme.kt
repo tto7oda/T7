@@ -6,6 +6,7 @@ package com.exteragram.messenger.preferences
 
 import android.content.Context
 import android.util.SparseIntArray
+import android.util.SparseIntArray
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.LaunchActivity
 
@@ -14,6 +15,8 @@ internal object T7Theme {
     private const val SELECTED_GRADIENT = "selected_gradient"
 
     private data class Palette(val accent: Int, val surface: Int)
+
+    @Volatile private var activeOverrides: SparseIntArray? = null
 
     private val palettes = arrayOf(
         Palette(0xFFB56AA3.toInt(), 0xFF281923.toInt()),
@@ -49,15 +52,14 @@ internal object T7Theme {
 
     @JvmStatic
     fun apply(context: Context) {
-        // Rebuild from the canonical Telegram table; applyTo() injects T7 colors
-        // before the new table is published, so theme refreshes cannot erase them.
+        // Publish the immutable palette snapshot before Telegram rebuilds its table.
+        activeOverrides = buildOverrides(context)
         Theme.refreshThemeColors()
         LaunchActivity.instance?.notifyThemeColorsChanged()
     }
 
-    @JvmStatic
-    fun applyTo(colors: SparseIntArray, context: Context) {
-        if (context == null) return
+    private fun buildOverrides(context: Context): SparseIntArray {
+        val overrides = SparseIntArray()
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
         val palette = palettes.getOrNull(selected) ?: palettes[0]
@@ -74,126 +76,142 @@ internal object T7Theme {
 
         // One coordinated surface system: chat, composer, emoji panel, tabs and top bars
         // use the same selected palette instead of retaining unrelated Telegram defaults.
-        colors.put(Theme.key_windowBackgroundGray, background)
-        colors.put(Theme.key_windowBackgroundWhite, surface)
-        colors.put(Theme.key_actionBarDefault, background)
-        colors.put(Theme.key_actionBarDefaultTitle, primaryText)
-        colors.put(Theme.key_actionBarDefaultIcon, accent)
-        colors.put(Theme.key_actionBarDefaultSelector, selector)
-        colors.put(Theme.key_windowBackgroundWhiteBlackText, primaryText)
-        colors.put(Theme.key_windowBackgroundWhiteGrayText, secondaryText)
-        colors.put(Theme.key_windowBackgroundWhiteBlueText, accent)
-        colors.put(Theme.key_windowBackgroundWhiteBlueText2, accent)
-        colors.put(Theme.key_windowBackgroundWhiteBlueIcon, accent)
-        colors.put(Theme.key_windowBackgroundWhiteLinkText, accent)
-        colors.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
-        colors.put(Theme.key_chats_name, primaryText)
-        colors.put(Theme.key_chats_message, secondaryText)
-        colors.put(Theme.key_telegram_color_dialogsLogo, accent)
+        overrides.put(Theme.key_windowBackgroundGray, background)
+        overrides.put(Theme.key_windowBackgroundWhite, surface)
+        overrides.put(Theme.key_actionBarDefault, background)
+        overrides.put(Theme.key_actionBarDefaultTitle, primaryText)
+        overrides.put(Theme.key_actionBarDefaultIcon, accent)
+        overrides.put(Theme.key_actionBarDefaultSelector, selector)
+        overrides.put(Theme.key_windowBackgroundWhiteBlackText, primaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteGrayText, secondaryText)
+        overrides.put(Theme.key_windowBackgroundWhiteBlueText, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteBlueText2, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteBlueIcon, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteLinkText, accent)
+        overrides.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
+        overrides.put(Theme.key_chats_name, primaryText)
+        overrides.put(Theme.key_chats_message, secondaryText)
+        overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
         // Chat canvas and message bubbles. The drawable renderer reads the gradient keys,
         // not only key_chat_outBubble, so all of them must be updated together.
-        colors.put(Theme.key_chat_wallpaper, background)
-        colors.put(Theme.key_chat_wallpaper_gradient_to1, surface)
-        colors.put(Theme.key_chat_wallpaper_gradient_to2, background)
-        colors.put(Theme.key_chat_wallpaper_gradient_to3, background)
-        colors.put(Theme.key_chat_inBubble, elevatedSurface)
-        colors.put(Theme.key_chat_inBubbleSelected, mix(elevatedSurface, accent, 0.16f))
-        colors.put(Theme.key_chat_outBubble, accent)
-        colors.put(Theme.key_chat_outBubbleGradient1, accent)
-        colors.put(Theme.key_chat_outBubbleGradient2, mix(accent, 0xFFFFFFFF.toInt(), 0.13f))
-        colors.put(Theme.key_chat_outBubbleGradient3, accent)
-        colors.put(Theme.key_chat_messageTextIn, primaryText)
-        colors.put(Theme.key_chat_messageTextOut, outgoingText)
-        colors.put(Theme.key_chat_outTimeText, outgoingSecondary)
-        colors.put(Theme.key_chat_outSentCheck, outgoingSecondary)
-        colors.put(Theme.key_chat_outSentCheckRead, outgoingSecondary)
-        colors.put(Theme.key_chat_outMediaIcon, outgoingSecondary)
-        colors.put(Theme.key_chat_outMenu, outgoingSecondary)
-        colors.put(Theme.key_chat_outViews, outgoingSecondary)
-        colors.put(Theme.key_chat_outInstant, outgoingSecondary)
-        colors.put(Theme.key_chat_outLoader, outgoingSecondary)
-        colors.put(Theme.key_chat_outReplyLine, outgoingSecondary)
-        colors.put(Theme.key_chat_outReplyNameText, outgoingText)
-        colors.put(Theme.key_chat_outReplyMessageText, outgoingSecondary)
-        colors.put(Theme.key_chat_outAudioProgress, outgoingSecondary)
-        colors.put(Theme.key_chat_outAudioSeekbar, outgoingSecondary)
-        colors.put(Theme.key_chat_outVoiceSeekbar, outgoingSecondary)
-        colors.put(Theme.key_chat_outTextSelectionHighlight, withAlpha(outgoingText, 0x35))
-        colors.put(Theme.key_chat_outTextSelectionCursor, outgoingText)
+        overrides.put(Theme.key_chat_wallpaper, background)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to1, surface)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to2, background)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to3, background)
+        overrides.put(Theme.key_chat_inBubble, elevatedSurface)
+        overrides.put(Theme.key_chat_inBubbleSelected, mix(elevatedSurface, accent, 0.16f))
+        overrides.put(Theme.key_chat_outBubble, accent)
+        overrides.put(Theme.key_chat_outBubbleGradient1, accent)
+        overrides.put(Theme.key_chat_outBubbleGradient2, mix(accent, 0xFFFFFFFF.toInt(), 0.13f))
+        overrides.put(Theme.key_chat_outBubbleGradient3, accent)
+        overrides.put(Theme.key_chat_messageTextIn, primaryText)
+        overrides.put(Theme.key_chat_messageTextOut, outgoingText)
+        overrides.put(Theme.key_chat_outTimeText, outgoingSecondary)
+        overrides.put(Theme.key_chat_outSentCheck, outgoingSecondary)
+        overrides.put(Theme.key_chat_outSentCheckRead, outgoingSecondary)
+        overrides.put(Theme.key_chat_outMediaIcon, outgoingSecondary)
+        overrides.put(Theme.key_chat_outMenu, outgoingSecondary)
+        overrides.put(Theme.key_chat_outViews, outgoingSecondary)
+        overrides.put(Theme.key_chat_outInstant, outgoingSecondary)
+        overrides.put(Theme.key_chat_outLoader, outgoingSecondary)
+        overrides.put(Theme.key_chat_outReplyLine, outgoingSecondary)
+        overrides.put(Theme.key_chat_outReplyNameText, outgoingText)
+        overrides.put(Theme.key_chat_outReplyMessageText, outgoingSecondary)
+        overrides.put(Theme.key_chat_outAudioProgress, outgoingSecondary)
+        overrides.put(Theme.key_chat_outAudioSeekbar, outgoingSecondary)
+        overrides.put(Theme.key_chat_outVoiceSeekbar, outgoingSecondary)
+        overrides.put(Theme.key_chat_outTextSelectionHighlight, withAlpha(outgoingText, 0x35))
+        overrides.put(Theme.key_chat_outTextSelectionCursor, outgoingText)
 
         // Composer, attachment controls, voice recording and emoji keyboard.
-        colors.put(Theme.key_chat_messagePanelBackground, surface)
-        colors.put(Theme.key_chat_messagePanelShadow, background)
-        colors.put(Theme.key_chat_messagePanelText, primaryText)
-        colors.put(Theme.key_chat_messagePanelHint, secondaryText)
-        colors.put(Theme.key_chat_messagePanelIcons, accent)
-        colors.put(Theme.key_chat_messagePanelCursor, accent)
-        colors.put(Theme.key_chat_messagePanelSend, accent)
-        colors.put(Theme.key_chat_messagePanelVoiceLock, accent)
-        colors.put(Theme.key_chat_messagePanelVoiceLockBackground, elevatedSurface)
-        colors.put(Theme.key_chat_messagePanelVoicePressed, accent)
-        colors.put(Theme.key_chat_messagePanelVoiceBackground, elevatedSurface)
-        colors.put(Theme.key_chat_messagePanelVoiceDelete, 0xFFE35D5B.toInt())
-        colors.put(Theme.key_chat_messagePanelVoiceDuration, primaryText)
-        colors.put(Theme.key_chat_recordedVoicePlayPause, accent)
-        colors.put(Theme.key_chat_recordedVoiceProgress, accent)
-        colors.put(Theme.key_chat_recordedVoiceProgressInner, secondaryText)
-        colors.put(Theme.key_chat_recordedVoiceBackground, elevatedSurface)
-        colors.put(Theme.key_chat_recordedVoiceDarkerBackground, surface)
-        colors.put(Theme.key_chat_recordVoiceCancel, accent)
-        colors.put(Theme.key_chat_recordTime, primaryText)
-        colors.put(Theme.key_chat_attachIcon, accent)
-        colors.put(Theme.key_chat_attachActiveTab, accent)
-        colors.put(Theme.key_chat_attachUnactiveTab, secondaryText)
-        colors.put(Theme.key_chat_emojiPanelBackground, surface)
-        colors.put(Theme.key_chat_emojiSearchBackground, elevatedSurface)
-        colors.put(Theme.key_chat_emojiSearchIcon, accent)
-        colors.put(Theme.key_chat_emojiPanelIcon, secondaryText)
-        colors.put(Theme.key_chat_emojiBottomPanelIcon, secondaryText)
-        colors.put(Theme.key_chat_emojiPanelIconSelected, accent)
-        colors.put(Theme.key_chat_emojiPanelStickerPackSelector, accent)
-        colors.put(Theme.key_chat_emojiPanelStickerPackSelectorLine, accent)
-        colors.put(Theme.key_chat_emojiPanelBackspace, accent)
-        colors.put(Theme.key_chat_emojiPanelNewTrending, accent)
+        overrides.put(Theme.key_chat_messagePanelBackground, surface)
+        overrides.put(Theme.key_chat_messagePanelShadow, background)
+        overrides.put(Theme.key_chat_messagePanelText, primaryText)
+        overrides.put(Theme.key_chat_messagePanelHint, secondaryText)
+        overrides.put(Theme.key_chat_messagePanelIcons, accent)
+        overrides.put(Theme.key_chat_messagePanelCursor, accent)
+        overrides.put(Theme.key_chat_messagePanelSend, accent)
+        overrides.put(Theme.key_chat_messagePanelVoiceLock, accent)
+        overrides.put(Theme.key_chat_messagePanelVoiceLockBackground, elevatedSurface)
+        overrides.put(Theme.key_chat_messagePanelVoicePressed, accent)
+        overrides.put(Theme.key_chat_messagePanelVoiceBackground, elevatedSurface)
+        overrides.put(Theme.key_chat_messagePanelVoiceDelete, 0xFFE35D5B.toInt())
+        overrides.put(Theme.key_chat_messagePanelVoiceDuration, primaryText)
+        overrides.put(Theme.key_chat_recordedVoicePlayPause, accent)
+        overrides.put(Theme.key_chat_recordedVoiceProgress, accent)
+        overrides.put(Theme.key_chat_recordedVoiceProgressInner, secondaryText)
+        overrides.put(Theme.key_chat_recordedVoiceBackground, elevatedSurface)
+        overrides.put(Theme.key_chat_recordedVoiceDarkerBackground, surface)
+        overrides.put(Theme.key_chat_recordVoiceCancel, accent)
+        overrides.put(Theme.key_chat_recordTime, primaryText)
+        overrides.put(Theme.key_chat_attachIcon, accent)
+        overrides.put(Theme.key_chat_attachActiveTab, accent)
+        overrides.put(Theme.key_chat_attachUnactiveTab, secondaryText)
+        overrides.put(Theme.key_chat_emojiPanelBackground, surface)
+        overrides.put(Theme.key_chat_emojiSearchBackground, elevatedSurface)
+        overrides.put(Theme.key_chat_emojiSearchIcon, accent)
+        overrides.put(Theme.key_chat_emojiPanelIcon, secondaryText)
+        overrides.put(Theme.key_chat_emojiBottomPanelIcon, secondaryText)
+        overrides.put(Theme.key_chat_emojiPanelIconSelected, accent)
+        overrides.put(Theme.key_chat_emojiPanelStickerPackSelector, accent)
+        overrides.put(Theme.key_chat_emojiPanelStickerPackSelectorLine, accent)
+        overrides.put(Theme.key_chat_emojiPanelBackspace, accent)
+        overrides.put(Theme.key_chat_emojiPanelNewTrending, accent)
 
         // Reply/search panels and chat overlays follow the same surface/accent pair.
-        colors.put(Theme.key_chat_topPanelBackground, surface)
-        colors.put(Theme.key_chat_topPanelClose, accent)
-        colors.put(Theme.key_chat_topPanelLine, accent)
-        colors.put(Theme.key_chat_topPanelTitle, primaryText)
-        colors.put(Theme.key_chat_topPanelMessage, secondaryText)
-        colors.put(Theme.key_chat_replyPanelIcons, accent)
-        colors.put(Theme.key_chat_replyPanelClose, accent)
-        colors.put(Theme.key_chat_replyPanelName, primaryText)
-        colors.put(Theme.key_chat_replyPanelLine, accent)
-        colors.put(Theme.key_chat_searchPanelIcons, accent)
-        colors.put(Theme.key_chat_searchPanelText, primaryText)
-        colors.put(Theme.key_chat_botKeyboardButtonText, primaryText)
-        colors.put(Theme.key_chat_botKeyboardButtonBackground, elevatedSurface)
-        colors.put(Theme.key_chat_botKeyboardButtonBackgroundPressed, pressed)
+        overrides.put(Theme.key_chat_topPanelBackground, surface)
+        overrides.put(Theme.key_chat_topPanelClose, accent)
+        overrides.put(Theme.key_chat_topPanelLine, accent)
+        overrides.put(Theme.key_chat_topPanelTitle, primaryText)
+        overrides.put(Theme.key_chat_topPanelMessage, secondaryText)
+        overrides.put(Theme.key_chat_replyPanelIcons, accent)
+        overrides.put(Theme.key_chat_replyPanelClose, accent)
+        overrides.put(Theme.key_chat_replyPanelName, primaryText)
+        overrides.put(Theme.key_chat_replyPanelLine, accent)
+        overrides.put(Theme.key_chat_searchPanelIcons, accent)
+        overrides.put(Theme.key_chat_searchPanelText, primaryText)
+        overrides.put(Theme.key_chat_botKeyboardButtonText, primaryText)
+        overrides.put(Theme.key_chat_botKeyboardButtonBackground, elevatedSurface)
+        overrides.put(Theme.key_chat_botKeyboardButtonBackgroundPressed, pressed)
 
         // Main tabs and glass-backed bars were using separate fallback colors.
-        colors.put(Theme.key_glass_targetMainTabs, surface)
-        colors.put(Theme.key_glass_targetMainTopPanel, background)
-        colors.put(Theme.key_glass_tabSelected, withAlpha(accent, 0x35))
-        colors.put(Theme.key_glass_tabSelectedText, accent)
-        colors.put(Theme.key_glass_tabUnselected, secondaryText)
-        colors.put(Theme.key_glass_defaultIcon, accent)
-        colors.put(Theme.key_glass_defaultText, primaryText)
+        overrides.put(Theme.key_glass_targetMainTabs, surface)
+        overrides.put(Theme.key_glass_targetMainTopPanel, background)
+        overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, 0x35))
+        overrides.put(Theme.key_glass_tabSelectedText, accent)
+        overrides.put(Theme.key_glass_tabUnselected, secondaryText)
+        overrides.put(Theme.key_glass_defaultIcon, accent)
+        overrides.put(Theme.key_glass_defaultText, primaryText)
 
-        colors.put(Theme.key_switchTrackBlueChecked, accent)
-        colors.put(Theme.key_switchTrackBlueThumb, accent)
-        colors.put(Theme.key_featuredStickers_addButton, accent)
-        colors.put(Theme.key_featuredStickers_addButton2, accent)
-        colors.put(Theme.key_featuredStickers_addButtonPressed, pressed)
-        colors.put(Theme.key_chats_actionIcon, accent)
-        colors.put(Theme.key_chats_actionBackground, surface)
-        colors.put(Theme.key_chats_actionPressedBackground, pressed)
-        colors.put(Theme.key_profile_actionIcon, accent)
-        colors.put(Theme.key_profile_actionBackground, surface)
-        colors.put(Theme.key_profile_actionPressedBackground, pressed)
+        overrides.put(Theme.key_switchTrackBlueChecked, accent)
+        overrides.put(Theme.key_switchTrackBlueThumb, accent)
+        overrides.put(Theme.key_featuredStickers_addButton, accent)
+        overrides.put(Theme.key_featuredStickers_addButton2, accent)
+        overrides.put(Theme.key_featuredStickers_addButtonPressed, pressed)
+        overrides.put(Theme.key_chats_actionIcon, accent)
+        overrides.put(Theme.key_chats_actionBackground, surface)
+        overrides.put(Theme.key_chats_actionPressedBackground, pressed)
+        overrides.put(Theme.key_profile_actionIcon, accent)
+        overrides.put(Theme.key_profile_actionBackground, surface)
+        overrides.put(Theme.key_profile_actionPressedBackground, pressed)
 
+        return overrides
+    }
+
+    @JvmStatic
+    fun applyTo(colors: SparseIntArray, context: Context) {
+        val overrides = activeOverrides ?: buildOverrides(context).also { activeOverrides = it }
+        for (i in 0 until overrides.size()) {
+            colors.put(overrides.keyAt(i), overrides.valueAt(i))
+        }
+    }
+
+    @JvmStatic
+    fun overrideColor(key: Int): Int? {
+        val overrides = activeOverrides ?: return null
+        val index = overrides.indexOfKey(key)
+        return if (index >= 0) overrides.valueAt(index) else null
     }
 
     private fun isLight(color: Int): Boolean {
