@@ -46829,6 +46829,7 @@ public class ChatActivity extends BaseFragment implements
                                 .create();
                         showDialog(confirm);
                     }
+                    return kotlin.Unit.INSTANCE;
                 });
         showDialog(menu);
     }
@@ -46845,7 +46846,7 @@ public class ChatActivity extends BaseFragment implements
                         "empty", "◷", getString(R.string.T7ChatHistoryEmpty), null, null, false, false));
                 showDialog(com.exteragram.messenger.T7DarkMenu.create(
                         context, new AlertDialog.Builder(context, resourceProvider),
-                        getString(R.string.T7MessageHistoryTitle), emptyRows, action -> { }));
+                        getString(R.string.T7MessageHistoryTitle), emptyRows, action -> kotlin.Unit.INSTANCE));
                 return;
             }
             ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
