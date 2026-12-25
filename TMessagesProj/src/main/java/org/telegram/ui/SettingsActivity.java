@@ -67,7 +67,6 @@ import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.GlassOutlineStyle;
 import com.exteragram.messenger.config.BottomNavigationBar;
 import com.exteragram.messenger.debug.DebugActivity;
-import com.exteragram.messenger.preferences.MainPreferencesActivity;
 import com.exteragram.messenger.preferences.T7PreferencesActivity;
 import com.exteragram.messenger.utils.AppUtils;
 import com.exteragram.messenger.utils.ui.tabs.HideOnScrollTracker;
@@ -351,7 +350,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             @Override
             public void onSearchExpand() {
                 animatorSearchPageVisible.setValue(true, true);
-                search.prepareExteraItems();
                 search.search(query = "");
                 updateActionBarVisible();
                 listView.adapter.update(false);
@@ -853,7 +851,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        items.add(SettingCell.Factory.of(-1, 0xFFE83030, 0xFFE83030, Theme.isCurrentThemeMonet() ? R.drawable.ic_foreground_solid : R.drawable.ic_foreground, getString(R.string.Preferences)));
         items.add(SettingCell.Factory.of(28, 0xFF0D080F, 0xFF2A0F1F, R.drawable.settings_features, getString(R.string.T7SettingsTitle)));
 
         items.add(UItem.asShadow(null));
@@ -993,9 +990,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             return;
         }
         switch (item.id) {
-            case -1:
-                presentSettingFragment(new MainPreferencesActivity());
-                break;
             case 28:
                 presentSettingFragment(new T7PreferencesActivity());
                 break;
