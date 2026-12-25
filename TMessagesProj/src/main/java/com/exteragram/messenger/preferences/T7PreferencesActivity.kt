@@ -40,17 +40,6 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
 
-    private object Colors {
-        const val BACKGROUND = 0xFF0B0B0D.toInt()
-        const val SURFACE = 0xFF151517.toInt()
-        const val SURFACE_ALT = 0xFF1C1C20.toInt()
-        const val STROKE = 0xFF303035.toInt()
-        const val PRIMARY = 0xFFF4F1F5.toInt()
-        const val SECONDARY = 0xFF9A969F.toInt()
-        const val PURPLE = 0xFFB56AA3.toInt()
-        const val DANGER = 0xFFE35D5B.toInt()
-    }
-
     private data class ThemeChoice(val title: String, val start: Int, val end: Int)
 
     private val themes = listOf(
@@ -72,7 +61,7 @@ class T7PreferencesActivity : BaseFragment() {
         T7Theme.apply(context)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Colors.BACKGROUND)
+            setBackgroundColor(T7Theme.backgroundColor(context))
         }
         screenRoot = root
         buildScreen(context, root)
@@ -120,17 +109,17 @@ class T7PreferencesActivity : BaseFragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18f), dp(12f), dp(18f), dp(12f))
-            setBackgroundColor(Colors.BACKGROUND)
+            setBackgroundColor(T7Theme.backgroundColor(context))
         }
-        val back = text(context, "‹", 32f, Colors.PRIMARY, true).apply {
+        val back = text(context, "‹", 32f, T7Theme.primaryTextColor(context), true).apply {
             gravity = Gravity.CENTER
             setOnClickListener { goBack() }
         }
         toolbar.addView(back, LinearLayout.LayoutParams(dp(42f), dp(42f)))
         val titleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        titleColumn.addView(text(context, titles[currentPage] ?: "Настройки T7", 19f, Colors.PRIMARY, true))
+        titleColumn.addView(text(context, titles[currentPage] ?: "Настройки T7", 19f, T7Theme.primaryTextColor(context), true))
         if (currentPage == "home") {
-            titleColumn.addView(text(context, "Собственные настройки клиента", 12f, Colors.SECONDARY, false))
+            titleColumn.addView(text(context, "Собственные настройки клиента", 12f, T7Theme.secondaryTextColor(context), false))
         }
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(toolbar)
@@ -157,8 +146,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun renderHome(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Твой клиент. Твои правила.", 25f, Colors.PRIMARY, true))
-        content.addView(text(context, "Каждый раздел открывает собственные подразделы и параметры.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Твой клиент. Твои правила.", 25f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Каждый раздел открывает собственные подразделы и параметры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val categories = card(context, content)
@@ -168,8 +157,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun renderPrivacy(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Управление приватностью", 23f, Colors.PRIMARY, true))
-        content.addView(text(context, "Настройки активности и видимости собраны внутри отдельных функций.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Управление приватностью", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Настройки активности и видимости собраны внутри отдельных функций.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
@@ -177,8 +166,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun renderGhost(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Режим призрака", 23f, Colors.PRIMARY, true))
-        content.addView(text(context, "Управляй тем, какие сигналы активности отправляет клиент.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Режим призрака", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Управляй тем, какие сигналы активности отправляет клиент.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
@@ -198,15 +187,15 @@ class T7PreferencesActivity : BaseFragment() {
             T7GhostMode.setHideTyping(context, it)
         }
         if (!T7GhostMode.isEnabled()) {
-            content.addView(text(context, "Сначала включи режим призрака, чтобы активировать его поведение.", 12f, Colors.SECONDARY, false).apply {
+            content.addView(text(context, "Сначала включи режим призрака, чтобы активировать его поведение.", 12f, T7Theme.secondaryTextColor(context), false).apply {
                 setPadding(dp(3f), dp(10f), dp(3f), 0)
             })
         }
     }
 
     private fun renderHistory(context: Context, content: LinearLayout) {
-        content.addView(text(context, "История T7", 23f, Colors.PRIMARY, true))
-        content.addView(text(context, "Удалённые и изменённые сообщения, которые клиент успел сохранить.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "История T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Удалённые и изменённые сообщения, которые клиент успел сохранить.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
@@ -224,14 +213,14 @@ class T7PreferencesActivity : BaseFragment() {
                 }
                 .show()
         })
-        content.addView(text(context, "Лимиты хранилища и резервное копирование базы будут добавлены после реализации безопасного управления файлом истории.", 12f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Лимиты хранилища и резервное копирование базы будут добавлены после реализации безопасного управления файлом истории.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
         })
     }
 
     private fun renderAppearance(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Оформление T7", 23f, Colors.PRIMARY, true))
-        content.addView(text(context, "Темы клиента и внешний вид отдельных элементов.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Оформление T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Темы клиента и внешний вид отдельных элементов.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
@@ -253,7 +242,7 @@ class T7PreferencesActivity : BaseFragment() {
                     setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
                     background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(theme.start, theme.end)).apply {
                         cornerRadius = dp(15f).toFloat()
-                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentAt(index) else Colors.STROKE)
+                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentAt(index) else T7Theme.strokeColor(context))
                     }
                     minimumHeight = dp(92f)
                     setOnClickListener {
@@ -276,8 +265,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun renderDeletedCustomization(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Кастомизация удалённых", 23f, Colors.PRIMARY, true))
-        content.addView(text(context, "Настрой внешний вид метки, которая появляется вместо удалённого сообщения.", 13f, Colors.SECONDARY, false).apply {
+        content.addView(text(context, "Кастомизация удалённых", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Настрой внешний вид метки, которая появляется вместо удалённого сообщения.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val customization = card(context, content)
@@ -296,7 +285,7 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
             background = rounded(0xFF242127.toInt(), 13f)
         }
-        preview.addView(text(context, "ПРЕДПРОСМОТР В ЧАТЕ", 10f, Colors.SECONDARY, true))
+        preview.addView(text(context, "ПРЕДПРОСМОТР В ЧАТЕ", 10f, T7Theme.secondaryTextColor(context), true))
         preview.addView(text(context, "Сообщение удалено$markerIcon", 14f, markerColors[markerIndex], true).apply {
             setPadding(0, dp(9f), 0, 0)
         })
@@ -305,7 +294,7 @@ class T7PreferencesActivity : BaseFragment() {
             preferences.edit().putBoolean("deleted_translucent", it).apply()
             screenRoot?.let { root -> buildScreen(context, root) }
         }
-        text(context, "ЦВЕТ МЕТКИ", 11f, Colors.SECONDARY, true).also {
+        text(context, "ЦВЕТ МЕТКИ", 11f, T7Theme.secondaryTextColor(context), true).also {
             customization.addView(it)
             it.setPadding(0, dp(10f), 0, dp(9f))
         }
@@ -315,7 +304,7 @@ class T7PreferencesActivity : BaseFragment() {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(color)
-                    if (markerIndex == index) setStroke(dp(3f), Colors.PRIMARY)
+                    if (markerIndex == index) setStroke(dp(3f), T7Theme.primaryTextColor(context))
                 }
                 setOnClickListener {
                     preferences.edit().putInt("deleted_marker_color", index).apply()
@@ -340,7 +329,7 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun section(context: Context, parent: LinearLayout, title: String) {
-        parent.addView(text(context, title, 11f, Colors.SECONDARY, true).apply {
+        parent.addView(text(context, title, 11f, T7Theme.secondaryTextColor(context), true).apply {
             letterSpacing = 0.12f
             setPadding(dp(2f), dp(19f), 0, dp(9f))
         })
@@ -350,7 +339,7 @@ class T7PreferencesActivity : BaseFragment() {
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14f), dp(4f), dp(14f), dp(4f))
-            background = rounded(Colors.SURFACE, 17f, Colors.STROKE)
+            background = rounded(T7Theme.surfaceColor(context), 17f, T7Theme.strokeColor(context))
         }
         parent.addView(view, LinearLayout.LayoutParams(-1, -2))
         return view
@@ -370,8 +359,8 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(11f), 0, dp(11f))
         }
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(text(context, title, 14f, Colors.PRIMARY, true))
-        labels.addView(text(context, subtitle, 11f, Colors.SECONDARY, false).apply { setPadding(0, dp(4f), 0, 0) })
+        labels.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
+        labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(4f), 0, 0) })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         val toggle = Switch(context).apply {
             val accent = T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0))
@@ -392,8 +381,8 @@ class T7PreferencesActivity : BaseFragment() {
             isFocusable = true
             setOnClickListener { action() }
         }
-        row.addView(text(context, title, 14f, if (danger) Colors.DANGER else Colors.PRIMARY, true))
-        row.addView(text(context, subtitle, 11f, Colors.SECONDARY, false).apply { setPadding(0, dp(4f), 0, 0) })
+        row.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
+        row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(4f), 0, 0) })
         parent.addView(row)
     }
 
