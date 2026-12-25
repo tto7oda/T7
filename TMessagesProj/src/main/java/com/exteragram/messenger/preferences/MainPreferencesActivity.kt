@@ -46,7 +46,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
     enum class PreferenceItem {
         HEADER_CELL,
-        T7_CATEGORY,
         GENERAL_CATEGORY,
         APPEARANCE_CATEGORY,
         CHATS_CATEGORY,
@@ -89,7 +88,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         items.add(UItem.asCustomShadow(headerSettingsCell, 198).setId(PreferenceItem.HEADER_CELL.id))
 
         items.add(UItem.asHeader(getString(R.string.Categories)))
-        items.add(uButton(PreferenceItem.T7_CATEGORY, getString(R.string.T7SettingsTitle), R.drawable.msg_theme, subtext = getString(R.string.T7SettingsHeader), linkAlias = "t7Settings"))
         items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
         items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))
         items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))
@@ -119,7 +117,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         val clickedItem = PreferenceItem.entries[item.id - 1]
         when (clickedItem) {
             PreferenceItem.HEADER_CELL -> if (!BuildVars.PM_BUILD) (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
-            PreferenceItem.T7_CATEGORY -> presentFragment(T7PreferencesActivity())
             PreferenceItem.GENERAL_CATEGORY -> presentFragment(GeneralPreferencesActivity())
             PreferenceItem.APPEARANCE_CATEGORY -> presentFragment(AppearancePreferencesActivity())
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
