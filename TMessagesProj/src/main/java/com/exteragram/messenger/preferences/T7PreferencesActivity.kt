@@ -35,6 +35,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private var screenRoot: LinearLayout? = null
+    private var currentPage = "home"
+    private val pageStack = ArrayList<String>()
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
 
@@ -78,9 +80,31 @@ class T7PreferencesActivity : BaseFragment() {
         return root
     }
 
+    private fun navigate(page: String) {
+        pageStack.add(currentPage)
+        currentPage = page
+        screenRoot?.let { buildScreen(context, it) }
+    }
+
+    private fun goBack() {
+        if (pageStack.isNotEmpty()) {
+            currentPage = pageStack.removeAt(pageStack.lastIndex)
+            screenRoot?.let { buildScreen(context, it) }
+        } else {
+            finishFragment()
+        }
+    }
+
     private fun buildScreen(context: Context, root: LinearLayout) {
         root.removeAllViews()
-
+        val titles = mapOf(
+            "home" to "Настройки T7",
+            "privacy" to "Приватность",
+            "ghost" to "Режим призрака",
+            "history" to "История сообщений",
+            "appearance" to "Внешний вид",
+            "deleted" to "Кастомизация удалённых"
+        )
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -89,12 +113,14 @@ class T7PreferencesActivity : BaseFragment() {
         }
         val back = text(context, "‹", 32f, Colors.PRIMARY, true).apply {
             gravity = Gravity.CENTER
-            setOnClickListener { finishFragment() }
+            setOnClickListener { goBack() }
         }
         toolbar.addView(back, LinearLayout.LayoutParams(dp(42f), dp(42f)))
         val titleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        titleColumn.addView(text(context, "T7", 21f, Colors.PRIMARY, true))
-        titleColumn.addView(text(context, "Настройки клиента", 12f, Colors.SECONDARY, false))
+        titleColumn.addView(text(context, titles[currentPage] ?: "Настройки T7", 19f, Colors.PRIMARY, true))
+        if (currentPage == "home") {
+            titleColumn.addView(text(context, "Собственные настройки клиента", 12f, Colors.SECONDARY, false))
+        }
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(toolbar)
 
@@ -107,38 +133,76 @@ class T7PreferencesActivity : BaseFragment() {
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        content.addView(text(context, "Твой T7", 27f, Colors.PRIMARY, true))
-        content.addView(text(context, "Интерфейс, приватность и инструменты в одном месте.", 13f, Colors.SECONDARY, false).apply {
-            setPadding(0, dp(4f), 0, dp(18f))
+        when (currentPage) {
+            "home" -> renderHome(context, content)
+            "privacy" -> renderPrivacy(context, content)
+            "ghost" -> renderGhost(context, content)
+            "history" -> renderHistory(context, content)
+            "appearance" -> renderAppearance(context, content)
+            "deleted" -> renderDeletedCustomization(context, content)
+            else -> renderHome(context, content)
+        }
+    }
+
+    private fun renderHome(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Твой клиент. Твои правила.", 25f, Colors.PRIMARY, true))
+        content.addView(text(context, "Каждый раздел открывает собственные подразделы и параметры.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
         })
+        val categories = card(context, content)
+        actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
+        actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
+        actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
+    }
 
-        section(context, content, "ПРИВАТНОСТЬ")
-        val privacy = card(context, content)
-        switchRow(context, privacy, "Режим призрака", "Скрывать активность в сети", T7GhostMode.isEnabled()) {
+    private fun renderPrivacy(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Управление приватностью", 23f, Colors.PRIMARY, true))
+        content.addView(text(context, "Настройки активности и видимости собраны внутри отдельных функций.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+        val group = card(context, content)
+        actionRow(context, group, "Режим призрака", "Сеть, прочтение, набор текста и другие сигналы активности", action = { navigate("ghost") })
+    }
+
+    private fun renderGhost(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Режим призрака", 23f, Colors.PRIMARY, true))
+        content.addView(text(context, "Управляй тем, какие сигналы активности отправляет клиент.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+        val group = card(context, content)
+        switchRow(context, group, "Включить режим призрака", "Общий переключатель режима", T7GhostMode.isEnabled()) {
             T7GhostMode.setEnabled(context, it)
-            buildScreen(context, root)
+            buildScreen(context, screenRoot ?: return@switchRow)
         }
-        if (T7GhostMode.isEnabled()) {
-            switchRow(context, privacy, "Скрывать прочтение", "Не отправлять отметки о прочтении", T7GhostMode.shouldHideReadReceipts()) {
-                T7GhostMode.setHideReadReceipts(context, it)
-            }
-            switchRow(context, privacy, "Скрывать онлайн", "Не показывать статус в сети", T7GhostMode.shouldHideOnlineStatus()) {
-                T7GhostMode.setHideOnlineStatus(context, it)
-            }
-            switchRow(context, privacy, "Скрывать набор текста", "Не показывать индикатор набора", T7GhostMode.shouldHideTyping()) {
-                T7GhostMode.setHideTyping(context, it)
-            }
+        section(context, content, "КОНТРОЛЬ АКТИВНОСТИ")
+        val controls = card(context, content)
+        switchRow(context, controls, "Скрывать отметки о прочтении", "Не отправлять подтверждения прочтения", T7GhostMode.shouldHideReadReceipts()) {
+            T7GhostMode.setHideReadReceipts(context, it)
         }
+        switchRow(context, controls, "Скрывать статус «В сети»", "Не показывать активность в сети", T7GhostMode.shouldHideOnlineStatus()) {
+            T7GhostMode.setHideOnlineStatus(context, it)
+        }
+        switchRow(context, controls, "Скрывать набор текста", "Не показывать собеседникам индикатор набора", T7GhostMode.shouldHideTyping()) {
+            T7GhostMode.setHideTyping(context, it)
+        }
+        if (!T7GhostMode.isEnabled()) {
+            content.addView(text(context, "Сначала включи режим призрака, чтобы активировать его поведение.", 12f, Colors.SECONDARY, false).apply {
+                setPadding(dp(3f), dp(10f), dp(3f), 0)
+            })
+        }
+    }
 
-        section(context, content, "ИСТОРИЯ СООБЩЕНИЙ")
-        val history = card(context, content)
-        switchRow(context, history, "Сохранять удалённые", "Хранить копии удалённых и изменённых сообщений", historyPreferences.getBoolean("save_deleted_messages", false)) {
+    private fun renderHistory(context: Context, content: LinearLayout) {
+        content.addView(text(context, "История T7", 23f, Colors.PRIMARY, true))
+        content.addView(text(context, "Удалённые и изменённые сообщения, которые клиент успел сохранить.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+        val group = card(context, content)
+        switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых и изменённых сообщений", historyPreferences.getBoolean("save_deleted_messages", false)) {
             historyPreferences.edit().putBoolean("save_deleted_messages", it).apply()
         }
-        actionRow(context, history, "Открыть историю", "Просмотр удалённых и изменённых сообщений") {
-            showT7MessageHistory()
-        }
-        actionRow(context, history, "Очистить историю", "Удалить сохранённые записи", danger = true) {
+        actionRow(context, group, "Открыть историю", "Просмотреть сохранённые события и содержимое", action = { showT7MessageHistory() })
+        actionRow(context, group, "Очистить историю", "Удалить все сохранённые записи", danger = true, action = {
             AlertDialog.Builder(context, resourceProvider)
                 .setTitle("Очистить историю T7?")
                 .setMessage("Все сохранённые записи будут удалены без возможности восстановления.")
@@ -147,12 +211,24 @@ class T7PreferencesActivity : BaseFragment() {
                     MessagesStorage.getInstance(currentAccount).clearT7MessageHistory { }
                 }
                 .show()
-        }
-
-        section(context, content, "ВНЕШНИЙ ВИД")
-        content.addView(text(context, "Выбери оформление", 15f, Colors.PRIMARY, true).apply {
-            setPadding(dp(2f), dp(2f), 0, dp(10f))
         })
+        content.addView(text(context, "Лимиты хранилища и резервное копирование базы будут добавлены после реализации безопасного управления файлом истории.", 12f, Colors.SECONDARY, false).apply {
+            setPadding(dp(3f), dp(12f), dp(3f), 0)
+        })
+    }
+
+    private fun renderAppearance(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Оформление T7", 23f, Colors.PRIMARY, true))
+        content.addView(text(context, "Темы клиента и внешний вид отдельных элементов.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
+        val group = card(context, content)
+        actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { renderThemeChoices(context, content) })
+        actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
+    }
+
+    private fun renderThemeChoices(context: Context, content: LinearLayout) {
+        section(context, content, "ТЕМЫ T7")
         val selected = preferences.getInt(KEY_SELECTED_GRADIENT, 0)
         themes.chunked(2).forEachIndexed { rowIndex, pair ->
             val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
@@ -163,10 +239,7 @@ class T7PreferencesActivity : BaseFragment() {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.BOTTOM or Gravity.START
                     setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
-                    background = GradientDrawable(
-                        GradientDrawable.Orientation.TL_BR,
-                        intArrayOf(theme.start, theme.end)
-                    ).apply {
+                    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(theme.start, theme.end)).apply {
                         cornerRadius = dp(15f).toFloat()
                         setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentAt(index) else Colors.STROKE)
                     }
@@ -174,7 +247,7 @@ class T7PreferencesActivity : BaseFragment() {
                     setOnClickListener {
                         preferences.edit().putInt(KEY_SELECTED_GRADIENT, index).apply()
                         T7Theme.apply(context)
-                        buildScreen(context, root)
+                        buildScreen(context, screenRoot ?: return@setOnClickListener)
                     }
                 }
                 tile.addView(text(context, theme.title, 13f, Color.WHITE, true))
@@ -188,8 +261,13 @@ class T7PreferencesActivity : BaseFragment() {
             content.addView(row)
             if (rowIndex < 5) content.addView(View(context), LinearLayout.LayoutParams(1, dp(10f)))
         }
+    }
 
-        section(context, content, "КАСТОМИЗАЦИЯ УДАЛЁННЫХ")
+    private fun renderDeletedCustomization(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Кастомизация удалённых", 23f, Colors.PRIMARY, true))
+        content.addView(text(context, "Настрой внешний вид метки, которая появляется вместо удалённого сообщения.", 13f, Colors.SECONDARY, false).apply {
+            setPadding(0, dp(5f), 0, dp(18f))
+        })
         val customization = card(context, content)
         val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
         val markerIndex = preferences.getInt("deleted_marker_color", 0).coerceIn(markerColors.indices)
@@ -206,15 +284,14 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
             background = rounded(0xFF242127.toInt(), 13f)
         }
-        preview.addView(text(context, "Предпросмотр сообщения", 11f, Colors.SECONDARY, true))
+        preview.addView(text(context, "ПРЕДПРОСМОТР В ЧАТЕ", 10f, Colors.SECONDARY, true))
         preview.addView(text(context, "Сообщение удалено$markerIcon", 14f, markerColors[markerIndex], true).apply {
             setPadding(0, dp(9f), 0, 0)
         })
-        customization.addView(preview, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(10f)
-        })
-        switchRow(context, customization, "Полупрозрачные удалёнки", "Показывать удалённые сообщения полупрозрачно", preferences.getBoolean("deleted_translucent", true)) {
+        customization.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10f) })
+        switchRow(context, customization, "Полупрозрачная метка", "Использовать пониженную непрозрачность", preferences.getBoolean("deleted_translucent", true)) {
             preferences.edit().putBoolean("deleted_translucent", it).apply()
+            screenRoot?.let { root -> buildScreen(context, root) }
         }
         text(context, "ЦВЕТ МЕТКИ", 11f, Colors.SECONDARY, true).also {
             customization.addView(it)
@@ -226,25 +303,28 @@ class T7PreferencesActivity : BaseFragment() {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(color)
-                    if (preferences.getInt("deleted_marker_color", 0) == index) setStroke(dp(3f), Colors.PRIMARY)
+                    if (markerIndex == index) setStroke(dp(3f), Colors.PRIMARY)
                 }
-                setOnClickListener { preferences.edit().putInt("deleted_marker_color", index).apply(); buildScreen(context, root) }
+                setOnClickListener {
+                    preferences.edit().putInt("deleted_marker_color", index).apply()
+                    screenRoot?.let { root -> buildScreen(context, root) }
+                }
             }
             markerRow.addView(dot, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(12f) })
         }
         customization.addView(markerRow)
-        actionRow(context, customization, "Значок метки", "Выбрать символ для удалённого сообщения") {
+        actionRow(context, customization, "Значок метки", "Убрать значок, корзинка, крестик или глазик", action = {
             val options = arrayOf("Убрать значок", "Корзинка", "Крестик", "Глазик", "Отмена")
             AlertDialog.Builder(context, resourceProvider)
                 .setTitle("Значок метки")
-                .setItems(options) { dialog, which ->
+                .setItems(options) { _, which ->
                     if (which < 4) {
                         preferences.edit().putInt("deleted_marker_icon", which).apply()
-                        screenRoot?.let { buildScreen(context, it) }
+                        screenRoot?.let { root -> buildScreen(context, root) }
                     }
                 }
                 .show()
-        }
+        })
     }
 
     private fun section(context: Context, parent: LinearLayout, title: String) {
