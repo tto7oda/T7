@@ -46848,7 +46848,7 @@ public class ChatActivity extends BaseFragment implements
                         context, new AlertDialog.Builder(context, resourceProvider),
                         getString(R.string.T7MessageHistoryTitle), emptyRows,
                         action -> kotlin.Unit.INSTANCE,
-                        onBack = { showT7ChatModMenu() }));
+                        () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
                 return;
             }
             ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
@@ -46883,11 +46883,11 @@ public class ChatActivity extends BaseFragment implements
                             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                                     context, new AlertDialog.Builder(context, resourceProvider),
                                     type, detailRows, ignored -> kotlin.Unit.INSTANCE,
-                                    onBack = { showT7ChatHistory() }));
+                                    () -> { showT7ChatHistory(); return kotlin.Unit.INSTANCE; }));
                         }
                         return kotlin.Unit.INSTANCE;
                     },
-                    onBack = { showT7ChatModMenu() }));
+                    () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
         });
     }
 
