@@ -182,7 +182,11 @@ object T7DarkMenu {
                 item.addView(end, LinearLayout.LayoutParams(dp(context, 26), dp(context, 34)))
             }
 
-            item.setOnClickListener { onAction(row.key) }
+            item.setOnClickListener {
+                // Close the current surface before opening a nested screen or rebuilding toggles.
+                dialog.dismiss()
+                onAction(row.key)
+            }
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
