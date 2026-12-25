@@ -191,13 +191,23 @@ class T7PreferencesActivity : BaseFragment() {
 
         section(context, content, "КАСТОМИЗАЦИЯ УДАЛЁННЫХ")
         val customization = card(context, content)
+        val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
+        val markerIndex = preferences.getInt("deleted_marker_color", 0).coerceIn(markerColors.indices)
+        val markerIcon = when (preferences.getInt("deleted_marker_icon", 1)) {
+            0 -> ""
+            1 -> "  🗑"
+            2 -> "  ✕"
+            3 -> "  👁"
+            else -> "  🗑"
+        }
         val preview = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
+            alpha = if (preferences.getBoolean("deleted_translucent", true)) 0.62f else 1f
             setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
             background = rounded(0xFF242127.toInt(), 13f)
         }
         preview.addView(text(context, "Предпросмотр сообщения", 11f, Colors.SECONDARY, true))
-        preview.addView(text(context, "Сообщение удалено  ·  🗑", 14f, Colors.PRIMARY, true).apply {
+        preview.addView(text(context, "Сообщение удалено$markerIcon", 14f, markerColors[markerIndex], true).apply {
             setPadding(0, dp(9f), 0, 0)
         })
         customization.addView(preview, LinearLayout.LayoutParams(-1, -2).apply {
@@ -210,7 +220,6 @@ class T7PreferencesActivity : BaseFragment() {
             customization.addView(it)
             it.setPadding(0, dp(10f), 0, dp(9f))
         }
-        val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
         val markerRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         markerColors.forEachIndexed { index, color ->
             val dot = TextView(context).apply {
@@ -229,7 +238,10 @@ class T7PreferencesActivity : BaseFragment() {
             AlertDialog.Builder(context, resourceProvider)
                 .setTitle("Значок метки")
                 .setItems(options) { dialog, which ->
-                    if (which < 4) preferences.edit().putInt("deleted_marker_icon", which).apply()
+                    if (which < 4) {
+                        preferences.edit().putInt("deleted_marker_icon", which).apply()
+                        screenRoot?.let { buildScreen(context, it) }
+                    }
                 }
                 .show()
         }
