@@ -134,6 +134,7 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.preferences.T7Theme;
 import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportActivity;
 import com.exteragram.messenger.player.PlayerLauncher;
@@ -3992,6 +3993,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public View createView(Context context) {
+        T7Theme.apply(context);
         Timer t = Timer.create("ChatActivity.createView");
 
         final GlassEngine glassEngine = getGlassEngine();
@@ -32466,6 +32468,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
+        if (getParentActivity() != null) {
+            T7Theme.apply(getParentActivity());
+        }
         ChatScreenshotExportBridge.onChatResumed(this);
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
