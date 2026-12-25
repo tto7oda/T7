@@ -70,9 +70,7 @@ internal object T7Theme {
 
     private fun buildOverrides(context: Context): SparseIntArray {
         val overrides = SparseIntArray()
-        val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-            .getInt(SELECTED_GRADIENT, 0)
-        val palette = palettes.getOrNull(selected) ?: palettes[0]
+        val palette = selectedPalette(context)
         val accent = palette.accent
         val surface = palette.surface
         val background = 0xFF0B0B0D.toInt()
