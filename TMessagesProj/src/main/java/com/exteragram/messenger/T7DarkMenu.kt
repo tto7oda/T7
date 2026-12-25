@@ -101,7 +101,8 @@ object T7DarkMenu {
                     canvas.drawPath(path, paint)
                     canvas.drawLine(4f, 15.5f, 8.2f, 14.8f, paint)
                 }
-                "clear", "deleted" -> {
+                "clear" -> {
+                    // Destructive action: unmistakable trash can.
                     canvas.drawLine(4f, 5.5f, 16f, 5.5f, paint)
                     canvas.drawLine(7f, 5.5f, 7.8f, 16.5f, paint)
                     canvas.drawLine(13f, 5.5f, 12.2f, 16.5f, paint)
@@ -109,6 +110,17 @@ object T7DarkMenu {
                     canvas.drawLine(8f, 3f, 8.5f, 2f, paint)
                     canvas.drawLine(12f, 3f, 11.5f, 2f, paint)
                     canvas.drawLine(7.8f, 16.5f, 12.2f, 16.5f, paint)
+                }
+                "deleted" -> {
+                    // Deleted-message marker: a message bubble with a cross.
+                    val bubble = Path().apply {
+                        moveTo(3f, 4f); lineTo(17f, 4f); lineTo(17f, 14f)
+                        lineTo(10f, 14f); lineTo(6f, 17f); lineTo(6f, 14f)
+                        lineTo(3f, 14f); close()
+                    }
+                    canvas.drawPath(bubble, paint)
+                    canvas.drawLine(8f, 7f, 13f, 12f, paint)
+                    canvas.drawLine(13f, 7f, 8f, 12f, paint)
                 }
                 else -> canvas.drawCircle(10f, 10f, 6f, paint)
             }
