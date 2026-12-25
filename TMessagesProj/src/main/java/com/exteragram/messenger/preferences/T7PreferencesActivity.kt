@@ -13,6 +13,7 @@ import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.CompoundButton
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
@@ -422,6 +423,39 @@ class T7PreferencesActivity : BaseFragment() {
             content.addView(row)
             if (rowIndex < 5) content.addView(View(context), LinearLayout.LayoutParams(1, dp(10f)))
         }
+        section(context, content, "СВОЙ ЦВЕТ")
+        val custom = card(context, content)
+        val currentCustom = preferences.getInt("custom_accent_color", 0)
+        actionRow(context, custom, "Произвольный акцент", if (currentCustom == 0) "Введи HEX-код, например #B56AA3" else "Активен: #" + String.format("%06X", 0xFFFFFF and currentCustom), action = {
+            val input = EditText(context).apply {
+                setSingleLine(true)
+                hint = "#RRGGBB"
+                setText(if (currentCustom == 0) "#" else "#" + String.format("%06X", 0xFFFFFF and currentCustom))
+                setSelection(text.length)
+            }
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Свой цвет T7")
+                .setMessage("Укажи HEX-цвет. Он применится к акцентам интерфейса, иконкам, кнопкам и элементам чата.")
+                .setView(input)
+                .setNegativeButton("Отмена", null)
+                .setNeutralButton("Сбросить") { _, _ ->
+                    preferences.edit().remove("custom_accent_color").apply()
+                    T7Theme.apply(context)
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                .setPositiveButton("Применить") { _, _ ->
+                    try {
+                        val parsed = Color.parseColor(input.text.toString().trim())
+                        val opaque = Color.rgb(Color.red(parsed), Color.green(parsed), Color.blue(parsed))
+                        preferences.edit().putInt("custom_accent_color", opaque).apply()
+                        T7Theme.apply(context)
+                        screenRoot?.let { buildScreen(context, it) }
+                    } catch (_: IllegalArgumentException) {
+                        input.error = "Неверный HEX-код"
+                    }
+                }
+                .show()
+        })
     }
 
     private fun renderDeletedCustomization(context: Context, content: LinearLayout) {
