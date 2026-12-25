@@ -41,22 +41,7 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
 
-    private data class ThemeChoice(val title: String, val start: Int, val end: Int)
-
-    private val themes = listOf(
-        ThemeChoice("Обсидиан и винный", 0xFF0D080F.toInt(), 0xFF2A0F1F.toInt()),
-        ThemeChoice("Мята и нефрит", 0xFFFFFFFF.toInt(), 0xFF1E5B57.toInt()),
-        ThemeChoice("Глубокий океан", 0xFF06282D.toInt(), 0xFF000000.toInt()),
-        ThemeChoice("Уголь и графит", 0xFF000000.toInt(), 0xFF404040.toInt()),
-        ThemeChoice("Платиновый монохром", 0xFF000000.toInt(), 0xFFFFFFFF.toInt()),
-        ThemeChoice("Полуночная фиалка", 0xFF322838.toInt(), 0xFF080609.toInt()),
-        ThemeChoice("Неоновый циан", 0xFF06232B.toInt(), 0xFF11CCDE.toInt()),
-        ThemeChoice("Янтарный закат", 0xFF21150D.toInt(), 0xFFD99A47.toInt()),
-        ThemeChoice("Ледяное сияние", 0xFF10252D.toInt(), 0xFF81CDD9.toInt()),
-        ThemeChoice("Алый оникс", 0xFF220B13.toInt(), 0xFFD93F61.toInt()),
-        ThemeChoice("Изумрудный лес", 0xFF0B1C13.toInt(), 0xFF56A777.toInt()),
-        ThemeChoice("Космический индиго", 0xFF10152B.toInt(), 0xFF708AF0.toInt())
-    )
+    private val themes = T7Theme.palettes
 
     override fun createView(context: Context): View {
         T7Theme.apply(context)
