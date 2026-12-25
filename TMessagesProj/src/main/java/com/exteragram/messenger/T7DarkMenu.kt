@@ -35,6 +35,7 @@ object T7DarkMenu {
             if (stroke != Color.TRANSPARENT) setStroke(dp(context, 1), stroke)
         }
 
+    @JvmStatic
     fun create(
         context: Context,
         builder: AlertDialog.Builder,
