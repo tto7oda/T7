@@ -31,6 +31,21 @@ internal object T7Theme {
 
     fun accentAt(index: Int): Int = palettes.getOrNull(index)?.accent ?: palettes[0].accent
 
+    private fun selectedPalette(context: Context): Palette {
+        val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .getInt(SELECTED_GRADIENT, 0)
+        return palettes.getOrNull(selected) ?: palettes[0]
+    }
+
+    // Shared colors for T7-owned screens. Keeping these here prevents settings
+    // pages from retaining a hard-coded purple/grey palette after a theme change.
+    fun backgroundColor(context: Context): Int = 0xFF0B0B0D.toInt()
+    fun surfaceColor(context: Context): Int = selectedPalette(context).surface
+    fun strokeColor(context: Context): Int = mix(selectedPalette(context).surface, 0xFFFFFFFF.toInt(), 0.13f)
+    fun primaryTextColor(context: Context): Int = 0xFFF4F1F5.toInt()
+    fun secondaryTextColor(context: Context): Int = 0xFFAAA4AE.toInt()
+    fun dangerColor(context: Context): Int = 0xFFE35D5B.toInt()
+
     @JvmStatic
     fun apply(context: Context) {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
