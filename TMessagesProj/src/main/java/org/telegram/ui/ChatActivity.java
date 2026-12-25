@@ -46875,7 +46875,7 @@ public class ChatActivity extends BaseFragment implements
                 String preview = getT7HistoryPreview(entry.message);
                 rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                         "entry:" + i, entry.eventType == 1 ? "edited" : "deleted",
-                        type, preview, null, true, false));
+                        type, preview, null, true, false, entry.eventType != 1));
             }
             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                     context,
@@ -46891,7 +46891,7 @@ public class ChatActivity extends BaseFragment implements
                             String body = getT7HistoryPreview(entry.message);
                             ArrayList<com.exteragram.messenger.T7DarkMenu.Row> detailRows = new ArrayList<>();
                             detailRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                                    "close", entry.eventType == 1 ? "edited" : "deleted", body, null, null, false, false));
+                                    "close", entry.eventType == 1 ? "edited" : "deleted", body, null, null, false, false, entry.eventType != 1));
                             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                                     context, new AlertDialog.Builder(context, resourceProvider),
                                     type, detailRows, ignored -> kotlin.Unit.INSTANCE,
