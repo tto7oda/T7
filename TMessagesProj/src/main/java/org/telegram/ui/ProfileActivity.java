@@ -55,6 +55,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
+import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -5643,6 +5644,27 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // the old status stays where it was while the new one cross-fades in at its own place, past the view's bounds
         avatarContainer2.setClipChildren(false);
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
+
+        // T7 profile banner: a cosmetic layer behind the profile photo, owned by T7 settings.
+        int t7BannerId = getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getInt("profile_banner_id", -1);
+        int[][] t7BannerColors = new int[][] {
+            {0xFF0D080F, 0xFF2A0F1F},
+            {0xFF06282D, 0xFF1E5B57},
+            {0xFF7B3E16, 0xFFE8B65B},
+            {0xFF000000, 0xFF858585}
+        };
+        if (t7BannerId >= 0 && t7BannerId < t7BannerColors.length) {
+            View t7BannerView = new View(context);
+            t7BannerView.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                t7BannerColors[t7BannerId]
+            ));
+            t7BannerView.setAlpha(0.82f);
+            t7BannerView.setClickable(false);
+            avatarContainer2.addView(t7BannerView, LayoutHelper.createFrame(
+                LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
+            ));
+        }
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
         avatarGooey = new ProfileGooeyView(context);
@@ -5676,6 +5698,44 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarImage.setPivotX(0);
         avatarImage.setPivotY(0);
         avatarContainer.addView(avatarImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        // T7 profile frame is drawn over the existing Telegram photo; it never replaces or edits the avatar.
+        int t7FrameId = getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getInt("profile_frame_id", -1);
+        int[][] t7FrameColors = new int[][] {
+            {0xFF76617F, 0xFF17131D, 0xFFB7A0C2},
+            {0xFF6ED9C5, 0xFF0D5B58, 0xFFA8F4E4},
+            {0xFFFFD98A, 0xFF6A4216, 0xFFFFF0C2},
+            {0xFFE6F4FF, 0xFF60798F, 0xFFFFFFFF},
+            {0xFFE64E9B, 0xFF5C1C76, 0xFFFFA6D0}
+        };
+        if (t7FrameId >= 0 && t7FrameId < t7FrameColors.length) {
+            View t7FrameOverlay = new View(context) {
+                private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    float cx = getWidth() / 2f;
+                    float cy = getHeight() / 2f;
+                    float radius = Math.min(getWidth(), getHeight()) / 2f - AndroidUtilities.dp(3);
+                    if (radius <= 0) return;
+                    framePaint.setStyle(Paint.Style.STROKE);
+                    framePaint.setStrokeWidth(AndroidUtilities.dp(4));
+                    framePaint.setStrokeCap(Paint.Cap.ROUND);
+                    framePaint.setShader(new SweepGradient(cx, cy, t7FrameColors[t7FrameId], null));
+                    canvas.drawCircle(cx, cy, radius, framePaint);
+                    framePaint.setShader(null);
+                    framePaint.setColor(Color.WHITE);
+                    framePaint.setAlpha(125);
+                    framePaint.setStrokeWidth(AndroidUtilities.dp(1));
+                    canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(3), framePaint);
+                }
+            };
+            t7FrameOverlay.setClickable(false);
+            t7FrameOverlay.setFocusable(false);
+            avatarContainer.addView(t7FrameOverlay, LayoutHelper.createFrame(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
+            ));
+        }
         avatarImage.setOnClickListener(v -> {
             if (avatarBig != null) {
                 return;
