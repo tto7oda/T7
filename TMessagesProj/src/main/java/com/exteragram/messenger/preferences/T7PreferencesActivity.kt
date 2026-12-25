@@ -19,6 +19,7 @@ import android.widget.Switch
 import android.widget.TextView
 import com.exteragram.messenger.T7DarkMenu
 import com.exteragram.messenger.T7GhostMode
+import com.exteragram.messenger.plugins.ui.PluginsActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.R
@@ -154,6 +155,7 @@ class T7PreferencesActivity : BaseFragment() {
         actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
         actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
         actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
+        actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
 
     private fun renderPrivacy(context: Context, content: LinearLayout) {
