@@ -12,6 +12,7 @@ import org.telegram.ui.LaunchActivity
 internal object T7Theme {
     private const val PREFERENCES = "t7_settings"
     private const val SELECTED_GRADIENT = "selected_gradient"
+    private const val CUSTOM_ACCENT = "custom_accent_color"
 
     // A single source of truth for both the chooser preview and the live Telegram palette.
     // The preview gradient must never drift away from the colors actually applied to screens.
@@ -45,7 +46,9 @@ internal object T7Theme {
     private fun selectedPalette(context: Context): Palette {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
-        return palettes.getOrNull(selected) ?: palettes[0]
+        val palette = palettes.getOrNull(selected) ?: palettes[0]
+        val customAccent = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(CUSTOM_ACCENT, 0)
+        return if (customAccent != 0) palette.copy(accent = customAccent) else palette
     }
 
     // Shared colors for T7-owned screens. Keeping these here prevents settings
