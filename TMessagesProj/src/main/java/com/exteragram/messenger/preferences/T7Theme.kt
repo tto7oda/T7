@@ -6,7 +6,6 @@ package com.exteragram.messenger.preferences
 
 import android.content.Context
 import android.util.SparseIntArray
-import android.util.SparseIntArray
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.LaunchActivity
 
@@ -200,8 +199,8 @@ internal object T7Theme {
     }
 
     @JvmStatic
-    fun applyTo(colors: SparseIntArray, context: Context) {
-        val overrides = activeOverrides ?: buildOverrides(context).also { activeOverrides = it }
+    fun applyTo(colors: SparseIntArray, context: Context?) {
+        val overrides = activeOverrides ?: context?.let { buildOverrides(it).also { snapshot -> activeOverrides = snapshot } } ?: return
         for (i in 0 until overrides.size()) {
             colors.put(overrides.keyAt(i), overrides.valueAt(i))
         }
