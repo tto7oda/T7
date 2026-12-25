@@ -12,7 +12,7 @@
 -->
 
 <resources>
-    <string name="exteraAppName" translatable="false">T7</string>
+    <string name="exteraAppName" translatable="false">exteraGram</string>
     <string name="Preferences">exteraGram Preferences</string>
 
     <!-- Main Menu -->
@@ -1492,7 +1492,7 @@
     <string name="T7HistoryMediaMessage">Media message</string>
 
     <string name="T7SaveChatHistory">Save deleted messages in this chat</string>
-    <string name="T7ModTitle">T7 Mod</string>
+    <string name="T7ModTitle">T7 chat tools</string>
     <string name="T7ViewChatHistory">View deleted and edited history</string>
     <string name="T7ExcludeSave">Exclude this chat from deleted-message saving</string>
     <string name="T7ExcludeReadReceipts">Read-receipt exception</string>
@@ -1500,4 +1500,6 @@
     <string name="T7ClearChatHistory">Clear deleted history in this chat</string>
     <string name="T7ChatHistoryEmpty">There are no saved deleted or edited messages in this chat.</string>
     <string name="T7ClearChatHistoryConfirm">Clear saved message history for this chat?</string>
+    <string name="T7GhostMenuEnabled">Ghost mode · On</string>
+    <string name="T7GhostMenuDisabled">Ghost mode · Off</string>
 </resources>
