@@ -1,7 +1,6 @@
 /*
- * T7 accent palette integration.
- * The selected palette is applied to Telegram's shared accent surfaces while preserving the
- * user's active light/dark base theme and chat wallpaper.
+ * T7 client-wide appearance palette.
+ * Theme colors are owned by T7; the Telegram/ExteraGram base remains the rendering engine.
  */
 package com.exteragram.messenger.preferences
 
@@ -13,27 +12,24 @@ internal object T7Theme {
     private const val PREFERENCES = "t7_settings"
     private const val SELECTED_GRADIENT = "selected_gradient"
 
-    private data class Palette(
-        val accent: Int,
-        val surface: Int
+    private data class Palette(val accent: Int, val surface: Int)
+
+    private val palettes = arrayOf(
+        Palette(0xFFB56AA3.toInt(), 0xFF281923.toInt()),
+        Palette(0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
+        Palette(0xFF13858B.toInt(), 0xFF10282A.toInt()),
+        Palette(0xFF8B959E.toInt(), 0xFF292D32.toInt()),
+        Palette(0xFFC1C6CF.toInt(), 0xFF34373D.toInt()),
+        Palette(0xFF8F70AC.toInt(), 0xFF28202F.toInt()),
+        Palette(0xFF11CCDE.toInt(), 0xFF112A3A.toInt()),
+        Palette(0xFFD99A47.toInt(), 0xFF392819.toInt()),
+        Palette(0xFF81CDD9.toInt(), 0xFF1B3840.toInt()),
+        Palette(0xFFD93F61.toInt(), 0xFF3B1A28.toInt()),
+        Palette(0xFF56A777.toInt(), 0xFF1A3525.toInt()),
+        Palette(0xFF708AF0.toInt(), 0xFF1C2850.toInt())
     )
 
-    // The first six entries correspond to the six gradients supplied for T7.
-    // The remaining six extend the same palette family for the twelve-theme set.
-    private val palettes = arrayOf(
-        Palette(0xFFB56AA3.toInt(), 0xFF281923.toInt()), // Obsidian Purple & Wine
-        Palette(0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()), // Mint Jade & Ice
-        Palette(0xFF13858B.toInt(), 0xFF10282A.toInt()), // Deep Teal & Black
-        Palette(0xFF8B959E.toInt(), 0xFF292D32.toInt()), // Carbon & Dark Graphite
-        Palette(0xFFC1C6CF.toInt(), 0xFF34373D.toInt()), // Monochrome Platinum
-        Palette(0xFF8F70AC.toInt(), 0xFF28202F.toInt()), // Midnight Violet & Black
-        Palette(0xFF11CCDE.toInt(), 0xFF112A3A.toInt()), // Cyberpunk Neon Cyan
-        Palette(0xFFD99A47.toInt(), 0xFF392819.toInt()), // Sunset Amber & Bronze
-        Palette(0xFF81CDD9.toInt(), 0xFF1B3840.toInt()), // Ice Crystal & Aurora
-        Palette(0xFFD93F61.toInt(), 0xFF3B1A28.toInt()), // Oni Crimson & Ruby
-        Palette(0xFF56A777.toInt(), 0xFF1A3525.toInt()), // Emerald Forest & Gold
-        Palette(0xFF708AF0.toInt(), 0xFF1C2850.toInt())  // Cosmic Blue & Indigo
-    )
+    fun accentAt(index: Int): Int = palettes.getOrNull(index)?.accent ?: palettes[0].accent
 
     @JvmStatic
     fun apply(context: Context) {
@@ -42,10 +38,23 @@ internal object T7Theme {
         val palette = palettes.getOrNull(selected) ?: palettes[0]
         val accent = palette.accent
         val surface = palette.surface
+        val background = 0xFF0B0B0D.toInt()
+        val primaryText = 0xFFF4F1F5.toInt()
+        val secondaryText = 0xFF9A969F.toInt()
         val pressed = withAlpha(accent, 0x35)
         val selector = withAlpha(accent, 0x2E)
 
-        // Keep the user's current base theme; T7 changes only its accent-bearing UI elements.
+        // T7 owns the client palette: base surfaces, typography and action colors all move together.
+        Theme.setColor(Theme.key_windowBackgroundGray, background, false)
+        Theme.setColor(Theme.key_windowBackgroundWhite, surface, false)
+        Theme.setColor(Theme.key_actionBarDefault, background, false)
+        Theme.setColor(Theme.key_windowBackgroundWhiteBlackText, primaryText, false)
+        Theme.setColor(Theme.key_windowBackgroundWhiteGrayText, secondaryText, false)
+        Theme.setColor(Theme.key_chats_name, primaryText, false)
+        Theme.setColor(Theme.key_chats_message, secondaryText, false)
+        Theme.setColor(Theme.key_chat_messagePanelBackground, surface, false)
+        Theme.setColor(Theme.key_chat_messagePanelText, primaryText, false)
+
         Theme.setColor(Theme.key_actionBarDefaultIcon, accent, false)
         Theme.setColor(Theme.key_actionBarDefaultSelector, selector, false)
         Theme.setColor(Theme.key_windowBackgroundWhiteBlueText, accent, false)
