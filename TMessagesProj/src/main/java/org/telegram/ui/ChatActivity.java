@@ -46785,16 +46785,16 @@ public class ChatActivity extends BaseFragment implements
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "history", "◷", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "save", "▣", "Сохранение", "Хранить историю сообщений этого чата",
+                "save", "▣", "Сохранение", null,
                 saveChat ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeSave", "⌁", "Исключить сохранение", null,
+                "excludeSave", "◌", "Исключить сохранение", null,
                 excludeSave ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeRead", "◉", "Нечиталка", "Не отправлять отметку о прочтении",
+                "excludeRead", "◉", "Нечиталка", null,
                 excludeRead ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeTyping", "✎", "Неписалка", "Не показывать статус набора текста",
+                "excludeTyping", "✎", "Неписалка", null,
                 excludeTyping ? "●" : "○", false, false));
         rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
                 "clear", "⌫", "Очистить удалёнки", null, null, false, true));
