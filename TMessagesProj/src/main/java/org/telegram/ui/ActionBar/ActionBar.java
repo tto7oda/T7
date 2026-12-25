@@ -924,7 +924,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             createTitleTextView(0);
         }
         if (titleTextView[0] != null) {
-            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : AndroidUtilities.bold());
+            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : value != null && value.toString().equals("T7") ? Typeface.create("sans-serif-black", Typeface.NORMAL) : AndroidUtilities.bold());
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
             Drawable currentRightDrawable = titleTextView[0].getRightDrawable();
