@@ -551,36 +551,77 @@ class T7PreferencesActivity : BaseFragment() {
         checked: Boolean,
         onChanged: (Boolean) -> Unit
     ) {
+        val accent = T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0))
         val row = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(12f), 0, dp(12f))
+        }
+        row.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
+        row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(4f), 0, dp(9f))
+        })
+        val segments = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(11f), 0, dp(11f))
+            gravity = Gravity.CENTER
+            background = rounded(T7Theme.backgroundColor(context), 22f)
+            setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
         }
-        val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
-        labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(4f), 0, 0) })
-        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        val toggle = Switch(context).apply {
-            val accent = T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0))
-            thumbTintList = ColorStateList.valueOf(accent)
-            trackTintList = ColorStateList.valueOf((accent and 0x00FFFFFF) or 0x55000000)
-            isChecked = checked
-            setOnCheckedChangeListener { _: CompoundButton, value: Boolean -> onChanged(value) }
+        listOf(false to "Выкл.", true to "Включено").forEach { (value, label) ->
+            val selected = checked == value
+            val segment = TextView(context).apply {
+                text = label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (selected) Color.WHITE else T7Theme.secondaryTextColor(context))
+                background = rounded(if (selected) accent else Color.TRANSPARENT, 20f)
+                minHeight = dp(34f)
+                setOnClickListener {
+                    if (checked != value) onChanged(value)
+                }
+            }
+            segments.addView(segment, LinearLayout.LayoutParams(0, dp(34f), 1f))
         }
-        row.addView(toggle)
+        row.addView(segments, LinearLayout.LayoutParams(-1, dp(40f)))
         parent.addView(row)
     }
 
     private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
         val row = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12f), 0, dp(12f))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(10f), 0, dp(10f))
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
         }
-        row.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
-        row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(4f), 0, 0) })
+        val glyph = when {
+            title.contains("Приват") || title.contains("призрак") || title.contains("Ghost", true) -> "◈"
+            title.contains("истори", true) || title.contains("удал", true) -> "◷"
+            title.contains("тем", true) || title.contains("оформ", true) -> "✦"
+            title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> "◎"
+            title.contains("плагин", true) -> "⌘"
+            title.contains("основ", true) || title.contains("настрой", true) -> "⚙"
+            title.contains("очист", true) || title.contains("сброс", true) -> "↺"
+            else -> "◇"
+        }
+        val icon = TextView(context).apply {
+            text = glyph
+            textSize = 18f
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)))
+            background = rounded(T7Theme.backgroundColor(context), 12f)
+        }
+        row.addView(icon, LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { marginEnd = dp(12f) })
+        val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
+        labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(4f), 0, 0)
+        })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(text(context, "›", 22f, T7Theme.secondaryTextColor(context), false))
         parent.addView(row)
     }
 
