@@ -21,14 +21,14 @@ import org.telegram.ui.ActionBar.AlertDialog
 
 object T7DarkMenu {
     // Neutral graphite palette: no blue-grey surface tint.
-    private const val SURFACE = 0xFF171717.toInt()
-    private const val SURFACE_STROKE = 0xFF303030.toInt()
-    private const val TEXT_PRIMARY = 0xFFF2F2F2.toInt()
-    private const val TEXT_SECONDARY = 0xFFA6A6A6.toInt()
-    private const val ICON = 0xFFC7C7C7.toInt()
-    private const val DANGER = 0xFFFF6868.toInt()
-    private const val DANGER_SURFACE = 0xFF2B1B1B.toInt()
-    private const val DIVIDER = 0xFF382727.toInt()
+    private const val SURFACE = 0xFF1C1C1C.toInt()
+    private const val SURFACE_STROKE = 0xFF343434.toInt()
+    private const val TEXT_PRIMARY = 0xFFF4F4F4.toInt()
+    private const val TEXT_SECONDARY = 0xFFA7A7A7.toInt()
+    private const val ICON = 0xFFC8C8C8.toInt()
+    private const val DANGER = 0xFFE35D5B.toInt()
+    private const val DANGER_SURFACE = 0xFF321F20.toInt()
+    private const val DIVIDER = 0xFF453033.toInt()
 
     data class Row(
         val key: String,
@@ -132,7 +132,7 @@ object T7DarkMenu {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(context, 8), dp(context, 7), dp(context, 8), dp(context, 8))
-            background = shape(SURFACE, SURFACE_STROKE, 18, context)
+            background = shape(SURFACE, SURFACE_STROKE, 16, context)
             clipToOutline = true
         }
 
@@ -193,11 +193,11 @@ object T7DarkMenu {
             val item = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                minimumHeight = dp(context, 50)
+                minimumHeight = dp(context, 52)
                 setPadding(dp(context, 10), dp(context, 8), dp(context, 10), dp(context, 8))
                 background = shape(
                     if (row.destructive) DANGER_SURFACE else Color.TRANSPARENT,
-                    radius = 11,
+                    radius = 12,
                     context = context
                 )
                 isClickable = true
@@ -249,7 +249,7 @@ object T7DarkMenu {
             if (accessory.isNotEmpty()) {
                 val end = TextView(context).apply {
                     text = accessory
-                    textSize = if (row.arrow) 23f else 14f
+                    textSize = if (row.arrow) 22f else 14f
                     gravity = Gravity.CENTER
                     setTextColor(if (row.destructive) DANGER else TEXT_SECONDARY)
                     includeFontPadding = false
