@@ -566,22 +566,43 @@ class T7PreferencesActivity : BaseFragment() {
             background = rounded(T7Theme.backgroundColor(context), 22f)
             setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
         }
+        val segmentViews = LinkedHashMap<Boolean, TextView>()
         listOf(false to "Выкл.", true to "Включено").forEach { (value, label) ->
-            val selected = checked == value
             val segment = TextView(context).apply {
                 text = label
                 textSize = 12f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(if (selected) Color.WHITE else T7Theme.secondaryTextColor(context))
-                background = rounded(if (selected) accent else Color.TRANSPARENT, 20f)
                 minHeight = dp(34f)
+                isClickable = true
+                isFocusable = true
+                background = rounded(Color.TRANSPARENT, 20f)
                 setOnClickListener {
-                    if (checked != value) onChanged(value)
+                    val wasSelected = segmentViews.entries.firstOrNull { it.value.isSelected }?.key ?: checked
+                    if (wasSelected != value) {
+                        segmentViews.forEach { (itemValue, itemView) ->
+                            val active = itemValue == value
+                            itemView.isSelected = active
+                            itemView.animate().cancel()
+                            itemView.animate().scaleX(if (active) 1f else 0.985f)
+                                .scaleY(if (active) 1f else 0.985f).setDuration(120).start()
+                            itemView.setTextColor(if (active) Color.WHITE else T7Theme.secondaryTextColor(context))
+                            itemView.background = rounded(if (active) accent else Color.TRANSPARENT, 20f)
+                        }
+                        row.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                        onChanged(value)
+                    }
                 }
             }
+            segmentViews[value] = segment
             segments.addView(segment, LinearLayout.LayoutParams(0, dp(34f), 1f))
+        }
+        segmentViews.forEach { (value, view) ->
+            val active = checked == value
+            view.isSelected = active
+            view.setTextColor(if (active) Color.WHITE else T7Theme.secondaryTextColor(context))
+            view.background = rounded(if (active) accent else Color.TRANSPARENT, 20f)
         }
         row.addView(segments, LinearLayout.LayoutParams(-1, dp(40f)))
         parent.addView(row)
@@ -594,7 +615,13 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(10f), 0, dp(10f))
             isClickable = true
             isFocusable = true
-            setOnClickListener { action() }
+            setOnClickListener {
+                performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                animate().cancel()
+                animate().scaleX(0.985f).scaleY(0.985f).setDuration(75).withEndAction {
+                    animate().scaleX(1f).scaleY(1f).setDuration(105).withEndAction { action() }.start()
+                }.start()
+            }
         }
         val glyph = when {
             title.contains("Приват") || title.contains("призрак") || title.contains("Ghost", true) -> "◈"
