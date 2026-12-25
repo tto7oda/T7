@@ -1,6 +1,7 @@
 /*
  * T7 accent palette integration.
- * This file is original T7 glue code; exteraGram and Telegram notices remain in place.
+ * The selected palette is applied to Telegram's shared accent surfaces while preserving the
+ * user's active light/dark base theme and chat wallpaper.
  */
 package com.exteragram.messenger.preferences
 
@@ -12,35 +13,62 @@ internal object T7Theme {
     private const val PREFERENCES = "t7_settings"
     private const val SELECTED_GRADIENT = "selected_gradient"
 
-    // The final stop of each user-provided gradient is used as the app accent.
-    // The complete gradient definitions remain available to the T7 appearance UI.
-    private val accentColors = intArrayOf(
-        0xFF2A0F1F.toInt(),
-        0xFF1E5B57.toInt(),
-        0xFF06282D.toInt(),
-        0xFF404040.toInt(),
-        0xFF858585.toInt(),
-        0xFF322838.toInt()
+    private data class Palette(
+        val accent: Int,
+        val surface: Int
+    )
+
+    // The first six entries correspond to the six gradients supplied for T7.
+    // The remaining six extend the same palette family for the twelve-theme set.
+    private val palettes = arrayOf(
+        Palette(0xFFB56AA3.toInt(), 0xFF281923.toInt()), // Obsidian Purple & Wine
+        Palette(0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()), // Mint Jade & Ice
+        Palette(0xFF13858B.toInt(), 0xFF10282A.toInt()), // Deep Teal & Black
+        Palette(0xFF8B959E.toInt(), 0xFF292D32.toInt()), // Carbon & Dark Graphite
+        Palette(0xFFC1C6CF.toInt(), 0xFF34373D.toInt()), // Monochrome Platinum
+        Palette(0xFF8F70AC.toInt(), 0xFF28202F.toInt()), // Midnight Violet & Black
+        Palette(0xFF11CCDE.toInt(), 0xFF112A3A.toInt()), // Cyberpunk Neon Cyan
+        Palette(0xFFD99A47.toInt(), 0xFF392819.toInt()), // Sunset Amber & Bronze
+        Palette(0xFF81CDD9.toInt(), 0xFF1B3840.toInt()), // Ice Crystal & Aurora
+        Palette(0xFFD93F61.toInt(), 0xFF3B1A28.toInt()), // Oni Crimson & Ruby
+        Palette(0xFF56A777.toInt(), 0xFF1A3525.toInt()), // Emerald Forest & Gold
+        Palette(0xFF708AF0.toInt(), 0xFF1C2850.toInt())  // Cosmic Blue & Indigo
     )
 
     @JvmStatic
     fun apply(context: Context) {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
-        if (selected !in accentColors.indices) return
+        val palette = palettes.getOrNull(selected) ?: palettes[0]
+        val accent = palette.accent
+        val surface = palette.surface
+        val pressed = withAlpha(accent, 0x35)
+        val selector = withAlpha(accent, 0x2E)
 
-        val accent = accentColors[selected]
-        Theme.setColor(Theme.key_actionBarDefault, accent, false)
+        // Keep the user's current base theme; T7 changes only its accent-bearing UI elements.
+        Theme.setColor(Theme.key_actionBarDefaultIcon, accent, false)
+        Theme.setColor(Theme.key_actionBarDefaultSelector, selector, false)
         Theme.setColor(Theme.key_windowBackgroundWhiteBlueText, accent, false)
         Theme.setColor(Theme.key_windowBackgroundWhiteBlueText2, accent, false)
+        Theme.setColor(Theme.key_windowBackgroundWhiteBlueIcon, accent, false)
         Theme.setColor(Theme.key_windowBackgroundWhiteLinkText, accent, false)
         Theme.setColor(Theme.key_windowBackgroundWhiteBlueButton, accent, false)
         Theme.setColor(Theme.key_switchTrackBlueChecked, accent, false)
         Theme.setColor(Theme.key_switchTrackBlueThumb, accent, false)
         Theme.setColor(Theme.key_featuredStickers_addButton, accent, false)
         Theme.setColor(Theme.key_featuredStickers_addButton2, accent, false)
-        Theme.setColor(Theme.key_featuredStickers_addButtonPressed, accent, false)
+        Theme.setColor(Theme.key_featuredStickers_addButtonPressed, pressed, false)
+
+        Theme.setColor(Theme.key_chats_actionIcon, accent, false)
+        Theme.setColor(Theme.key_chats_actionBackground, surface, false)
+        Theme.setColor(Theme.key_chats_actionPressedBackground, pressed, false)
+        Theme.setColor(Theme.key_profile_actionIcon, accent, false)
+        Theme.setColor(Theme.key_profile_actionBackground, surface, false)
+        Theme.setColor(Theme.key_profile_actionPressedBackground, pressed, false)
 
         LaunchActivity.instance?.notifyThemeColorsChanged()
     }
+
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        (color and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
 }
