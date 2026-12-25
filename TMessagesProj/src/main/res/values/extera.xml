@@ -1499,4 +1499,5 @@
     <string name="T7ExcludeTyping">Typing-indicator exception</string>
     <string name="T7ClearChatHistory">Clear deleted history in this chat</string>
     <string name="T7ChatHistoryEmpty">There are no saved deleted or edited messages in this chat.</string>
+    <string name="T7ClearChatHistoryConfirm">Clear saved message history for this chat?</string>
 </resources>
