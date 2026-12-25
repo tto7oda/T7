@@ -180,9 +180,8 @@ class T7PreferencesActivity : BaseFragment() {
         actionRow(context, performance, "Ускорение загрузки", "Текущий режим: ${speedNames[downloadSpeedBoost.coerceIn(0, 2)]}", action = {
             AlertDialog.Builder(context, resourceProvider)
                 .setTitle("Ускорение загрузки")
-                .setSingleChoiceItems(speedNames, downloadSpeedBoost.coerceIn(0, 2)) { dialog, which ->
+                .setItems(speedNames) { _, which ->
                     downloadSpeedBoost = which
-                    dialog.dismiss()
                     screenRoot?.let { buildScreen(context, it) }
                 }
                 .setNegativeButton("Отмена", null)
