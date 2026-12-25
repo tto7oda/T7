@@ -5711,7 +5711,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             {0xFFE6F4FF, 0xFF60798F, 0xFFFFFFFF},
             {0xFFE64E9B, 0xFF5C1C76, 0xFFFFA6D0}
         };
-        if (t7FrameId >= 0 && t7FrameId < t7FrameColors.length) {
+        if ((t7FrameId >= 0 && t7FrameId < t7FrameColors.length) || (t7BadgeId >= 0 && t7BadgeId < 5) || t7EffectId > 0) {
             View t7FrameOverlay = new View(context) {
                 private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                 @Override
@@ -5721,16 +5721,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     float cy = getHeight() / 2f;
                     float radius = Math.min(getWidth(), getHeight()) / 2f - AndroidUtilities.dp(3);
                     if (radius <= 0) return;
-                    framePaint.setStyle(Paint.Style.STROKE);
-                    framePaint.setStrokeWidth(AndroidUtilities.dp(4));
-                    framePaint.setStrokeCap(Paint.Cap.ROUND);
-                    framePaint.setShader(new SweepGradient(cx, cy, t7FrameColors[t7FrameId], null));
-                    canvas.drawCircle(cx, cy, radius, framePaint);
-                    framePaint.setShader(null);
-                    framePaint.setColor(Color.WHITE);
-                    framePaint.setAlpha(125);
-                    framePaint.setStrokeWidth(AndroidUtilities.dp(1));
-                    canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(3), framePaint);
+                    if (t7FrameId >= 0 && t7FrameId < t7FrameColors.length) {
+                        framePaint.setStyle(Paint.Style.STROKE);
+                        framePaint.setStrokeWidth(AndroidUtilities.dp(4));
+                        framePaint.setStrokeCap(Paint.Cap.ROUND);
+                        framePaint.setShader(new SweepGradient(cx, cy, t7FrameColors[t7FrameId], null));
+                        canvas.drawCircle(cx, cy, radius, framePaint);
+                        framePaint.setShader(null);
+                        framePaint.setColor(Color.WHITE);
+                        framePaint.setAlpha(125);
+                        framePaint.setStrokeWidth(AndroidUtilities.dp(1));
+                        canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(3), framePaint);
+                    }
 
                     if (t7EffectId == 1) {
                         framePaint.setShader(null);
@@ -5766,7 +5768,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         framePaint.setColor(0xFF25202B);
                         framePaint.setAlpha(255);
                         canvas.drawCircle(badgeX, badgeY, badgeRadius, framePaint);
-                        framePaint.setColor(t7FrameColors[Math.max(0, t7FrameId)][0]);
+                        framePaint.setColor(t7FrameColors[t7FrameId >= 0 && t7FrameId < t7FrameColors.length ? t7FrameId : 0][0]);
                         framePaint.setTextAlign(Paint.Align.CENTER);
                         framePaint.setTypeface(android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.BOLD));
                         framePaint.setTextSize(AndroidUtilities.dp(badgeLabels[t7BadgeId].length() > 2 ? 6 : 9));
