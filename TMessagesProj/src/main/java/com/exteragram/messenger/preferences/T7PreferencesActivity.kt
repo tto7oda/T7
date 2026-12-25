@@ -103,6 +103,7 @@ class T7PreferencesActivity : BaseFragment() {
             "ghost" to "Режим призрака",
             "history" to "История сообщений",
             "appearance" to "Внешний вид",
+            "themes" to "Темы T7",
             "deleted" to "Кастомизация удалённых"
         )
         val toolbar = LinearLayout(context).apply {
@@ -139,6 +140,7 @@ class T7PreferencesActivity : BaseFragment() {
             "ghost" -> renderGhost(context, content)
             "history" -> renderHistory(context, content)
             "appearance" -> renderAppearance(context, content)
+            "themes" -> renderThemeChoices(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
             else -> renderHome(context, content)
         }
@@ -223,7 +225,7 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
-        actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { renderThemeChoices(context, content) })
+        actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
     }
 
