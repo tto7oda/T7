@@ -37,7 +37,8 @@ object T7DarkMenu {
         val subtitle: String? = null,
         val trailing: String? = null,
         val arrow: Boolean = false,
-        val destructive: Boolean = false
+        val destructive: Boolean = false,
+        val alertIcon: Boolean = false
     )
 
     private fun dp(context: Context, value: Int): Int =
@@ -208,7 +209,7 @@ object T7DarkMenu {
             val icon = MenuIconView(
                 context,
                 row.icon,
-                if (row.destructive) DANGER else ICON
+                if (row.destructive || row.alertIcon) DANGER else ICON
             ).apply {
                 contentDescription = row.title
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
