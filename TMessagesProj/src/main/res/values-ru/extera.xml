@@ -1446,7 +1446,7 @@
     <string name="T7HistoryMediaMessage">Сообщение с медиафайлом</string>
 
     <string name="T7SaveChatHistory">Сохранять удалённые в этом чате</string>
-    <string name="T7ModTitle">T7 Mod</string>
+    <string name="T7ModTitle">Инструменты чата T7</string>
     <string name="T7ViewChatHistory">Посмотреть историю удалённых и изменённых</string>
     <string name="T7ExcludeSave">Исключить чат из сохранения удалённых</string>
     <string name="T7ExcludeReadReceipts">Исключение отметок о прочтении</string>
@@ -1454,4 +1454,6 @@
     <string name="T7ClearChatHistory">Очистить удалённые в этом чате</string>
     <string name="T7ChatHistoryEmpty">В этом чате пока нет сохранённых удалённых или изменённых сообщений.</string>
     <string name="T7ClearChatHistoryConfirm">Очистить сохранённую историю сообщений в этом чате?</string>
+    <string name="T7GhostMenuEnabled">Режим призрака · Включён</string>
+    <string name="T7GhostMenuDisabled">Режим призрака · Выключен</string>
 </resources>
