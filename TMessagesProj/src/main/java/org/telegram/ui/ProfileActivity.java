@@ -5735,6 +5735,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
 
                     if (t7EffectId == 1) {
+                        framePaint.setStyle(Paint.Style.STROKE);
                         framePaint.setShader(null);
                         framePaint.setColor(0x8879D7CE);
                         framePaint.setAlpha(110);
