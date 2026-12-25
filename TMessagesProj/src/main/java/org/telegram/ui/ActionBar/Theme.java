@@ -6292,6 +6292,7 @@ public class Theme {
         }
         applyCalculatedTableColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
+        com.exteragram.messenger.preferences.T7Theme.applyTo(colors, org.telegram.messenger.ApplicationLoader.applicationContext);
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {
