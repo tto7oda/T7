@@ -95,6 +95,16 @@ class T7PreferencesActivity : BaseFragment() {
         }
     }
 
+    override fun onBackPressed(invoked: Boolean): Boolean {
+        if (pageStack.isNotEmpty()) {
+            if (invoked) {
+                goBack()
+            }
+            return false
+        }
+        return super.onBackPressed(invoked)
+    }
+
     private fun buildScreen(context: Context, root: LinearLayout) {
         root.removeAllViews()
         val titles = mapOf(
