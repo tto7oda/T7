@@ -190,8 +190,9 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                         context,
                         AlertDialog.Builder(context, resourceProvider),
                         context.getString(R.string.T7MessageHistoryTitle),
-                        rows
-                    ) { }
+                        rows,
+                        onAction = { }
+                    )
                 )
                 return@getT7MessageHistory
             }
@@ -216,8 +217,8 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                     context,
                     AlertDialog.Builder(context, resourceProvider),
                     context.getString(R.string.T7MessageHistoryTitle),
-                    rows
-                ) { action ->
+                    rows,
+                    onAction = { action ->
                     if (action.startsWith("entry:")) {
                         val index = action.substringAfter(':').toIntOrNull() ?: return@create
                         val entry = entries.getOrNull(index) ?: return@create
@@ -237,8 +238,9 @@ class T7PreferencesActivity : BasePreferencesActivity() {
                                 context,
                                 AlertDialog.Builder(context, resourceProvider),
                                 type,
-                                detailRows
-                            ) { }
+                                detailRows,
+                                onAction = { }
+                            )
                         )
                     }
                 }
