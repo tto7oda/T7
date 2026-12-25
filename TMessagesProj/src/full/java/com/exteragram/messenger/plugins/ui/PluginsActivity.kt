@@ -34,6 +34,7 @@ import com.exteragram.messenger.plugins.ui.components.PluginCell
 import com.exteragram.messenger.plugins.ui.components.PluginCellDelegate
 import com.exteragram.messenger.plugins.utils.PluginsWatchdog
 import com.exteragram.messenger.pluginsEngine
+import com.exteragram.messenger.preferences.T7Theme
 import com.exteragram.messenger.preferences.BasePreferencesActivity
 import com.exteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -82,6 +83,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     )
 
     override fun createView(context: Context): View {
+        T7Theme.apply(context)
         val contentView = super.createView(context)
 
         searchItem = actionBar.menu
@@ -175,7 +177,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         return contentView
     }
 
-    override fun getTitle(): String = LocaleController.getString(R.string.Plugins)
+    override fun getTitle(): String = "Плагины T7"
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         if (!searching) {
