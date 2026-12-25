@@ -14025,7 +14025,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
         });
-        io.add(R.drawable.ghost, getString(R.string.T7GhostMode) + (T7GhostMode.isEnabled() ? " ✓" : ""), () -> {
+        io.add(T7GhostMode.isEnabled() ? R.drawable.outline_shield_check : R.drawable.ghost,
+                getString(T7GhostMode.isEnabled() ? R.string.T7GhostMenuEnabled : R.string.T7GhostMenuDisabled), () -> {
             T7GhostMode.setEnabled(getParentActivity(), !T7GhostMode.isEnabled());
             io.dismiss();
         });
