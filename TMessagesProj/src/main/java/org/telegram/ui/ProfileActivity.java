@@ -10407,7 +10407,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         final float inset = avatarImage.getT7OverlayInset();
         final float contentWidth = Math.max(0f, width - inset * 2f);
         final float contentHeight = Math.max(0f,
-            avatarImage.getT7OverlayContentHeight() - inset);
+            avatarImage.getT7OverlayContentHeight() - inset * 2f);
         t7AssetFrameView.setScaleX(contentWidth / width);
         t7AssetFrameView.setScaleY(contentHeight / height);
         t7AssetFrameView.setTranslationX(inset);
