@@ -96,14 +96,17 @@ object T7DesignSystem {
         )
 
     fun pageBackground(context: Context): Drawable {
+        val colors = T7Theme.backgroundGradientColors(context)
         val base = page(context)
         return when (selectedStyle(context)) {
             STYLE_MATERIAL -> rounded(context, base, 0f)
-            STYLE_MINIMAL -> rounded(context, blend(base, Color.BLACK, 0.08f), 0f)
+            STYLE_MINIMAL -> rounded(context, blend(colors[0], Color.BLACK, 0.08f), 0f)
             else -> GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(base, blend(base, accent(context), 0.11f), base)
-            )
+                intArrayOf(colors[0], colors[1], colors[2])
+            ).apply {
+                setStroke(AndroidUtilities.dp(1f), withAlpha(T7Theme.rimColor(context), 0x22))
+            }
         }
     }
 
@@ -127,14 +130,19 @@ object T7DesignSystem {
                 14f
             )
             else -> {
-                val top = blend(base, Color.WHITE, if (elevated) 0.22f else 0.15f)
-                val bottom = blend(base, accent(context), 0.055f)
+                // A restrained palette-tinted glass fallback. The real backdrop blur
+                // remains owned by blur3; this drawable supplies only tint, highlight and rim.
+                val top = blend(base, T7Theme.highlightColor(context), 0.16f)
+                val bottom = blend(base, accent(context), if (elevated) 0.10f else 0.065f)
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(withAlpha(top, 0xE8), withAlpha(bottom, 0xD2))
+                    intArrayOf(withAlpha(top, 0xE5), withAlpha(bottom, 0xD8))
                 ).apply {
-                    cornerRadius = AndroidUtilities.dp(if (elevated) 28f else 24f).toFloat()
-                    setStroke(AndroidUtilities.dp(1f), withAlpha(accent(context), if (elevated) 0x72 else 0x55))
+                    cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
+                    setStroke(
+                        AndroidUtilities.dp(1f),
+                        withAlpha(T7Theme.rimColor(context), if (elevated) 0xA0 else 0x78)
+                    )
                 }
             }
         }
@@ -144,7 +152,7 @@ object T7DesignSystem {
     fun animatePress(view: View, action: () -> Unit) {
         view.animate().cancel()
         view.animate()
-            .scaleX(0.975f).scaleY(0.975f).alpha(0.94f)
+            .scaleX(0.96f).scaleY(0.96f).alpha(0.94f)
             .setDuration(Motion.fast)
             .withEndAction {
                 view.animate().scaleX(1f).scaleY(1f).alpha(1f)
@@ -169,7 +177,7 @@ object T7DesignSystem {
     }
 
     fun applyCard(view: View, context: Context, elevated: Boolean = false) {
-        view.background = interactive(context, card(context, elevated))
+        view.background = interactive(context, glassCard(context, elevated))
     }
 
     fun applyText(
