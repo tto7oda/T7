@@ -66,8 +66,12 @@ object T7AssetsApi {
     }
 
     private fun videoCacheFile(key: String): File? {
-        val preview = cacheFile(key) ?: return null
-        return File(preview.parentFile, preview.nameWithoutExtension + ".webm")
+        val context = appContext ?: return null
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val dir = File(context.cacheDir, "t7_asset_video_work")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, "$digest.webm")
     }
 
     /**
