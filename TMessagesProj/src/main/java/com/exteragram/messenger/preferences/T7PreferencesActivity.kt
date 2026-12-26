@@ -16,6 +16,7 @@ import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.GestureDetector
@@ -384,13 +385,32 @@ class T7PreferencesActivity : BaseFragment() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
-                    background = T7DesignSystem.glassCard(context, elevated = true, styleOverride = style)
+                    background = when (style) {
+                        T7DesignSystem.STYLE_LIQUID_GLASS -> T7DesignSystem.glassCard(context, elevated = true, styleOverride = style)
+                        T7DesignSystem.STYLE_MATERIAL -> T7DesignSystem.rounded(context, T7DesignSystem.elevatedSurface(context), 18f)
+                        else -> T7DesignSystem.rounded(context, Color.TRANSPARENT, 4f)
+                    }
+                    elevation = if (style == T7DesignSystem.STYLE_LIQUID_GLASS) dp(3f).toFloat() else 0f
                 }
-                sample.addView(text(context, "Сообщение", 11f, T7Theme.primaryTextColor(context), true), LinearLayout.LayoutParams(0, -2, 1f))
-                sample.addView(text(context, "Отправить", 10f, T7DesignSystem.accent(context), true).apply {
-                    background = T7DesignSystem.rounded(context, T7Theme.accentPressedColor(context), 10f)
-                    setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
-                })
+                val messagePreview = text(context, "Сообщение", 11f, T7Theme.primaryTextColor(context), true).apply {
+                    setPadding(dp(9f), dp(6f), dp(9f), dp(6f))
+                    background = when (style) {
+                        T7DesignSystem.STYLE_LIQUID_GLASS -> T7DesignSystem.rounded(context, Color.argb(0x42, Color.red(T7Theme.accentColor(context)), Color.green(T7Theme.accentColor(context)), Color.blue(T7Theme.accentColor(context))), 13f)
+                        T7DesignSystem.STYLE_MATERIAL -> T7DesignSystem.rounded(context, T7DesignSystem.elevatedSurface(context), 13f)
+                        else -> T7DesignSystem.rounded(context, Color.TRANSPARENT, 0f)
+                    }
+                }
+                val sendPreview = text(context, "Отправить", 10f,
+                    if (style == T7DesignSystem.STYLE_MATERIAL) T7Theme.onAccentColor(context) else T7DesignSystem.accent(context), true).apply {
+                    setPadding(dp(9f), dp(6f), dp(9f), dp(6f))
+                    background = when (style) {
+                        T7DesignSystem.STYLE_LIQUID_GLASS -> T7DesignSystem.rounded(context, Color.argb(0x55, Color.red(T7Theme.accentColor(context)), Color.green(T7Theme.accentColor(context)), Color.blue(T7Theme.accentColor(context))), 12f)
+                        T7DesignSystem.STYLE_MATERIAL -> T7DesignSystem.rounded(context, T7Theme.accentColor(context), 12f)
+                        else -> T7DesignSystem.rounded(context, Color.TRANSPARENT, 0f)
+                    }
+                }
+                sample.addView(messagePreview, LinearLayout.LayoutParams(0, -2, 1f))
+                sample.addView(sendPreview)
                 addView(sample, LinearLayout.LayoutParams(-1, dp(42f)).apply { bottomMargin = dp(10f) })
                 addView(text(context, if (style == selected) "$title  ✓" else title, 16f,
                     if (style == selected) T7DesignSystem.accent(context) else T7Theme.primaryTextColor(context), true))
@@ -900,34 +920,52 @@ class T7PreferencesActivity : BaseFragment() {
         val custom = card(context, content)
         val currentCustom = preferences.getInt("custom_accent_color", 0)
         actionRow(context, custom, "Произвольный акцент", if (currentCustom == 0) "Введи HEX-код, например #B56AA3" else "Активен: #" + String.format("%06X", 0xFFFFFF and currentCustom), action = {
+            val panel = t7DialogPanel(context, "Свой цвет T7")
+            panel.addView(text(context, "Укажи HEX-цвет. Он применится к акцентам интерфейса, иконкам, кнопкам и элементам чата.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+                setPadding(0, dp(5f), 0, dp(14f))
+            })
             val input = EditText(context).apply {
                 setSingleLine(true)
                 hint = "#RRGGBB"
                 setText(if (currentCustom == 0) "#" else "#" + String.format("%06X", 0xFFFFFF and currentCustom))
                 setSelection(text.length)
+                textSize = 15f
+                setTextColor(T7Theme.primaryTextColor(context))
+                setHintTextColor(T7Theme.secondaryTextColor(context))
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+                background = T7DesignSystem.rounded(context, Color.argb(0x24, Color.red(T7Theme.accentColor(context)), Color.green(T7Theme.accentColor(context)), Color.blue(T7Theme.accentColor(context))), 12f)
             }
-            AlertDialog.Builder(context, resourceProvider)
-                .setTitle("Свой цвет T7")
-                .setMessage("Укажи HEX-цвет. Он применится к акцентам интерфейса, иконкам, кнопкам и элементам чата.")
-                .setView(input)
-                .setNegativeButton("Отмена", null)
-                .setNeutralButton("Сбросить") { _, _ ->
-                    preferences.edit().remove("custom_accent_color").apply()
+            panel.addView(input, LinearLayout.LayoutParams(-1, dp(48f)))
+            lateinit var dialog: AlertDialog
+            val footer = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(14f), 0, 0)
+            }
+            footer.addView(t7DialogButton(context, "Сбросить", false) {
+                preferences.edit().remove("custom_accent_color").apply()
+                T7Theme.apply(context)
+                dialog.dismiss()
+                screenRoot?.let { buildScreen(context, it) }
+            }, LinearLayout.LayoutParams(0, dp(42f), 1f))
+            footer.addView(t7DialogButton(context, "Отмена", false) {
+                dialog.dismiss()
+            }, LinearLayout.LayoutParams(0, dp(42f), 1f).apply { marginStart = dp(6f) })
+            footer.addView(t7DialogButton(context, "Применить", true) {
+                try {
+                    val parsed = Color.parseColor(input.text.toString().trim())
+                    val opaque = Color.rgb(Color.red(parsed), Color.green(parsed), Color.blue(parsed))
+                    preferences.edit().putInt("custom_accent_color", opaque).apply()
                     T7Theme.apply(context)
+                    dialog.dismiss()
                     screenRoot?.let { buildScreen(context, it) }
+                } catch (_: IllegalArgumentException) {
+                    input.error = "Неверный HEX-код"
                 }
-                .setPositiveButton("Применить") { _, _ ->
-                    try {
-                        val parsed = Color.parseColor(input.text.toString().trim())
-                        val opaque = Color.rgb(Color.red(parsed), Color.green(parsed), Color.blue(parsed))
-                        preferences.edit().putInt("custom_accent_color", opaque).apply()
-                        T7Theme.apply(context)
-                        screenRoot?.let { buildScreen(context, it) }
-                    } catch (_: IllegalArgumentException) {
-                        input.error = "Неверный HEX-код"
-                    }
-                }
-                .show()
+            }, LinearLayout.LayoutParams(0, dp(42f), 1f).apply { marginStart = dp(6f) })
+            panel.addView(footer)
+            dialog = AlertDialog.Builder(context, resourceProvider).setView(panel).create()
+            showT7Dialog(dialog)
         })
     }
 
@@ -981,18 +1019,71 @@ class T7PreferencesActivity : BaseFragment() {
             markerRow.addView(dot, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(12f) })
         }
         customization.addView(markerRow)
-        actionRow(context, customization, "Значок метки", "Убрать значок, корзинка, крестик или глазик", action = {
-            val options = arrayOf("Убрать значок", "Корзинка", "Крестик", "Глазик", "Отмена")
-            AlertDialog.Builder(context, resourceProvider)
-                .setTitle("Значок метки")
-                .setItems(options) { _, which ->
-                    if (which < 4) {
-                        preferences.edit().putInt("deleted_marker_icon", which).apply()
+        actionRow(context, customization, "Значок метки", "Без значка, корзина, крестик или глазик", action = {
+            val options = listOf("Без значка", "Корзина", "Крестик", "Глазик")
+            val selected = preferences.getInt("deleted_marker_icon", 1).coerceIn(options.indices)
+            val panel = t7DialogPanel(context, "Значок метки")
+            lateinit var dialog: AlertDialog
+            options.forEachIndexed { index, option ->
+                val item = text(context, option, 14f,
+                    if (index == selected) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context), true).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(14f), 0, dp(14f), 0)
+                    background = if (index == selected) T7DesignSystem.rounded(context, T7Theme.accentColor(context), 13f)
+                    else T7DesignSystem.interactive(context, T7DesignSystem.rounded(context, Color.TRANSPARENT, 13f))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        preferences.edit().putInt("deleted_marker_icon", index).apply()
+                        dialog.dismiss()
                         screenRoot?.let { root -> buildScreen(context, root) }
                     }
                 }
-                .show()
+                panel.addView(item, LinearLayout.LayoutParams(-1, dp(44f)).apply {
+                    if (index > 0) topMargin = dp(5f)
+                })
+            }
+            val footer = LinearLayout(context).apply {
+                gravity = Gravity.END
+                setPadding(0, dp(10f), 0, 0)
+            }
+            footer.addView(t7DialogButton(context, "Закрыть", false) { dialog.dismiss() })
+            panel.addView(footer)
+            dialog = AlertDialog.Builder(context, resourceProvider).setView(panel).create()
+            showT7Dialog(dialog)
         })
+    }
+
+    private fun t7DialogPanel(context: Context, title: String): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18f), dp(17f), dp(18f), dp(15f))
+            background = T7DesignSystem.glassCard(context, elevated = true)
+            elevation = dp(12f).toFloat()
+            clipToOutline = true
+            addView(text(context, title, 18f, T7Theme.primaryTextColor(context), true).apply {
+                setPadding(0, 0, 0, dp(8f))
+            })
+        }
+
+    private fun t7DialogButton(context: Context, label: String, primary: Boolean, action: () -> Unit): TextView =
+        text(context, label, 12f,
+            if (primary) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            background = T7DesignSystem.interactive(context,
+                T7DesignSystem.rounded(context,
+                    if (primary) T7Theme.accentColor(context) else Color.argb(0x22, 255, 255, 255),
+                    12f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+
+    private fun showT7Dialog(dialog: AlertDialog) {
+        dialog.show()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.window?.setDimAmount(0.52f)
     }
 
     private fun section(context: Context, parent: LinearLayout, title: String) {
@@ -1351,7 +1442,8 @@ private class T7SegmentedControl(
             setColor(T7Theme.accentColor(context))
             cornerRadius = AndroidUtilities.dp(999f).toFloat()
         }
-        elevation = AndroidUtilities.dp(2f).toFloat()
+        elevation = 0f
+        isClickable = false
     }
     private var selected = selectedIndex.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
 
@@ -1368,6 +1460,7 @@ private class T7SegmentedControl(
             addView(indicator, FrameLayout.LayoutParams(0, AndroidUtilities.dp(32f)))
             addView(row, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, AndroidUtilities.dp(32f)))
         }
+        row.elevation = AndroidUtilities.dp(2f).toFloat()
         labels.forEachIndexed { index, label ->
             val item = TextView(context).apply {
                 text = label

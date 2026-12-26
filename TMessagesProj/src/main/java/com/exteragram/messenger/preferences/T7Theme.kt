@@ -123,6 +123,7 @@ internal object T7Theme {
         overrides.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
         overrides.put(Theme.key_chats_name, primaryText)
         overrides.put(Theme.key_chats_message, secondaryText)
+        overrides.put(Theme.key_chats_tabletSelectedOverlay, withAlpha(accent, 0x28))
         overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
         // Profile headers and profile action controls use a separate color family in Telegram.

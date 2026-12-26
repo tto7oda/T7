@@ -24,6 +24,7 @@ import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.DatePickerDialog;
 import android.app.Dialog;
 import android.content.ClipData;
@@ -290,6 +291,8 @@ import org.telegram.ui.ActionBar.MessageDrawable;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.SimpleActionBarMenuOverlay;
 import org.telegram.ui.ActionBar.Theme;
+import com.exteragram.messenger.preferences.T7DesignSystem;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.ActionBar.theme.ThemeKey;
@@ -2947,7 +2950,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SharedConfig.chatBlurEnabled() && !isT7LowRamDevice()) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             recommendedAdditionalSizeY = Math.max(0, dp(48) - Math.min(AndroidUtilities.navigationBarHeight, AndroidUtilities.statusBarHeight));
@@ -2989,6 +2992,11 @@ public class ChatActivity extends BaseFragment implements
         glassBackgroundDrawableFactory.setLinkedDrawablesRef(glassAttachedDrawables);
         glassBackgroundDrawableFactoryFrosted.setLinkedDrawablesRef(glassAttachedDrawables);
         scrimBlur3Factory.setLinkedDrawablesRef(glassAttachedDrawables);
+    }
+
+    private static boolean isT7LowRamDevice() {
+        ActivityManager manager = (ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager != null && manager.isLowRamDevice();
     }
 
     private NotificationCenter.ObserversGroup observersGroup;
@@ -4015,16 +4023,11 @@ public class ChatActivity extends BaseFragment implements
             scrimBlur3Factory = parentChatActivity.scrimBlur3Factory;
         }
 
-        blurredBackgroundColorProvider = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_chat_messagePanelBackground) {
+        blurredBackgroundColorProvider = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_chat_messagePanelBackground, 0.48f) {
             @Override
             public int getBackgroundColor() {
                 if (!BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
-                    return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_messagePanelBackground), 255);
-                }
-
-                final boolean isThemeLight = themeDelegate != null && !themeDelegate.isDark();
-                if (isThemeLight) {
-                    return ColorUtils.setAlphaComponent(super.getBackgroundColor(), 216);
+                    return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_chat_messagePanelBackground), 0x88);
                 }
                 return super.getBackgroundColor();
             }
@@ -4042,16 +4045,11 @@ public class ChatActivity extends BaseFragment implements
                 return blurredBackgroundColorProvider.getBackgroundColor();
             }
         }.setCompactOutlineKey(Theme.key_chat_compact_buttonGlassOutline);
-        blurredBackgroundColorProviderWhite = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_windowBackgroundWhite) {
+        blurredBackgroundColorProviderWhite = new BlurredBackgroundColorProviderThemed(themeDelegate, Theme.key_windowBackgroundWhite, 0.48f) {
             @Override
             public int getBackgroundColor() {
                 if (!BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, themeDelegate)) {
-                    return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), 255);
-                }
-
-                final boolean isThemeLight = themeDelegate != null && !themeDelegate.isDark();
-                if (isThemeLight) {
-                    return ColorUtils.setAlphaComponent(super.getBackgroundColor(), 216);
+                    return ColorUtils.setAlphaComponent(getThemedColor(Theme.key_windowBackgroundWhite), 0x88);
                 }
                 return super.getBackgroundColor();
             }
@@ -5101,6 +5099,23 @@ public class ChatActivity extends BaseFragment implements
         chatInputInAppContainer = chatInputViewsContainer.getInAppKeyboardBubbleContainer();
 
         updateBackground();
+
+        if (T7DesignSystem.isLiquidGlass(context)) {
+            final Drawable auroraDrawable = T7DesignSystem.auroraOverlay(context);
+            View auroraOverlay = new View(context) {
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    auroraDrawable.setBounds(0, 0, getWidth(), getHeight());
+                    auroraDrawable.draw(canvas);
+                }
+            };
+            auroraOverlay.setWillNotDraw(false);
+            auroraOverlay.setClickable(false);
+            auroraOverlay.setFocusable(false);
+            int backgroundIndex = contentView.backgroundView == null ? -1 : contentView.indexOfChild(contentView.backgroundView);
+            contentView.addView(auroraOverlay, Math.max(0, backgroundIndex + 1),
+                    LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
 
         emptyViewContainer = null;
 

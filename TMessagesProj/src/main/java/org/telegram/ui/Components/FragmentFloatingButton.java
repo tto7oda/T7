@@ -135,6 +135,23 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
         imageView.setImageResource(drawable);
     }
 
+    public void setBlurredBackgroundDrawable(BlurredBackgroundDrawable drawable) {
+        iBlur3Background = drawable;
+        if (iBlur3Background != null) {
+            iBlur3Background.setRadius(dp(28));
+            iBlur3Background.setPadding(dp(4));
+            if (getWidth() > 0 && getHeight() > 0) {
+                iBlur3Background.setBounds(0, 0, getWidth(), getHeight());
+            }
+            setOutlineProvider(ViewOutlineProviderImpl.BOUNDS_OVAL);
+            setClipToOutline(true);
+        }
+        themedBackground = null;
+        setBackground(null);
+        updateColors();
+        invalidate();
+    }
+
     private GlassSourceColor iBlur3SourceColor;
     private BlurredBackgroundDrawable iBlur3Background;
 
@@ -177,19 +194,28 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(FabUiHelper.getSubFabPaddingDp())));
             }
         } else {
-            final int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            final int iconColor = iBlur3Background != null ? 0xFFFFFFFF : Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
             if (iconColor != themedIconColor || !themedIconColorSet) {
                 themedIconColor = iconColor;
                 themedIconColorSet = true;
                 imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
             }
-            progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
-            if (!recolorBackground || color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
-                themedBackgroundColor = color;
-                themedBackgroundPressedColor = pressedColor;
-                setBackground(themedBackground = UIUtil.createFabBackground(FabUiHelper.getFabSizeDp(), color, pressedColor));
+            progressView.setProgressColor(iconColor);
+            if (iBlur3Background != null) {
+                iBlur3Background.updateColors();
+                final int pressedColor = Theme.getColor(Theme.key_chats_actionPressedBackground, resourcesProvider);
+                if (!recolorBackground || pressedColor != themedBackgroundPressedColor) {
+                    themedBackgroundPressedColor = pressedColor;
+                    setBackground(themedBackground = Theme.createSelectorDrawable(pressedColor, 1, dp(28)));
+                }
+            } else {
+                final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+                final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+                if (!recolorBackground || color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
+                    themedBackgroundColor = color;
+                    themedBackgroundPressedColor = pressedColor;
+                    setBackground(themedBackground = UIUtil.createFabBackground(FabUiHelper.getFabSizeDp(), color, pressedColor));
+                }
             }
         }
     }

@@ -26,6 +26,7 @@ import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Dialog;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -98,6 +99,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.AvatarCornerType;
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.preferences.T7DesignSystem;
 import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportPanelCell;
 import com.exteragram.messenger.export.ui.ExportUiHelper;
@@ -119,6 +121,7 @@ import com.exteragram.messenger.utils.system.VibratorUtils;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BirthdayController;
@@ -2783,11 +2786,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         default boolean didSelectStories(DialogsActivity fragment) { return false; }
     }
 
+    private static boolean isT7LowRamDevice() {
+        ActivityManager manager = (ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager != null && manager.isLowRamDevice();
+    }
+
     public DialogsActivity(Bundle args) {
         super(args);
 
         iBlur3SourceColor = glassEngine.createThemedColorSource(() -> getThemedColor(Theme.key_windowBackgroundWhite));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isT7LowRamDevice()) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
 
             iBlur3SourceGlass = new GlassSourceRenderNode(iBlur3SourceColor);
@@ -4936,7 +4944,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         contentView.addView(floatingButtonStories, FragmentFloatingButton.createSubButtonLayoutParams());
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
-        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParams());
+        contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParamsBig());
+        if (T7DesignSystem.isLiquidGlass(context)) {
+            BlurredBackgroundDrawable fabGlass = iBlur3FactoryLiquidGlass.create(
+                floatingButton3, BlurredBackgroundProviderImpl.mainFloatingButton(resourceProvider));
+            floatingButton3.setBlurredBackgroundDrawable(fabGlass);
+        }
         floatingButton3.setOnClickListener(v -> {
             if (parentLayout != null && parentLayout.isInPreviewMode()) {
                 finishPreviewFragment();

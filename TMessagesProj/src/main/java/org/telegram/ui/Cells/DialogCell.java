@@ -3401,6 +3401,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     }
 
     public void setDialogSelected(boolean value) {
+        value = value && currentDialogId != 0;
         if (isSelected != value) {
             invalidate();
         }

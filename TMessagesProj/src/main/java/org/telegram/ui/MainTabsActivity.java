@@ -8,6 +8,7 @@ import org.telegram.messenger.FileLog;
 import android.animation.Animator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -172,10 +173,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         initBlurSources();
     }
 
+    private static boolean isT7LowRamDevice() {
+        ActivityManager manager = (ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager != null && manager.isLowRamDevice();
+    }
+
     private void initBlurSources() {
         iBlur3SourceColor = new GlassSourceColor();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !isT7LowRamDevice()) {
             iBlur3SourceTabGlass = createTabSource(false);
             iBlur3SourceTabFrosted = createTabSource(true);
         } else {
@@ -539,14 +545,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(MainTabsUiHelper.getBackgroundRadius());
         tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
-        // T7 owns the visual shell; keep the existing glass source lifecycle intact,
-        // but render the navigation surface with T7's semantic surface and outline tokens.
-        tabsView.setBackground(T7DesignSystem.INSTANCE.rounded(
-                context,
-                T7DesignSystem.INSTANCE.surface(context),
-                T7DesignSystem.Shape.panel,
-                T7DesignSystem.INSTANCE.outline(context)
-        ));
+        if (T7DesignSystem.isLiquidGlass(context)) {
+            tabsView.setBackground(tabsViewBackground);
+        } else {
+            tabsView.setBackground(T7DesignSystem.INSTANCE.rounded(
+                    context,
+                    T7DesignSystem.INSTANCE.surface(context),
+                    T7DesignSystem.Shape.panel,
+                    T7DesignSystem.INSTANCE.outline(context)
+            ));
+        }
         tabsView.setElevation(dp(8));
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);

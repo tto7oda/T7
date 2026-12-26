@@ -123,13 +123,35 @@ object T7DesignSystem {
                     }
                 LayerDrawable(arrayOf(
                     base,
-                    glow(palette.accent, 0x52, 0.10f, 0.08f, 360f),
-                    glow(palette.end, 0x45, 0.92f, 0.38f, 330f),
-                    glow(blend(palette.start, palette.accent, 0.55f), 0x40, 0.32f, 0.96f, 380f)
+                    glow(palette.accent, 0x72, 0.10f, 0.08f, 360f),
+                    glow(palette.end, 0x68, 0.92f, 0.38f, 330f),
+                    glow(blend(palette.start, palette.accent, 0.55f), 0x66, 0.32f, 0.96f, 380f)
                 ))
             }
         }
     }
+
+    /** Transparent Aurora layer for screens that already draw their own wallpaper/content background. */
+    @JvmStatic
+    fun auroraOverlay(context: Context): Drawable {
+        val palette = T7Theme.selectedPalette(context)
+        fun glow(color: Int, alpha: Int, x: Float, y: Float, radiusDp: Float): GradientDrawable =
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setGradientType(GradientDrawable.RADIAL_GRADIENT)
+                setGradientRadius(AndroidUtilities.dp(radiusDp).toFloat())
+                setGradientCenter(x, y)
+                setColors(intArrayOf(withAlpha(color, alpha), Color.TRANSPARENT))
+            }
+        return LayerDrawable(arrayOf(
+            glow(palette.accent, 0x72, 0.10f, 0.08f, 360f),
+            glow(palette.end, 0x68, 0.92f, 0.38f, 330f),
+            glow(blend(palette.start, palette.accent, 0.55f), 0x66, 0.32f, 0.96f, 380f)
+        ))
+    }
+
+    @JvmStatic
+    fun isLiquidGlass(context: Context): Boolean = selectedStyle(context) == STYLE_LIQUID_GLASS
 
     /** A selectable T7 surface: Liquid Glass, Material 3, or restrained minimal. */
     fun glassCard(
@@ -153,8 +175,8 @@ object T7DesignSystem {
             else -> {
                 // A restrained palette-tinted glass fallback. The real backdrop blur
                 // remains owned by blur3; this drawable supplies only tint, highlight and rim.
-                val top = blend(base, T7Theme.highlightColor(context), 0.16f)
-                val bottom = blend(base, accent(context), if (elevated) 0.10f else 0.065f)
+                val top = blend(base, Color.WHITE, if (elevated) 0.28f else 0.22f)
+                val bottom = blend(base, accent(context), if (elevated) 0.09f else 0.055f)
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
                     intArrayOf(withAlpha(top, 0x8C), withAlpha(bottom, 0x80))
@@ -162,7 +184,7 @@ object T7DesignSystem {
                     cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
                     setStroke(
                         AndroidUtilities.dp(1f),
-                        withAlpha(T7Theme.rimColor(context), if (elevated) 0xB0 else 0x98)
+                        withAlpha(T7Theme.rimColor(context), if (elevated) 0x58 else 0x45)
                     )
                 }
             }
