@@ -136,7 +136,7 @@ object T7DesignSystem {
                     intArrayOf(withAlpha(top, 0xE8), withAlpha(bottom, 0xD2))
                 ).apply {
                     cornerRadius = AndroidUtilities.dp(if (elevated) 28f else 24f).toFloat()
-                    setStroke(AndroidUtilities.dp(1f), withAlpha(Color.WHITE, if (elevated) 0x68 else 0x4A))
+                    setStroke(AndroidUtilities.dp(1f), withAlpha(accent(context), if (elevated) 0x72 else 0x55))
                 }
             }
         }

@@ -42,7 +42,7 @@ internal object T7Theme {
 
     fun accentAt(index: Int): Int = palettes.getOrNull(index)?.accent ?: palettes[0].accent
 
-    private fun selectedPalette(context: Context): Palette {
+    fun selectedPalette(context: Context): Palette {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
         val palette = palettes.getOrNull(selected) ?: palettes[0]
@@ -50,13 +50,34 @@ internal object T7Theme {
         return if (customAccent != 0) palette.copy(accent = customAccent) else palette
     }
 
-    // Shared colors for T7-owned screens. Keeping these here prevents settings
-    // pages from retaining a hard-coded purple/grey palette after a theme change.
-    fun backgroundColor(context: Context): Int = 0xFF0B0B0D.toInt()
-    fun surfaceColor(context: Context): Int = selectedPalette(context).surface
-    fun strokeColor(context: Context): Int = mix(selectedPalette(context).surface, 0xFFFFFFFF.toInt(), 0.13f)
-    fun primaryTextColor(context: Context): Int = 0xFFF4F1F5.toInt()
-    fun secondaryTextColor(context: Context): Int = 0xFFAAA4AE.toInt()
+    // Semantic colors are derived from the active palette, including custom HEX accents.
+    private fun isLightPalette(palette: Palette): Boolean = isLight(palette.start)
+    fun accentColor(context: Context): Int = selectedPalette(context).accent
+    fun onAccentColor(context: Context): Int = if (isLight(accentColor(context))) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
+    fun accentPressedColor(context: Context): Int = withAlpha(accentColor(context), 0x45)
+    fun glassTintColor(context: Context): Int = withAlpha(selectedPalette(context).surface, if (isLightPalette(selectedPalette(context))) 0xE8 else 0xC8)
+    fun rimColor(context: Context): Int = withAlpha(accentColor(context), 0x72)
+    fun highlightColor(context: Context): Int = withAlpha(if (isLightPalette(selectedPalette(context))) 0xFFFFFFFF.toInt() else mix(accentColor(context), 0xFFFFFFFF.toInt(), 0.55f), 0x55)
+    fun backgroundGradientColors(context: Context): IntArray {
+        val palette = selectedPalette(context)
+        return if (isLightPalette(palette)) intArrayOf(
+            mix(palette.start, palette.end, 0.12f),
+            mix(palette.end, 0xFFFFFFFF.toInt(), 0.78f),
+            0xFFF4F8F7.toInt()
+        ) else intArrayOf(
+            mix(palette.start, 0xFF000000.toInt(), 0.68f),
+            mix(palette.end, 0xFF000000.toInt(), 0.78f),
+            0xFF050507.toInt()
+        )
+    }
+    fun backgroundColor(context: Context): Int = backgroundGradientColors(context)[1]
+    fun surfaceColor(context: Context): Int {
+        val palette = selectedPalette(context)
+        return if (isLightPalette(palette)) mix(palette.surface, 0xFFFFFFFF.toInt(), 0.88f) else palette.surface
+    }
+    fun strokeColor(context: Context): Int = withAlpha(accentColor(context), 0x48)
+    fun primaryTextColor(context: Context): Int = if (isLightPalette(selectedPalette(context))) 0xFF172321.toInt() else 0xFFF4F1F5.toInt()
+    fun secondaryTextColor(context: Context): Int = if (isLightPalette(selectedPalette(context))) 0xFF52625F.toInt() else 0xFFAAA4AE.toInt()
     fun dangerColor(context: Context): Int = 0xFFE35D5B.toInt()
 
     @JvmStatic
