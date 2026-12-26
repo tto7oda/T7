@@ -36,7 +36,7 @@ object T7AssetsApi {
     // Preview decoding/downloading is isolated from catalog requests and has a hard
     // queue limit so a fast scroll cannot enqueue an unbounded number of bitmaps.
     private val previewWorkers = ThreadPoolExecutor(
-        2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(32),
+        2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(64),
         ThreadPoolExecutor.AbortPolicy()
     )
     private val previewCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
@@ -306,7 +306,10 @@ object T7AssetsApi {
             previewWorkers.execute {
             var bitmap: Bitmap? = null
             try {
-                val preserveAlpha = asset.category == "frames" || asset.mimeType.equals("image/png", ignoreCase = true)
+                val normalizedMime = asset.mimeType.lowercase(java.util.Locale.ROOT)
+                val preserveAlpha = asset.category.equals("frames", ignoreCase = true)
+                    || normalizedMime == "image/png" || normalizedMime == "image/webp"
+                val isVideo = normalizedMime.startsWith("video/")
                 val posterFile = cacheFile(key, preserveAlpha)
                 if (posterFile != null && posterFile.exists() && posterFile.length() > 0L) {
                     posterFile.setLastModified(System.currentTimeMillis())
@@ -314,7 +317,7 @@ object T7AssetsApi {
                     if (bitmap == null) posterFile.delete()
                 }
 
-                if (bitmap == null && asset.mimeType.startsWith("video/")) {
+                if (bitmap == null && isVideo) {
                     val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
 
                     // The asset API supports HTTP Range requests. Let the platform retriever
@@ -391,7 +394,11 @@ object T7AssetsApi {
         var sample = 1
         val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
         while (longestSide / (sample * 2) >= 480) sample *= 2
-        return BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample })
+        return BitmapFactory.decodeFile(file.absolutePath, BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inScaled = false
+        })
     }
 
     private fun decodeSampled(bytes: ByteArray): Bitmap? {
@@ -401,7 +408,11 @@ object T7AssetsApi {
         var sample = 1
         val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
         while (longestSide / (sample * 2) >= 480) sample *= 2
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+            inScaled = false
+        })
     }
 
     private fun scaleBitmap(source: Bitmap, maxSide: Int): Bitmap {
