@@ -25,12 +25,12 @@ object T7ProfileCosmetics {
         }
 
         T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext) { result ->
+        T7AssetsApi.loadCatalog(appContext, callback = { result ->
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "banners"
             }
             callback.accept(asset)
-        }
+        })
     }
 
     @JvmStatic
@@ -44,7 +44,7 @@ object T7ProfileCosmetics {
         }
 
         T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext) { result ->
+        T7AssetsApi.loadCatalog(appContext, callback = { result ->
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "banners"
             }
@@ -55,7 +55,7 @@ object T7ProfileCosmetics {
                     callback.accept(bitmap)
                 }
             }
-        }
+        })
     }
 
     @JvmStatic
@@ -69,7 +69,7 @@ object T7ProfileCosmetics {
         }
 
         T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext) { result ->
+        T7AssetsApi.loadCatalog(appContext, callback = { result ->
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "frames"
             }
@@ -80,6 +80,6 @@ object T7ProfileCosmetics {
                     callback.accept(bitmap)
                 }
             }
-        }
+        })
     }
 }
