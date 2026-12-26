@@ -44,10 +44,19 @@ object T7DesignSystem {
     }
 
     object Motion {
-        const val fast = 120L
-        const val standard = 220L
-        const val emphasized = 360L
+        const val fast = 90L
+        const val standard = 170L
+        const val emphasized = 280L
     }
+
+    const val STYLE_KEY = "interface_style"
+    const val STYLE_LIQUID_GLASS = "liquid_glass"
+    const val STYLE_MATERIAL = "material"
+    const val STYLE_MINIMAL = "minimal"
+
+    fun selectedStyle(context: Context): String =
+        context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+            .getString(STYLE_KEY, STYLE_LIQUID_GLASS) ?: STYLE_LIQUID_GLASS
 
     object Type {
         val regular: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
@@ -88,21 +97,52 @@ object T7DesignSystem {
             outline(context)
         )
 
-    /** A translucent, softly highlighted surface for the T7 Glass visual language. */
-    fun glassCard(context: Context, elevated: Boolean = false): GradientDrawable {
-        val base = if (elevated) elevatedSurface(context) else surface(context)
-        val top = blend(base, Color.WHITE, if (elevated) 0.16f else 0.11f)
-        val bottom = blend(base, Color.WHITE, 0.035f)
-        return GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(withAlpha(top, 0xF2), withAlpha(bottom, 0xE2))
-        ).apply {
-            cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
-            setStroke(AndroidUtilities.dp(1f), withAlpha(Color.WHITE, 0x32))
+    fun pageBackground(context: Context): Drawable {
+        val base = page(context)
+        return when (selectedStyle(context)) {
+            STYLE_MATERIAL -> rounded(context, base, 0f)
+            STYLE_MINIMAL -> rounded(context, blend(base, Color.BLACK, 0.08f), 0f)
+            else -> GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(base, blend(base, accent(context), 0.11f), base)
+            )
         }
     }
 
-    /** Consistent tactile press: compress, release, then perform the action. */
+    /** A selectable T7 surface: Liquid Glass, Material 3, or restrained minimal. */
+    fun glassCard(
+        context: Context,
+        elevated: Boolean = false,
+        styleOverride: String? = null
+    ): GradientDrawable {
+        val base = if (elevated) elevatedSurface(context) else surface(context)
+        return when (styleOverride ?: selectedStyle(context)) {
+            STYLE_MATERIAL -> rounded(
+                context,
+                if (elevated) elevatedSurface(context) else base,
+                if (elevated) Shape.panel else Shape.card,
+                outline(context)
+            )
+            STYLE_MINIMAL -> rounded(
+                context,
+                blend(base, Color.BLACK, 0.12f),
+                14f
+            )
+            else -> {
+                val top = blend(base, Color.WHITE, if (elevated) 0.22f else 0.15f)
+                val bottom = blend(base, accent(context), 0.055f)
+                GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(withAlpha(top, 0xE8), withAlpha(bottom, 0xD2))
+                ).apply {
+                    cornerRadius = AndroidUtilities.dp(if (elevated) 28f else 24f).toFloat()
+                    setStroke(AndroidUtilities.dp(1f), withAlpha(Color.WHITE, if (elevated) 0x68 else 0x4A))
+                }
+            }
+        }
+    }
+
+    /** Animate feedback without making navigation wait for the animation to finish. */
     fun animatePress(view: View, action: () -> Unit) {
         view.animate().cancel()
         view.animate()
@@ -111,10 +151,10 @@ object T7DesignSystem {
             .withEndAction {
                 view.animate().scaleX(1f).scaleY(1f).alpha(1f)
                     .setDuration(Motion.standard)
-                    .withEndAction(action)
                     .start()
             }
             .start()
+        action()
     }
 
     fun interactive(
