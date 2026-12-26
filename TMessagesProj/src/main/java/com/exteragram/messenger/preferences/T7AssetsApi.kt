@@ -56,13 +56,13 @@ object T7AssetsApi {
         appContext = context.applicationContext
     }
 
-    private fun cacheFile(key: String): File? {
+    private fun cacheFile(key: String, preserveAlpha: Boolean): File? {
         val context = appContext ?: return null
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
             .joinToString("") { "%02x".format(it) }
         val dir = File(context.filesDir, "t7_asset_previews")
         if (!dir.exists()) dir.mkdirs()
-        return File(dir, "$digest.jpg")
+        return File(dir, "$digest.${if (preserveAlpha) "png" else "jpg"}")
     }
 
     private fun videoCacheFile(key: String): File? {
@@ -84,7 +84,7 @@ object T7AssetsApi {
         // Only completed JPEG posters belong to this persistent cache.
         // Ignore .tmp files currently being written by concurrent downloads.
         val files = directory.listFiles()?.filter {
-            it.isFile && it.extension.equals("jpg", ignoreCase = true)
+            it.isFile && (it.extension.equals("jpg", ignoreCase = true) || it.extension.equals("png", ignoreCase = true))
         } ?: return
         var totalBytes = files.sumOf { it.length() }
         if (totalBytes <= PREVIEW_CACHE_LIMIT_BYTES) return
@@ -306,7 +306,8 @@ object T7AssetsApi {
             previewWorkers.execute {
             var bitmap: Bitmap? = null
             try {
-                val posterFile = cacheFile(key)
+                val preserveAlpha = asset.category == "frames" || asset.mimeType.equals("image/png", ignoreCase = true)
+                val posterFile = cacheFile(key, preserveAlpha)
                 if (posterFile != null && posterFile.exists() && posterFile.length() > 0L) {
                     posterFile.setLastModified(System.currentTimeMillis())
                     bitmap = decodeSampled(posterFile)
@@ -348,7 +349,7 @@ object T7AssetsApi {
                             }
                         }
                     }
-                    bitmap?.let { saveJpeg(it, posterFile) }
+                    bitmap?.let { savePreview(it, posterFile, preserveAlpha) }
                 } else if (bitmap == null) {
                     val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
                     val destination = posterFile
@@ -410,12 +411,13 @@ object T7AssetsApi {
             (source.height * scale).toInt().coerceAtLeast(1), true).also { if (it !== source) source.recycle() }
     }
 
-    private fun saveJpeg(bitmap: Bitmap, file: File?) {
+    private fun savePreview(bitmap: Bitmap, file: File?, preserveAlpha: Boolean) {
         if (file == null) return
         val temp = File(file.parentFile, file.name + ".tmp")
         try {
             val written = temp.outputStream().use {
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 86, it)
+                if (preserveAlpha) bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+                else bitmap.compress(Bitmap.CompressFormat.JPEG, 86, it)
             }
             if (written && temp.length() > 0L) {
                 if (file.exists()) file.delete()
