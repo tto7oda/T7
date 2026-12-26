@@ -108,7 +108,7 @@ object T7ProfileCosmetics {
                 it.path == path && it.category == "banners"
             }
             callback.accept(asset)
-        })
+        }, notifyRefresh = true)
     }
 
     @JvmStatic
@@ -133,7 +133,7 @@ object T7ProfileCosmetics {
                     callback.accept(bitmap)
                 }
             }
-        })
+        }, notifyRefresh = true)
     }
 
     @JvmStatic
@@ -158,6 +158,6 @@ object T7ProfileCosmetics {
                     callback.accept(bitmap)
                 }
             }
-        })
+        }, notifyRefresh = true)
     }
 }
