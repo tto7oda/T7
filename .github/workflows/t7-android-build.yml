@@ -1,10 +1,6 @@
 name: T7 Android Build
 
 on:
-  push:
-    branches:
-      - t7/extera-base
-      - t7/redesign-foundation
   workflow_dispatch:
 
 permissions:
