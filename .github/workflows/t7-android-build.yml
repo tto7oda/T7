@@ -1,0 +1,137 @@
+name: T7 Android Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: t7-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build T7 Full ARM64 Debug
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+    steps:
+      - name: Check Telegram API and permanent signing credentials
+        env:
+          T7_APP_ID: ${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_SIGNING_KEYSTORE_BASE64: ${{ secrets.T7_SIGNING_KEYSTORE_BASE64 }}
+          T7_SIGNING_STORE_PASSWORD: ${{ secrets.T7_SIGNING_STORE_PASSWORD }}
+          T7_SIGNING_KEY_PASSWORD: ${{ secrets.T7_SIGNING_KEY_PASSWORD }}
+          T7_SIGNING_KEY_ALIAS: ${{ secrets.T7_SIGNING_KEY_ALIAS }}
+        run: |
+          missing=0
+          for name in T7_APP_ID T7_APP_HASH T7_SIGNING_KEYSTORE_BASE64 T7_SIGNING_STORE_PASSWORD T7_SIGNING_KEY_PASSWORD T7_SIGNING_KEY_ALIAS; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Repository Actions secret $name is required."
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Add the missing repository secrets in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Checkout T7 with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          CMAKE_PACKAGE="$(sdkmanager --list | awk '$1 ~ /^cmake;/ {print $1}' | sort -Vu | tail -n 1)"
+          if [ -z "$CMAKE_PACKAGE" ]; then
+            echo "::error::No CMake package is available from the Android SDK repository."
+            exit 1
+          fi
+          echo "Installing $CMAKE_PACKAGE"
+          sdkmanager \
+            "platform-tools" \
+            "platforms;android-37.0" \
+            "build-tools;36.0.0" \
+            "ndk;29.0.14206865" \
+            "$CMAKE_PACKAGE"
+
+      - name: Prepare API keys and permanent signing key
+        env:
+          T7_APP_ID: ${{ secrets.T7_APP_ID }}
+          T7_APP_HASH: ${{ secrets.T7_APP_HASH }}
+          T7_SIGNING_KEYSTORE_BASE64: ${{ secrets.T7_SIGNING_KEYSTORE_BASE64 }}
+          T7_SIGNING_STORE_PASSWORD: ${{ secrets.T7_SIGNING_STORE_PASSWORD }}
+          T7_SIGNING_KEY_PASSWORD: ${{ secrets.T7_SIGNING_KEY_PASSWORD }}
+          T7_SIGNING_KEY_ALIAS: ${{ secrets.T7_SIGNING_KEY_ALIAS }}
+        run: |
+          cat > API_KEYS <<EOF
+          APP_ID = $T7_APP_ID
+          APP_HASH = "$T7_APP_HASH"
+          MAPS_V2_API = ""
+          SIGNING_KEY_PASSWORD = $T7_SIGNING_KEY_PASSWORD
+          SIGNING_KEY_ALIAS = $T7_SIGNING_KEY_ALIAS
+          SIGNING_KEY_STORE_PASSWORD = $T7_SIGNING_STORE_PASSWORD
+          EOF
+          mkdir -p TMessagesProj/config
+          printf '%s' "$T7_SIGNING_KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/exteraGram.jks
+          keytool -list -keystore TMessagesProj/config/exteraGram.jks -storepass "$T7_SIGNING_STORE_PASSWORD" -alias "$T7_SIGNING_KEY_ALIAS" >/dev/null
+          chmod 600 TMessagesProj/config/exteraGram.jks API_KEYS
+
+      - name: Install launcher icon tools
+        run: sudo apt-get update && sudo apt-get install -y webp librsvg2-bin
+
+      - name: Validate default T7 launcher icon configuration
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("TMessagesProj/appicons/icons.json").read_text())
+          default = next(item for item in manifest["icons"] if item.get("id") == "default")
+          for layer in ("background", "foreground"):
+              value = default.get(layer)
+              if not value or value == "none":
+                  raise SystemExit(f"Default launcher icon has no {layer}; provide a real layer file.")
+              if not value.startswith("@"):
+                  source = Path("TMessagesProj/appicons/exteragram/default") / value
+                  if not source.is_file():
+                      raise SystemExit(f"Default launcher icon {layer} file is missing: {source}")
+          print("Default T7 launcher icon layers are present.")
+          PY
+
+      - name: Generate T7 launcher icon resources
+        run: ./gradlew --no-daemon :TMessagesProj:generateAppIcons
+
+      - name: Build T7
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: T7-full-arm64-debug
+          path: TMessagesProj/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 7
