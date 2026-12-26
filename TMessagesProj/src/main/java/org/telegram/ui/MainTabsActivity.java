@@ -541,11 +541,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
         // T7 owns the visual shell; keep the existing glass source lifecycle intact,
         // but render the navigation surface with T7's semantic surface and outline tokens.
-        tabsView.setBackground(T7DesignSystem.rounded(
+        tabsView.setBackground(T7DesignSystem.INSTANCE.rounded(
                 context,
-                T7DesignSystem.surface(context),
+                T7DesignSystem.INSTANCE.surface(context),
                 T7DesignSystem.Shape.panel,
-                T7DesignSystem.outline(context)
+                T7DesignSystem.INSTANCE.outline(context)
         ));
         tabsView.setElevation(dp(8));
 
