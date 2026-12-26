@@ -5645,26 +5645,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.setClipChildren(false);
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
 
-        // T7 profile banner: a cosmetic layer behind the profile photo, owned by T7 settings.
-        int t7BannerId = userId == getUserConfig().clientUserId ? getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_banner_id", -1) : -1;
-        int[][] t7BannerColors = new int[][] {
-            {0xFF0D080F, 0xFF2A0F1F},
-            {0xFF06282D, 0xFF1E5B57},
-            {0xFF7B3E16, 0xFFE8B65B},
-            {0xFF000000, 0xFF858585}
-        };
-        if (t7BannerId >= 0 && t7BannerId < t7BannerColors.length) {
-            View t7BannerView = new View(context);
-            t7BannerView.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                t7BannerColors[t7BannerId]
-            ));
-            t7BannerView.setAlpha(0.82f);
-            t7BannerView.setClickable(false);
-            avatarContainer2.addView(t7BannerView, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
-            ));
-        }
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
         avatarGooey = new ProfileGooeyView(context);
@@ -5699,92 +5679,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarImage.setPivotY(0);
         avatarContainer.addView(avatarImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
-        // T7 profile frame is drawn over the existing Telegram photo; it never replaces or edits the avatar.
-        SharedPreferences t7ProfilePreferences = getContext().getSharedPreferences("t7_settings", Context.MODE_PRIVATE);
-        int t7FrameId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_frame_id", -1) : -1;
-        int t7BadgeId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_badge_id", -1) : -1;
-        int t7EffectId = userId == getUserConfig().clientUserId ? t7ProfilePreferences.getInt("profile_" + currentAccount + "_" + getUserConfig().clientUserId + "_effect_id", 0) : 0;
-        int[][] t7FrameColors = new int[][] {
-            {0xFF76617F, 0xFF17131D, 0xFFB7A0C2},
-            {0xFF6ED9C5, 0xFF0D5B58, 0xFFA8F4E4},
-            {0xFFFFD98A, 0xFF6A4216, 0xFFFFF0C2},
-            {0xFFE6F4FF, 0xFF60798F, 0xFFFFFFFF},
-            {0xFFE64E9B, 0xFF5C1C76, 0xFFFFA6D0}
-        };
-        if ((t7FrameId >= 0 && t7FrameId < t7FrameColors.length) || (t7BadgeId >= 0 && t7BadgeId < 5) || t7EffectId > 0) {
-            View t7FrameOverlay = new View(context) {
-                private final Paint framePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                @Override
-                protected void onDraw(Canvas canvas) {
-                    super.onDraw(canvas);
-                    float cx = getWidth() / 2f;
-                    float cy = getHeight() / 2f;
-                    float radius = Math.min(getWidth(), getHeight()) / 2f - AndroidUtilities.dp(3);
-                    if (radius <= 0) return;
-                    if (t7FrameId >= 0 && t7FrameId < t7FrameColors.length) {
-                        framePaint.setStyle(Paint.Style.STROKE);
-                        framePaint.setStrokeWidth(AndroidUtilities.dp(4));
-                        framePaint.setStrokeCap(Paint.Cap.ROUND);
-                        framePaint.setShader(new SweepGradient(cx, cy, t7FrameColors[t7FrameId], null));
-                        canvas.drawCircle(cx, cy, radius, framePaint);
-                        framePaint.setShader(null);
-                        framePaint.setColor(Color.WHITE);
-                        framePaint.setAlpha(125);
-                        framePaint.setStrokeWidth(AndroidUtilities.dp(1));
-                        canvas.drawCircle(cx, cy, radius - AndroidUtilities.dp(3), framePaint);
-                    }
-
-                    if (t7EffectId == 1) {
-                        framePaint.setStyle(Paint.Style.STROKE);
-                        framePaint.setShader(null);
-                        framePaint.setColor(0x8879D7CE);
-                        framePaint.setAlpha(110);
-                        framePaint.setStrokeWidth(AndroidUtilities.dp(2));
-                        canvas.drawCircle(cx, cy, radius + AndroidUtilities.dp(3), framePaint);
-                    } else if (t7EffectId == 2) {
-                        framePaint.setStyle(Paint.Style.FILL);
-                        framePaint.setColor(Color.WHITE);
-                        framePaint.setAlpha(210);
-                        float particleRadius = AndroidUtilities.dp(1.7f);
-                        for (int i = 0; i < 8; i++) {
-                            double angle = Math.PI * 2 * i / 8.0;
-                            float px = cx + (float) Math.cos(angle) * (radius + AndroidUtilities.dp(4));
-                            float py = cy + (float) Math.sin(angle) * (radius + AndroidUtilities.dp(4));
-                            canvas.drawCircle(px, py, particleRadius, framePaint);
-                        }
-                    } else if (t7EffectId == 3) {
-                        framePaint.setStyle(Paint.Style.STROKE);
-                        framePaint.setShader(new SweepGradient(cx, cy, new int[] {0xFF63E8E2, 0xFFB36BFF, 0xFFFF78B7, 0xFF63E8E2}, null));
-                        framePaint.setStrokeWidth(AndroidUtilities.dp(2));
-                        canvas.drawCircle(cx, cy, radius + AndroidUtilities.dp(2), framePaint);
-                    }
-
-                    if (t7BadgeId >= 0 && t7BadgeId < 5) {
-                        String[] badgeLabels = new String[] {"✓", "OG", "✦", "DEV", "★"};
-                        float badgeX = cx + radius * 0.68f;
-                        float badgeY = cy - radius * 0.68f;
-                        float badgeRadius = AndroidUtilities.dp(10);
-                        framePaint.setShader(null);
-                        framePaint.setStyle(Paint.Style.FILL);
-                        framePaint.setColor(0xFF25202B);
-                        framePaint.setAlpha(255);
-                        canvas.drawCircle(badgeX, badgeY, badgeRadius, framePaint);
-                        framePaint.setColor(t7FrameColors[t7FrameId >= 0 && t7FrameId < t7FrameColors.length ? t7FrameId : 0][0]);
-                        framePaint.setTextAlign(Paint.Align.CENTER);
-                        framePaint.setTypeface(android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.BOLD));
-                        framePaint.setTextSize(AndroidUtilities.dp(badgeLabels[t7BadgeId].length() > 2 ? 6 : 9));
-                        Paint.FontMetrics metrics = framePaint.getFontMetrics();
-                        float baseline = badgeY - (metrics.ascent + metrics.descent) / 2f;
-                        canvas.drawText(badgeLabels[t7BadgeId], badgeX, baseline, framePaint);
-                    }
-                }
-            };
-            t7FrameOverlay.setClickable(false);
-            t7FrameOverlay.setFocusable(false);
-            avatarContainer.addView(t7FrameOverlay, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
-            ));
-        }
         // T7: render the exact PNG selected in Profile Studio for this Telegram account.
         if (userId != 0 && userId == getUserConfig().clientUserId) {
             ImageView t7AssetFrame = new ImageView(context);
