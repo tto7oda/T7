@@ -104,20 +104,29 @@ object T7DesignSystem {
             STYLE_MATERIAL -> rounded(context, base, 0f)
             STYLE_MINIMAL -> rounded(context, blend(colors[0], Color.BLACK, 0.08f), 0f)
             else -> {
+                val palette = T7Theme.selectedPalette(context)
                 val base = GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
                     intArrayOf(colors[0], colors[1], colors[2])
                 ).apply {
                     setStroke(AndroidUtilities.dp(1f), withAlpha(T7Theme.rimColor(context), 0x22))
                 }
-                val ambient = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    setGradientType(GradientDrawable.RADIAL_GRADIENT)
-                    setGradientRadius(AndroidUtilities.dp(340f).toFloat())
-                    setGradientCenter(0.12f, 0.08f)
-                    setColors(intArrayOf(withAlpha(T7Theme.accentColor(context), 0x26), Color.TRANSPARENT))
-                }
-                LayerDrawable(arrayOf(base, ambient))
+                // Static multi-source Aurora. It stays allocation-free while drawing and
+                // remains the API 24 / low-RAM fallback when animated parallax is unavailable.
+                fun glow(color: Int, alpha: Int, x: Float, y: Float, radiusDp: Float): GradientDrawable =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        setGradientType(GradientDrawable.RADIAL_GRADIENT)
+                        setGradientRadius(AndroidUtilities.dp(radiusDp).toFloat())
+                        setGradientCenter(x, y)
+                        setColors(intArrayOf(withAlpha(color, alpha), Color.TRANSPARENT))
+                    }
+                LayerDrawable(arrayOf(
+                    base,
+                    glow(palette.accent, 0x52, 0.10f, 0.08f, 360f),
+                    glow(palette.end, 0x45, 0.92f, 0.38f, 330f),
+                    glow(blend(palette.start, palette.accent, 0.55f), 0x40, 0.32f, 0.96f, 380f)
+                ))
             }
         }
     }
@@ -148,12 +157,12 @@ object T7DesignSystem {
                 val bottom = blend(base, accent(context), if (elevated) 0.10f else 0.065f)
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(withAlpha(top, 0xE5), withAlpha(bottom, 0xD8))
+                    intArrayOf(withAlpha(top, 0x8C), withAlpha(bottom, 0x80))
                 ).apply {
                     cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
                     setStroke(
                         AndroidUtilities.dp(1f),
-                        withAlpha(T7Theme.rimColor(context), if (elevated) 0xA0 else 0x78)
+                        withAlpha(T7Theme.rimColor(context), if (elevated) 0xB0 else 0x98)
                     )
                 }
             }

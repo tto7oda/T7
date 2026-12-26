@@ -55,7 +55,7 @@ internal object T7Theme {
     fun accentColor(context: Context): Int = selectedPalette(context).accent
     fun onAccentColor(context: Context): Int = if (isLight(accentColor(context))) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
     fun accentPressedColor(context: Context): Int = withAlpha(accentColor(context), 0x45)
-    fun glassTintColor(context: Context): Int = withAlpha(selectedPalette(context).surface, if (isLightPalette(selectedPalette(context))) 0xE8 else 0xC8)
+    fun glassTintColor(context: Context): Int = withAlpha(selectedPalette(context).surface, if (isLightPalette(selectedPalette(context))) 0x8C else 0x80)
     fun rimColor(context: Context): Int = withAlpha(accentColor(context), 0x72)
     fun highlightColor(context: Context): Int = withAlpha(if (isLightPalette(selectedPalette(context))) 0xFFFFFFFF.toInt() else mix(accentColor(context), 0xFFFFFFFF.toInt(), 0.55f), 0x55)
     fun backgroundGradientColors(context: Context): IntArray {
@@ -248,8 +248,8 @@ internal object T7Theme {
         val interfaceStyle = T7DesignSystem.selectedStyle(context)
         val liquidGlass = interfaceStyle == T7DesignSystem.STYLE_LIQUID_GLASS
         val minimal = interfaceStyle == T7DesignSystem.STYLE_MINIMAL
-        overrides.put(Theme.key_glass_targetMainTabs, if (liquidGlass) withAlpha(surface, 0xD6) else surface)
-        overrides.put(Theme.key_glass_targetMainTopPanel, if (liquidGlass) withAlpha(background, 0xDC) else background)
+        overrides.put(Theme.key_glass_targetMainTabs, if (liquidGlass) withAlpha(surface, 0x8C) else surface)
+        overrides.put(Theme.key_glass_targetMainTopPanel, if (liquidGlass) withAlpha(background, 0x80) else background)
         overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, if (minimal) 0x20 else 0x3D))
         overrides.put(Theme.key_glass_tabSelectedText, accent)
         overrides.put(Theme.key_glass_tabUnselected, secondaryText)
