@@ -348,14 +348,14 @@ class T7PreferencesActivity : BaseFragment() {
     private fun requestRemoteCosmetics() {
         if (cosmeticsLoading) return
         cosmeticsLoading = true
-        T7AssetsApi.loadCatalog(context) { result ->
+        T7AssetsApi.loadCatalog(context, { result ->
             AndroidUtilities.runOnUIThread {
                 cosmeticsLoading = false
                 result.onSuccess { remoteCosmetics = it; cosmeticsError = null }
                     .onFailure { cosmeticsError = it.message ?: "Не удалось загрузить каталог" }
                 screenRoot?.let { root -> buildScreen(context, root) }
             }
-        }
+        }, notifyRefresh = true)
     }
 
     private fun renderStudio(context: Context, content: LinearLayout) {
