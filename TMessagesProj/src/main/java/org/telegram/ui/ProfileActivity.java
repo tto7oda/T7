@@ -5669,6 +5669,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             t7BannerPreviewView.setClickable(false);
             t7BannerPreviewView.setFocusable(false);
+            t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             avatarContainer2.addView(t7BannerPreviewView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
             ));
