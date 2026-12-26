@@ -2,6 +2,9 @@ name: T7 Android Build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - t7/redesign-foundation
 
 permissions:
   contents: read
