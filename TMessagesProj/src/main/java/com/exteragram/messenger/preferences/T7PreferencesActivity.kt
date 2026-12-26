@@ -75,6 +75,9 @@ class T7PreferencesActivity : BaseFragment() {
     private fun navigate(page: String) {
         pageStack.add(currentPage)
         currentPage = page
+        if (page == "frames" || page == "banners") {
+            cosmeticsVisibleLimit = 48
+        }
         screenRoot?.let { buildScreen(context, it) }
     }
 
@@ -424,7 +427,9 @@ class T7PreferencesActivity : BaseFragment() {
             preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
             screenRoot?.let { buildScreen(context, it) }
         })
-        val page = assets
+        // Render a bounded page at a time; the complete catalogue remains cached.
+        // This avoids creating hundreds of image views and starting hundreds of decodes at once.
+        val page = assets.take(cosmeticsVisibleLimit.coerceAtLeast(48))
         page.chunked(2).forEach { pair ->
             val gridRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEach { asset ->
@@ -465,9 +470,9 @@ class T7PreferencesActivity : BaseFragment() {
             if (pair.size == 1) gridRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
             content.addView(gridRow)
         }
-        if (cosmeticsVisibleLimit < assets.size) {
+        if (page.size < assets.size) {
             val more = card(context, content)
-            actionRow(context, more, "Показать ещё", "Показано $cosmeticsVisibleLimit из ${assets.size}. Превью кэшируются и повторно не скачиваются.", action = {
+            actionRow(context, more, "Показать ещё", "Показано ${page.size} из ${assets.size}. Уже просмотренные превью берутся из кэша.", action = {
                 cosmeticsVisibleLimit = (cosmeticsVisibleLimit + 48).coerceAtMost(assets.size)
                 screenRoot?.let { buildScreen(context, it) }
             })
