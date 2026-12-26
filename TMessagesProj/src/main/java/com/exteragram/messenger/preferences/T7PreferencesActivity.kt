@@ -18,6 +18,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -30,6 +32,8 @@ import android.widget.TextView
 import com.exteragram.messenger.*
 import com.exteragram.messenger.T7GhostMode
 import com.exteragram.messenger.plugins.ui.PluginsActivity
+import com.exteragram.messenger.appicons.ui.AppIconsActivity
+import com.exteragram.messenger.icons.ui.IconPacksActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.UserConfig
@@ -39,6 +43,7 @@ import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.BulletinFactory
+import kotlin.math.abs
 
 class T7PreferencesActivity : BaseFragment() {
     companion object {
@@ -57,6 +62,7 @@ class T7PreferencesActivity : BaseFragment() {
         "profile_${currentAccount}_${UserConfig.getInstance(currentAccount).clientUserId}_$name"
 
     private var screenRoot: LinearLayout? = null
+    private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
@@ -71,9 +77,22 @@ class T7PreferencesActivity : BaseFragment() {
     override fun createView(context: Context): View {
         T7AssetsApi.initialize(context)
         T7Theme.apply(context)
+        swipeBackDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (e1 != null) {
+                    val dx = e2.x - e1.x
+                    val dy = e2.y - e1.y
+                    if (dx > dp(110f) && abs(dy) < dp(90f) && velocityX > 0f && pageStack.isNotEmpty()) {
+                        goBack()
+                        return true
+                    }
+                }
+                return false
+            }
+        })
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(T7DesignSystem.page(context))
+            background = T7DesignSystem.pageBackground(context)
         }
         screenRoot = root
         buildScreen(context, root)
@@ -124,6 +143,7 @@ class T7PreferencesActivity : BaseFragment() {
             "history" to "История сообщений",
             "appearance" to "Внешний вид",
             "themes" to "Темы T7",
+            "interface" to "Стиль интерфейса",
             "deleted" to "Кастомизация удалённых",
             "studio" to "T7 Profile Studio",
             "frames" to "Рамки профиля",
@@ -135,11 +155,13 @@ class T7PreferencesActivity : BaseFragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm))
-            setBackgroundColor(T7Theme.backgroundColor(context))
+            background = T7DesignSystem.glassCard(context, elevated = true)
         }
         val back = text(context, "‹", 32f, T7Theme.primaryTextColor(context), true).apply {
             gravity = Gravity.CENTER
-            setOnClickListener { goBack() }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { T7DesignSystem.animatePress(this) { goBack() } }
         }
         toolbar.addView(back, LinearLayout.LayoutParams(dp(42f), dp(42f)))
         val titleColumn = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
@@ -152,6 +174,7 @@ class T7PreferencesActivity : BaseFragment() {
 
         if (currentPage == "frames" || currentPage == "banners") {
             renderVirtualCosmeticLibrary(context, root, currentPage)
+            animatePageIn(root)
             fragmentView = root
             return
         }
@@ -162,6 +185,10 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xs), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
         }
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        scroll.setOnTouchListener { _, event ->
+            swipeBackDetector?.onTouchEvent(event)
+            false
+        }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -174,12 +201,22 @@ class T7PreferencesActivity : BaseFragment() {
             "history" -> renderHistory(context, content)
             "appearance" -> renderAppearance(context, content)
             "themes" -> renderThemeChoices(context, content)
+            "interface" -> renderInterfaceStyles(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
             "studio" -> renderStudio(context, content)
             "frames" -> renderCosmeticLibrary(context, content, "frames")
             "banners" -> renderCosmeticLibrary(context, content, "banners")
             else -> renderHome(context, content)
         }
+        animatePageIn(root)
+    }
+
+    private fun animatePageIn(view: View) {
+        view.animate().cancel()
+        view.alpha = 0.96f
+        view.translationX = dp(10f).toFloat()
+        view.animate().alpha(1f).translationX(0f)
+            .setDuration(T7DesignSystem.Motion.standard).start()
     }
 
     private fun renderHome(context: Context, content: LinearLayout) {
@@ -312,9 +349,47 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
+        actionRow(context, group, "Стиль интерфейса", "Liquid Glass, Material 3 или минимализм", action = { navigate("interface") })
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
+        actionRow(context, group, "Иконка приложения", "Выбрать значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
+        actionRow(context, group, "Пакеты иконок", "Настройка иконок внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
         actionRow(context, group, "T7 Profile Studio", "Коллекция рамок и анимированных баннеров профиля.", action = { navigate("studio") })
+    }
+
+    private fun renderInterfaceStyles(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Выбери визуальный язык T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Стиль меняет поверхности, карточки и панели настроек. Цветовая тема остаётся отдельной настройкой.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(6f), 0, dp(18f))
+        })
+        val selected = T7DesignSystem.selectedStyle(context)
+        val styles = listOf(
+            Triple(T7DesignSystem.STYLE_LIQUID_GLASS, "Liquid Glass", "Полупрозрачные слои, блики и мягкие контуры"),
+            Triple(T7DesignSystem.STYLE_MATERIAL, "Material 3", "Чёткие поверхности и выразительные акценты"),
+            Triple(T7DesignSystem.STYLE_MINIMAL, "Минимализм", "Спокойные плоские панели без лишних эффектов")
+        )
+        styles.forEach { (style, title, subtitle) ->
+            val tile = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16f), dp(15f), dp(16f), dp(15f))
+                background = T7DesignSystem.glassCard(context, elevated = style == selected, styleOverride = style)
+                isClickable = true
+                isFocusable = true
+                elevation = dp(if (style == selected) 4f else 1f).toFloat()
+                addView(text(context, if (style == selected) "$title  ✓" else title, 16f,
+                    if (style == selected) T7DesignSystem.accent(context) else T7Theme.primaryTextColor(context), true))
+                addView(text(context, subtitle, 12f, T7Theme.secondaryTextColor(context), false).apply {
+                    setPadding(0, dp(5f), 0, 0)
+                })
+                setOnClickListener {
+                    preferences.edit().putString(T7DesignSystem.STYLE_KEY, style).apply()
+                    screenRoot?.let { root -> buildScreen(context, root) }
+                }
+            }
+            content.addView(tile, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(12f)
+            })
+        }
     }
 
 
@@ -597,6 +672,10 @@ class T7PreferencesActivity : BaseFragment() {
             preferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
             if (category == "banners" && next != null) preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             gridSelectionUpdate(root, next)
+        }
+        grid.setOnTouchListener { _, event ->
+            swipeBackDetector?.onTouchEvent(event)
+            false
         }
         root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
     }
