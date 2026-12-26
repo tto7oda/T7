@@ -95,10 +95,11 @@ internal object T7Theme {
         val palette = selectedPalette(context)
         val accent = palette.accent
         val surface = palette.surface
-        val background = 0xFF0B0B0D.toInt()
+        val backgroundGradient = backgroundGradientColors(context)
+        val background = backgroundGradient[0]
         val elevatedSurface = mix(surface, 0xFFFFFFFF.toInt(), 0.075f)
-        val primaryText = 0xFFF4F1F5.toInt()
-        val secondaryText = 0xFFAAA4AE.toInt()
+        val primaryText = primaryTextColor(context)
+        val secondaryText = secondaryTextColor(context)
         val outgoingText = if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
         val outgoingSecondary = if (isLight(accent)) 0xFF49434A.toInt() else 0xFFE9E2EA.toInt()
         val pressed = withAlpha(accent, 0x35)
@@ -162,9 +163,9 @@ internal object T7Theme {
         // Chat canvas and message bubbles. The drawable renderer reads the gradient keys,
         // not only key_chat_outBubble, so all of them must be updated together.
         overrides.put(Theme.key_chat_wallpaper, background)
-        overrides.put(Theme.key_chat_wallpaper_gradient_to1, surface)
-        overrides.put(Theme.key_chat_wallpaper_gradient_to2, background)
-        overrides.put(Theme.key_chat_wallpaper_gradient_to3, background)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to1, backgroundGradient[1])
+        overrides.put(Theme.key_chat_wallpaper_gradient_to2, backgroundGradient[2])
+        overrides.put(Theme.key_chat_wallpaper_gradient_to3, backgroundGradient[0])
         overrides.put(Theme.key_chat_inBubble, elevatedSurface)
         overrides.put(Theme.key_chat_inBubbleSelected, mix(elevatedSurface, accent, 0.16f))
         overrides.put(Theme.key_chat_outBubble, accent)
