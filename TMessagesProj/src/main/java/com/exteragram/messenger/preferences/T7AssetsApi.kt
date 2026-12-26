@@ -290,7 +290,9 @@ object T7AssetsApi {
     }
 
     fun loadPreview(context: android.content.Context, asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
-        val key = asset.path
+        // Include the remote size in the key so replacing an asset at the same path
+        // invalidates its old poster without requiring a full cache purge.
+        val key = "${asset.path}:${asset.size}:${asset.mimeType}"
         previewCache.get(key)?.let { callback(it); return }
         synchronized(pending) {
             val callbacks = pending[key]
@@ -410,6 +412,20 @@ object T7AssetsApi {
 
     private fun saveJpeg(bitmap: Bitmap, file: File?) {
         if (file == null) return
-        try { file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 86, it) } } catch (_: Throwable) { }
+        val temp = File(file.parentFile, file.name + ".tmp")
+        try {
+            val written = temp.outputStream().use {
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 86, it)
+            }
+            if (written && temp.length() > 0L) {
+                if (file.exists()) file.delete()
+                if (!temp.renameTo(file)) temp.delete()
+                else file.setLastModified(System.currentTimeMillis())
+            } else {
+                temp.delete()
+            }
+        } catch (_: Throwable) {
+            temp.delete()
+        }
     }
 }
