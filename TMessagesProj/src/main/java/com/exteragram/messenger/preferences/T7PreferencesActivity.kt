@@ -398,12 +398,45 @@ class T7PreferencesActivity : BaseFragment() {
         }
         val framesCount = catalog.count { it.category == "frames" }
         val bannersCount = catalog.count { it.category == "banners" }
-        val group = card(context, content)
-        actionRow(context, group, "Рамки", "$framesCount предметов · все рамки T7", action = {
-            navigate("frames")
-        })
-        actionRow(context, group, "Баннеры", "$bannersCount предметов · анимированные WEBM", action = {
-            navigate("banners")
+        section(context, content, "КОЛЛЕКЦИИ T7")
+
+        val collections = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.TOP
+        }
+
+        fun collectionTile(title: String, subtitle: String, count: Int, symbol: String, page: String): LinearLayout {
+            return LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(13f), dp(14f), dp(13f), dp(14f))
+                background = rounded(T7Theme.surfaceColor(context), 18f, T7Theme.strokeColor(context))
+                isClickable = true
+                isFocusable = true
+                minimumHeight = dp(150f)
+                addView(text(context, symbol, 25f, T7Theme.accentAt(0), true))
+                addView(text(context, title, 16f, T7Theme.primaryTextColor(context), true).apply {
+                    setPadding(0, dp(9f), 0, dp(3f))
+                })
+                addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+                    maxLines = 2
+                })
+                addView(text(context, "$count предметов", 11f, T7Theme.accentAt(0), true).apply {
+                    setPadding(0, dp(12f), 0, 0)
+                })
+                setOnClickListener { navigate(page) }
+            }
+        }
+
+        collections.addView(
+            collectionTile("Рамки", "Оформление вокруг фото профиля", framesCount, "◈", "frames"),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5f) }
+        )
+        collections.addView(
+            collectionTile("Баннеры", "Анимированные обложки профиля", bannersCount, "▧", "banners"),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5f) }
+        )
+        content.addView(collections, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10f)
         })
         content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, а обновления проверяются отдельно. Сетка переиспользует карточки и загружает только видимые превью.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
