@@ -341,6 +341,30 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun renderStudio(context: Context, content: LinearLayout) {
+        val assetUpdates = context.getSharedPreferences("t7_asset_cache", Context.MODE_PRIVATE)
+        if (assetUpdates.getBoolean("catalog_has_updates", false)) {
+            val newFrames = assetUpdates.getInt("catalog_new_frames", 0)
+            val newBanners = assetUpdates.getInt("catalog_new_banners", 0)
+            assetUpdates.edit()
+                .putBoolean("catalog_has_updates", false)
+                .remove("catalog_new_frames")
+                .remove("catalog_new_banners")
+                .apply()
+            val updateLines = ArrayList<String>()
+            if (newFrames > 0) updateLines.add("Новые рамки: $newFrames")
+            if (newBanners > 0) updateLines.add("Новые баннеры: $newBanners")
+            if (updateLines.isNotEmpty()) {
+                AlertDialog.Builder(context, resourceProvider)
+                    .setTitle("В T7 появилась новая коллекция")
+                    .setMessage(updateLines.joinToString("\\n"))
+                    .setPositiveButton("Открыть рамки") { _, _ ->
+                        cosmeticsVisibleLimit = Int.MAX_VALUE
+                        navigate(if (newFrames > 0) "frames" else "banners")
+                    }
+                    .setNegativeButton("Позже", null)
+                    .show()
+            }
+        }
         content.addView(text(context, "T7 Profile Studio", 24f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Две отдельные коллекции: рамки профиля и анимированные баннеры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
