@@ -9277,6 +9277,10 @@ public class Theme {
             return 0x00ffffff;
         }
         if (provider != null) {
+            Integer t7Override = com.exteragram.messenger.preferences.T7Theme.overrideColor(key);
+            if (t7Override != null) {
+                return t7Override;
+            }
             return provider.getColor(key);
         }
         return getColor(key, null, true);
@@ -9292,6 +9296,10 @@ public class Theme {
                 if (compactColor != null) {
                     return compactColor;
                 }
+            }
+            Integer t7Override = com.exteragram.messenger.preferences.T7Theme.overrideColor(key);
+            if (t7Override != null) {
+                return t7Override;
             }
             return provider.getColor(key);
         }
@@ -9334,6 +9342,10 @@ public class Theme {
         resolvingDividerColor = true;
         try {
             if (provider != null) {
+                Integer t7Override = com.exteragram.messenger.preferences.T7Theme.overrideColor(key_divider);
+                if (t7Override != null) {
+                    return t7Override;
+                }
                 return provider.getColor(key_divider);
             }
             return getRawColor(key_divider, null, style != DividerStyle.LINE);

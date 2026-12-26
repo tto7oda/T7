@@ -2,7 +2,10 @@ package org.telegram.ui.Components.blur3.drawable.color.impl;
 
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.graphics.Color;
+import android.os.Build;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
@@ -11,6 +14,7 @@ import com.exteragram.messenger.utils.ui.ChatHeaderUiHelper;
 import com.exteragram.messenger.utils.ui.FabUiHelper;
 import com.exteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
 
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
@@ -50,10 +54,10 @@ public class BlurredBackgroundProviderImpl {
                 final int colorTarget = Theme.getColor(Theme.key_glass_targetMainTopPanel, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x11000000, 0x06FFFFFF)
-            .setStrokeColorBottom(0x20000000, 0x11FFFFFF)
-            .setShadowColor(0x20000000, 0x04FFFFFF)
-            .setShadowLayer(dpf2(2.667f), 0, dpf2(0.85f))
+            .setStrokeColorTop(0x48FFFFFF, 0x45FFFFFF)
+            .setStrokeColorBottom(0x1C000000, 0x24FFFFFF)
+            .setShadowColor(0x20000000, 0x10000000)
+            .setShadowLayer(dpf2(12f), 0, dpf2(3f))
             .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
             .build();
     }
@@ -193,11 +197,11 @@ public class BlurredBackgroundProviderImpl {
                     final int colorBg = Theme.getColor(Theme.key_chat_messagePanelBackground, r);
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x28FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
-                .setShadowColor(0x20000000, 0)
-                //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.5f), dpf2(0.5f))
+                .setStrokeColorTop(0x55FFFFFF, 0x45FFFFFF)
+                .setStrokeColorBottom(0x2AFFFFFF, 0x22FFFFFF)
+                .setShadowColor(0x20000000, 0x10000000)
+                .setShadowLayer(dpf2(10f), 0, dpf2(2f))
+                .setStrokeWidth(dpf2(0.45f), dpf2(0.45f))
                 .build();
     }
 
@@ -254,12 +258,12 @@ public class BlurredBackgroundProviderImpl {
                     final float alpha = 0.48f;
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-                .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
-                .setStrokeColorFull((r, isDark) -> Theme.getDividerColor(r))
-                .setShadowColor(0x20000000, 0)
-                //.setShadowLayer(dpf2(10 / 3f), 0, dpf2(2 / 3f))
-                .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+                .setStrokeColorTop(0x50FFFFFF, 0x45FFFFFF)
+                .setStrokeColorBottom(0x25FFFFFF, 0x22FFFFFF)
+                .setStrokeColorFull((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, r), 0.12f))
+                .setShadowColor(0x20000000, 0x10000000)
+                .setShadowLayer(dpf2(10f), 0, dpf2(2f))
+                .setStrokeWidth(dpf2(0.45f), dpf2(0.45f))
                 .build();
     }
 
@@ -277,23 +281,28 @@ public class BlurredBackgroundProviderImpl {
                 final int colorTarget = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-            .setStrokeColorBottom(0xFFFFFFFF, 0x14FFFFFF)
-            .setShadowColor(0x16333333, 0)
-            .setShadowLayer(dpf2(24 / 3f), 0, dpf2(7f / 3f))
-            .setStrokeWidth(dpf2(0.55f), dpf2(0.55f))
+            .setStrokeColorTop(0x50FFFFFF, 0x45FFFFFF)
+            .setStrokeColorBottom(0x25FFFFFF, 0x22FFFFFF)
+            .setShadowColor(0x20000000, 0x10000000)
+            .setShadowLayer(dpf2(12f), 0, dpf2(3f))
+            .setStrokeWidth(dpf2(0.45f), dpf2(0.45f))
             .build();
     }
 
     /** A frosted sheet over the content, e.g. the list over the map: the content shows through its blur. */
     public static BlurredBackgroundProvider frostedSheet(Theme.ResourcesProvider resourcesProvider) {
+        return frostedSheet(resourcesProvider, Theme.key_dialogBackground, 0);
+    }
+
+    public static BlurredBackgroundProvider frostedSheet(Theme.ResourcesProvider resourcesProvider, int backgroundColorKey, int backgroundColor) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
-            .setBackgroundColor((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_dialogBackground, r), isDark ? 0.82f : 0.78f))
-            .setStrokeColorTop(0xFFFFFFFF, 0x20FFFFFF)
-            .setStrokeColorBottom(0, 0)
-            .setShadowColor(0x16333333, 0)
-            .setShadowLayer(dpf2(24 / 3f), 0, -dpf2(2f / 3f))
-            .setStrokeWidth(dpf2(0.55f), 0)
+            .setBackgroundColor((r, isDark) -> Theme.multAlpha(
+                    backgroundColorKey >= 0 ? Theme.getColor(backgroundColorKey, r) : backgroundColor, 0.48f))
+            .setStrokeColorTop(0x48FFFFFF, 0x45FFFFFF)
+            .setStrokeColorBottom(0x20FFFFFF, 0x22FFFFFF)
+            .setShadowColor(0x24000000, 0x12000000)
+            .setShadowLayer(dpf2(12f), 0, -dpf2(2f))
+            .setStrokeWidth(dpf2(0.4f), dpf2(0.4f))
             .build();
     }
 
@@ -469,7 +478,18 @@ public class BlurredBackgroundProviderImpl {
         return checkBlurEnabled(UserConfig.selectedAccount, resourcesProvider);
     }
 
+    private static boolean isT7LowRamDevice() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT || ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        ActivityManager manager = (ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager != null && manager.isLowRamDevice();
+    }
+
     public static boolean checkBlurEnabled(int currentAccount, Theme.ResourcesProvider resourcesProvider) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || isT7LowRamDevice()) {
+            return false;
+        }
         final boolean isDark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         final boolean isLight = !isDark;
         boolean blurEnabled = SharedConfig.chatBlurEnabled();

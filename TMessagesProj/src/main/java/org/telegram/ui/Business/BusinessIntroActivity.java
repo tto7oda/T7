@@ -36,6 +36,7 @@ import org.telegram.ui.ActionBar.SimpleActionBarDoneButton;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import com.exteragram.messenger.preferences.T7Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.EditTextCell;
 import org.telegram.ui.Cells.TextCell;
@@ -114,6 +115,7 @@ public class BusinessIntroActivity extends UniversalFragment implements Notifica
 
     @Override
     public View createView(Context context) {
+        T7Theme.apply(context);
         setHasOwnBackground(true);
         AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
 

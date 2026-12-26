@@ -57,6 +57,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.collection.LongSparseArray;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.math.MathUtils;
 import androidx.core.view.ViewCompat;
@@ -64,6 +65,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.preferences.T7Theme;
 import com.exteragram.messenger.GlassOutlineStyle;
 import com.exteragram.messenger.config.BottomNavigationBar;
 import com.exteragram.messenger.debug.DebugActivity;
@@ -289,6 +291,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public View createView(Context context) {
+        T7Theme.apply(context);
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
         setHasOwnBackground(true);
         contentView = new SizeNotifierFrameLayout(context) {
@@ -1371,7 +1374,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iconLayout.addView(iconView, LayoutHelper.createFrame(24, 24, Gravity.CENTER));
+            iconLayout.addView(iconView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
 
             textLayout = new LinearLayout(context);
             textLayout.setOrientation(VERTICAL);
@@ -1392,9 +1395,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             if (LocaleController.isRTL) {
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, mini ? 12 : 18, 0));
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
+                addView(iconLayout, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, mini ? 9 : 18, 0));
             } else {
-                addView(iconLayout, LayoutHelper.createLinear(28, 28, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
+                addView(iconLayout, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL | Gravity.LEFT, mini ? 9 : 18, 0, 0, 0));
                 addView(textLayout, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL,  mini ? 12 : 18, 0, 20, 0));
                 addView(valueView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 20, 0));
             }
@@ -1406,12 +1409,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             titleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
             subtitleView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider));
             valueView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText, resourcesProvider));
-            iconBackground.setDrawBorder(hasBackground && (resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
-
-            var shouldApplyMonet = Theme.isCurrentThemeMonet();
-            var monetColor = Theme.getColor(Theme.key_chats_actionIcon);
+            iconBackground.setDrawBorder(hasBackground);
             if (hasBackground) {
-                iconView.setColorFilter(shouldApplyMonet ? monetColor : Color.WHITE, PorterDuff.Mode.SRC_IN);
+                iconView.setColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN);
             } else {
                 iconView.clearColorFilter();
             }
@@ -1461,27 +1461,32 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
         public static class Background extends Drawable {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint highlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private LinearGradient gradient, strokeGradient;
+            private LinearGradient gradient, highlightGradient;
             private final Matrix matrix = new Matrix();
             private int topColor, bottomColor;
 
             public Background() {
                 strokePaint.setStyle(Paint.Style.STROKE);
-                strokeGradient = new LinearGradient(0, 0, 0, dp(28), new int[] { 0x4dffffff, 0, 0x1affffff }, new float[] { 0, 0.5f, 1 }, Shader.TileMode.CLAMP);
-                strokePaint.setShader(strokeGradient);
+                highlightGradient = new LinearGradient(0, 0, 0, dp(38),
+                        new int[] { 0x48FFFFFF, 0x00FFFFFF }, new float[] { 0, 1 }, Shader.TileMode.CLAMP);
+                highlightPaint.setShader(highlightGradient);
             }
 
             public void setColor(int topColor, int bottomColor) {
-                setColor(topColor, bottomColor, Theme.isCurrentThemeMonet() && (topColor != 0 || bottomColor != 0));
+                setColor(topColor, bottomColor, false);
             }
 
             public void setColor(int topColor, int bottomColor, boolean applyMonet) {
-                this.topColor = topColor;
-                this.bottomColor = bottomColor;
-                var monetColor = Theme.getColor(Theme.key_chats_actionBackground);
-                gradient = new LinearGradient(0, 0, 0, dp(28), new int[] { applyMonet ? monetColor : topColor, applyMonet ? monetColor : bottomColor }, new float[] { 0, 1 }, Shader.TileMode.CLAMP);
+                int accent = Theme.getColor(Theme.key_glass_defaultIcon);
+                int surface = Theme.getColor(Theme.key_dialogBackground);
+                this.topColor = Theme.multAlpha(ColorUtils.blendARGB(accent, Color.WHITE, 0.14f), 0.78f);
+                this.bottomColor = Theme.multAlpha(ColorUtils.blendARGB(accent, surface, 0.24f), 0.78f);
+                gradient = new LinearGradient(0, 0, 0, dp(38), new int[] { this.topColor, this.bottomColor }, new float[] { 0, 1 }, Shader.TileMode.CLAMP);
                 paint.setShader(gradient);
+                strokePaint.setShader(null);
+                strokePaint.setColor(Theme.multAlpha(accent, 0.22f));
                 invalidateSelf();
             }
 
@@ -1493,19 +1498,20 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
             private boolean border;
             public void setDrawBorder(boolean drawBorder) {
-                this.border = drawBorder && !Theme.isCurrentThemeMonet() && ExteraConfig.getGlassOutlineStyle() == GlassOutlineStyle.GLARE;
+                this.border = drawBorder;
             }
 
             @Override
             public void draw(@NonNull Canvas canvas) {
-                final float r = dp(10);
+                final float r = dp(12);
                 AndroidUtilities.rectTmp.set(getBounds());
                 matrix.reset();
                 matrix.postTranslate(AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top);
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, paint);
+                canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, highlightPaint);
 
                 if (border) {
-                    final float sw = dp(1);
+                    final float sw = dp(0.7f);
                     strokePaint.setStrokeWidth(sw);
                     matrix.reset();
                     matrix.postTranslate(AndroidUtilities.rectTmp.left, AndroidUtilities.rectTmp.top);

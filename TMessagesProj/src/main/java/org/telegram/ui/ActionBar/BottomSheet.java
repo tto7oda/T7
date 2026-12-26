@@ -29,6 +29,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Region;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -83,6 +84,10 @@ import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
+import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassEngine;
@@ -375,6 +380,20 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             super(context);
             nestedScrollingParentHelper = new NestedScrollingParentHelper(this);
             setWillNotDraw(false);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            disposeT7GlassSheetBackground();
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (containerView != null && sheetGlassBackground == null) {
+                setupT7GlassSheetBackground();
+            }
         }
 
         @Override
@@ -1210,6 +1229,10 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     protected final GlassEngine glassEngine = new GlassEngine();
+    private BaseFragmentSimpleGlass sheetGlass;
+    private BlurredBackgroundDrawable sheetGlassBackground;
+    private final int[] sheetSourceLocation = new int[2];
+    private final int[] sheetRootLocation = new int[2];
 
     /* Glass menus: a menu growing out of a button of the sheet, as the menus of the simple headers */
 
@@ -1224,6 +1247,68 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
      * The layer where the glass menus of this sheet open, above the sheet. Its glass has its own engine (the sheets'
      * {@link #glassEngine} has their own listeners) and blurs the sheet under the menu.
      */
+    private void setupT7GlassSheetBackground() {
+        if (containerView == null || sheetGlassBackground != null) {
+            return;
+        }
+
+        View sourceView = attachedFragment != null ? attachedFragment.getFragmentView() : null;
+        if (sourceView == null) {
+            Activity owner = getOwnerActivity();
+            if (owner == null && getContext() instanceof Activity) {
+                owner = (Activity) getContext();
+            }
+            if (owner != null) {
+                sourceView = owner.findViewById(android.R.id.content);
+            }
+        }
+
+        final View captureSource = sourceView;
+        if (captureSource != null && BlurredBackgroundProviderImpl.checkBlurEnabled(resourcesProvider)) {
+            glassEngine.setRoot(container);
+            sheetGlass = new BaseFragmentSimpleGlass(glassEngine,
+                    () -> backgroundColorKey >= 0 ? getThemedColor(backgroundColorKey) : internalBackgroundColor);
+            sheetGlass.setViews(container, null, resourcesProvider);
+            sheetGlass.setCapture((canvas, position) -> {
+                if (captureSource.getVisibility() != View.VISIBLE || captureSource.getWidth() == 0 || captureSource.getHeight() == 0) {
+                    return;
+                }
+                captureSource.getLocationOnScreen(sheetSourceLocation);
+                container.getLocationOnScreen(sheetRootLocation);
+                canvas.save();
+                canvas.clipRect(position);
+                canvas.translate(
+                        sheetSourceLocation[0] - sheetRootLocation[0],
+                        sheetSourceLocation[1] - sheetRootLocation[1]
+                );
+                captureSource.draw(canvas);
+                canvas.restore();
+            });
+            sheetGlassBackground = sheetGlass.createGlassBackground(containerView,
+                    BlurredBackgroundProviderImpl.frostedSheet(resourcesProvider, backgroundColorKey, internalBackgroundColor));
+        } else {
+            GlassSourceColor colorSource = new GlassSourceColor();
+            colorSource.setColor(internalBackgroundColor);
+            BlurredBackgroundDrawableViewFactory fallbackFactory = new BlurredBackgroundDrawableViewFactory(colorSource);
+            sheetGlassBackground = fallbackFactory.create(containerView,
+                    BlurredBackgroundProviderImpl.frostedSheet(resourcesProvider, backgroundColorKey, internalBackgroundColor));
+        }
+
+        sheetGlassBackground.setRadius(dp(28));
+        containerView.setBackgroundDrawable(sheetGlassBackground);
+    }
+
+    private void disposeT7GlassSheetBackground() {
+        if (sheetGlassBackground != null) {
+            if (sheetGlass != null) {
+                glassEngine.unregisterDrawable(sheetGlassBackground);
+            }
+            sheetGlassBackground = null;
+        }
+        sheetGlass = null;
+        glassEngine.setRoot(null);
+    }
+
     public SimpleActionBarMenuOverlay getSimpleMenuOverlay() {
         if (simpleMenuOverlay == null) {
             final GlassEngine engine = new GlassEngine();
@@ -1629,6 +1714,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             if (color != internalBackgroundColor) {
                 shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
                 internalBackgroundColor = color;
+                if (sheetGlassBackground != null) {
+                    sheetGlassBackground.setColorProvider(BlurredBackgroundProviderImpl.frostedSheet(resourcesProvider, backgroundColorKey, color));
+                }
                 if (container != null) {
                     container.invalidate();
                 }
@@ -1719,6 +1807,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         }
         containerView.setVisibility(View.INVISIBLE);
         container.addView(containerView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+        setupT7GlassSheetBackground();
 
         if (topBulletinContainer == null) {
             topBulletinContainer = new FrameLayout(getContext());
@@ -1893,13 +1982,18 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     /** like setBackgroundColor(int), but the color follows theme switches (until something else recolors the sheet) */
     public void setBackgroundColorKey(int key) {
-        setBackgroundColor(getThemedColor(key));
-        shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor, PorterDuff.Mode.MULTIPLY));
         backgroundColorKey = key;
+        setBackgroundColorInternal(getThemedColor(key));
+        shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor, PorterDuff.Mode.MULTIPLY));
     }
 
     public void setBackgroundColor(int color) {
+        backgroundColorKey = -1;
+        setBackgroundColorInternal(color);
         shadowDrawable.setColorFilter(color, PorterDuff.Mode.MULTIPLY);
+    }
+
+    private void setBackgroundColorInternal(int color) {
         if (internalBackgroundColor != color) {
             internalBackgroundColor = color;
             if (container != null) {
@@ -1909,6 +2003,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     container.getMeasuredHeight()
                 );
             }
+        }
+        if (sheetGlassBackground != null) {
+            sheetGlassBackground.setColorProvider(BlurredBackgroundProviderImpl.frostedSheet(resourcesProvider, backgroundColorKey, color));
         }
     }
 

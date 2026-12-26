@@ -123,9 +123,9 @@ object T7DesignSystem {
                     }
                 LayerDrawable(arrayOf(
                     base,
-                    glow(palette.accent, 0x72, 0.10f, 0.08f, 360f),
-                    glow(palette.end, 0x68, 0.92f, 0.38f, 330f),
-                    glow(blend(palette.start, palette.accent, 0.55f), 0x66, 0.32f, 0.96f, 380f)
+                    glow(palette.accent, 0x7C, 0.12f, 0.10f, 270f),
+                    glow(blend(palette.end, palette.accent, 0.65f), 0x76, 0.90f, 0.38f, 260f),
+                    glow(blend(palette.start, palette.accent, 0.55f), 0x70, 0.32f, 0.94f, 300f)
                 ))
             }
         }
@@ -144,9 +144,9 @@ object T7DesignSystem {
                 setColors(intArrayOf(withAlpha(color, alpha), Color.TRANSPARENT))
             }
         return LayerDrawable(arrayOf(
-            glow(palette.accent, 0x72, 0.10f, 0.08f, 360f),
-            glow(palette.end, 0x68, 0.92f, 0.38f, 330f),
-            glow(blend(palette.start, palette.accent, 0.55f), 0x66, 0.32f, 0.96f, 380f)
+            glow(palette.accent, 0x7C, 0.12f, 0.10f, 270f),
+            glow(blend(palette.end, palette.accent, 0.65f), 0x76, 0.90f, 0.38f, 260f),
+            glow(blend(palette.start, palette.accent, 0.55f), 0x70, 0.32f, 0.94f, 300f)
         ))
     }
 

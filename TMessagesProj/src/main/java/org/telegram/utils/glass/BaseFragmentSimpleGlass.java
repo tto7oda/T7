@@ -2,6 +2,8 @@ package org.telegram.utils.glass;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.app.ActivityManager;
+import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.Gravity;
@@ -18,6 +20,7 @@ import com.exteragram.messenger.utils.ui.GlassProgressiveBlur;
 import com.exteragram.messenger.utils.ui.GlassUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBar;
@@ -70,6 +73,14 @@ public class BaseFragmentSimpleGlass {
     private final @NonNull GlassSource glassSourceForHeaderFade;
 
 
+    private static boolean supportsT7Blur() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || ApplicationLoader.applicationContext == null) {
+            return false;
+        }
+        ActivityManager manager = (ActivityManager) ApplicationLoader.applicationContext.getSystemService(Context.ACTIVITY_SERVICE);
+        return manager == null || !manager.isLowRamDevice();
+    }
+
     public BaseFragmentSimpleGlass(GlassEngine engine, GlassEngine.ThemedColorDelegate themedColor) {
         glassEngine = engine;
         glassEngine.setGlassInvalidationListener(this::invalidate);
@@ -82,7 +93,7 @@ public class BaseFragmentSimpleGlass {
         factoryColor = new BlurredBackgroundDrawableViewFactory(glassBackgroundSourceColor);
         // factoryColor.setGlassEngine(glassEngine);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (supportsT7Blur()) {
             glassCaptureSourceCanvas = new GlassCaptureSourceCanvas();
 
             final GlassSourceRenderNode glassBackgroundSourceRenderNode =
@@ -308,6 +319,14 @@ public class BaseFragmentSimpleGlass {
 
     public void setCapture(IBlur3Capture capture) {
         this.capture = capture;
+    }
+
+    /** Creates a registered blur3 surface using this fragment's capture and fallback sources. */
+    @NonNull
+    public org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable createGlassBackground(
+            @NonNull View view,
+            @NonNull org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider colorProvider) {
+        return factory.create(view, colorProvider);
     }
 
     private void invalidate(int flags) {

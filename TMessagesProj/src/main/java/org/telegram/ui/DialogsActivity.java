@@ -100,6 +100,7 @@ import androidx.viewpager.widget.ViewPager;
 import com.exteragram.messenger.AvatarCornerType;
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.preferences.T7DesignSystem;
+import com.exteragram.messenger.preferences.T7Theme;
 import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportPanelCell;
 import com.exteragram.messenger.export.ui.ExportUiHelper;
@@ -4239,11 +4240,36 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         });
 
+        T7Theme.apply(context);
         ContentView contentView = new ContentView(context);
         fragmentView = contentView;
 
+        final Drawable auroraDrawable = T7DesignSystem.isLiquidGlass(context) ? T7DesignSystem.auroraOverlay(context) : null;
+        if (auroraDrawable != null) {
+            View auroraOverlay = new View(context) {
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    auroraDrawable.setBounds(0, 0, getWidth(), getHeight());
+                    auroraDrawable.draw(canvas);
+                }
+            };
+            auroraOverlay.setWillNotDraw(false);
+            auroraOverlay.setClickable(false);
+            auroraOverlay.setFocusable(false);
+            int backgroundIndex = contentView.backgroundView == null ? -1 : contentView.indexOfChild(contentView.backgroundView);
+            contentView.addView(auroraOverlay, Math.max(0, backgroundIndex + 1),
+                    LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
+
         final PointF tmpPoint = new PointF();
         iBlur3Capture = (canvas, position) -> {
+            if (auroraDrawable != null) {
+                canvas.save();
+                canvas.clipRect(position);
+                auroraDrawable.setBounds(0, 0, contentView.getWidth(), contentView.getHeight());
+                auroraDrawable.draw(canvas);
+                canvas.restore();
+            }
             final int searchViewAlpha = searchViewPager != null ? (int) (searchViewPager.getAlpha() * 255) : 0;
 
             for (ViewPage viewPage : viewPages) {

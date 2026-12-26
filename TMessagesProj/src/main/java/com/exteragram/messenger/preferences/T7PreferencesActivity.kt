@@ -46,6 +46,10 @@ import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.BulletinFactory
+import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
+import org.telegram.utils.glass.BaseFragmentSimpleGlass
+import org.telegram.utils.glass.GlassEngine
 import kotlin.math.abs
 
 class T7PreferencesActivity : BaseFragment() {
@@ -65,6 +69,10 @@ class T7PreferencesActivity : BaseFragment() {
         "profile_${currentAccount}_${UserConfig.getInstance(currentAccount).clientUserId}_$name"
 
     private var screenRoot: LinearLayout? = null
+    private var pageContainer: FrameLayout? = null
+    private val glassEngine = GlassEngine()
+    private var pageGlass: BaseFragmentSimpleGlass? = null
+    private var toolbarGlassBackground: BlurredBackgroundDrawable? = null
     private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
     private val pageStack = ArrayList<String>()
@@ -98,10 +106,17 @@ class T7PreferencesActivity : BaseFragment() {
             orientation = LinearLayout.VERTICAL
             background = T7DesignSystem.pageBackground(context)
         }
+        val container = FrameLayout(context)
+        container.addView(root, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        ))
         screenRoot = root
+        pageContainer = container
+        setupPageGlass(context, container, root)
         buildScreen(context, root)
-        fragmentView = root
-        return root
+        fragmentView = container
+        return container
     }
 
     private fun navigate(page: String) {
@@ -139,6 +154,10 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun buildScreen(context: Context, root: LinearLayout) {
+        toolbarGlassBackground?.let {
+            glassEngine.unregisterDrawable(it)
+            toolbarGlassBackground = null
+        }
         root.removeAllViews()
         root.background = T7DesignSystem.pageBackground(context)
         val titles = mapOf(
@@ -176,11 +195,12 @@ class T7PreferencesActivity : BaseFragment() {
         }
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(56f)))
+        applyToolbarGlass(context, toolbar)
 
         if (currentPage == "frames" || currentPage == "banners") {
             renderVirtualCosmeticLibrary(context, root, currentPage)
             animatePageIn(root)
-            fragmentView = root
+            fragmentView = pageContainer ?: root
             return
         }
 
@@ -214,6 +234,42 @@ class T7PreferencesActivity : BaseFragment() {
             else -> renderHome(context, content)
         }
         animatePageIn(root)
+    }
+
+    private fun setupPageGlass(context: Context, container: FrameLayout, root: LinearLayout) {
+        if (!T7DesignSystem.isLiquidGlass(context) || !BlurredBackgroundProviderImpl.checkBlurEnabled(null)) {
+            return
+        }
+        glassEngine.setRoot(container)
+        pageGlass = BaseFragmentSimpleGlass(glassEngine) { T7Theme.backgroundColor(context) }
+        pageGlass?.setViews(container, null, null)
+        pageGlass?.setCapture { canvas, position ->
+            canvas.save()
+            canvas.clipRect(position)
+            val background = root.background
+            if (background != null) {
+                background.setBounds(0, 0, root.width, root.height)
+                background.draw(canvas)
+            }
+            canvas.restore()
+        }
+    }
+
+    private fun applyToolbarGlass(context: Context, toolbar: View) {
+        val glass = pageGlass ?: return
+        val drawable = glass.createGlassBackground(toolbar, BlurredBackgroundProviderImpl.simpleActionBar(null))
+        drawable.setRadius(dp(24f).toFloat())
+        toolbar.background = drawable
+        toolbarGlassBackground = drawable
+    }
+
+    override fun onFragmentDestroy() {
+        toolbarGlassBackground?.let { glassEngine.unregisterDrawable(it) }
+        toolbarGlassBackground = null
+        glassEngine.setRoot(null)
+        pageGlass = null
+        pageContainer = null
+        super.onFragmentDestroy()
     }
 
     private fun animatePageIn(view: View) {

@@ -105,6 +105,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
+import com.exteragram.messenger.preferences.T7Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.AvatarSpan;
 import org.telegram.ui.Cells.HeaderCell;
@@ -307,6 +308,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
 
     @Override
     public View createView(Context context) {
+        T7Theme.apply(context);
         useFillLastLayoutManager = false;
         particlesViewHeight = dp(32 + 190 + 16);
         scrollCoordinator = new SiblingRecyclerPagerLayout(context);
@@ -2407,10 +2409,10 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             TextView priceView = new TextView(context);
             priceView.setTypeface(AndroidUtilities.getTypeface("fonts/num.otf"));
             priceView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-            priceView.setTextColor(0xFFFFFFFF);
+            priceView.setTextColor(Theme.getColor(Theme.key_telegram_color_text, resourcesProvider));
             priceView.setText(replaceStars("XTR " + LocaleController.formatNumber((int) stars, ','), .85f));
             priceView.setPadding(dp(5.33f), 0, dp(5.33f), 0);
-            priceView.setBackground(Theme.createRoundRectDrawable(dp(16), 0xFFEEB402));
+            priceView.setBackground(Theme.createRoundRectDrawable(dp(16), Theme.getColor(Theme.key_telegram_color, resourcesProvider)));
             FrameLayout backgroundLayout = new FrameLayout(context);
             ThemeBind.fillBackground(backgroundLayout, Theme.createRoundRectDrawable(dp(20), Theme.getColor(Theme.key_dialogBackground, resourcesProvider)), ThemeBind.of(Theme.key_dialogBackground), resourcesProvider);
             backgroundLayout.setPadding(dp(1.33f), dp(1.33f), dp(1.33f), dp(1.33f));
@@ -4114,7 +4116,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
             }
 
             TextView textView = TextHelper.makeTextView(context, 20, 0, true);
-            textView.setTextColor(0xFFFFFFFF);
+            textView.setTextColor(Theme.getColor(Theme.key_telegram_color_text, resourcesProvider));
             textView.setText(gift.title);
             topView.addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, 1, 0, 0));
 
@@ -5290,7 +5292,7 @@ public class StarsIntroActivity extends GradientHeaderActivity implements Notifi
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 20, 0, 20, 4));
 
         textView = new TextView(context);
-        textView.setBackground(Theme.createRoundRectDrawable(dp(20), 0xFF967BFF));
+        textView.setBackground(Theme.createRoundRectDrawable(dp(20), Theme.getColor(Theme.key_telegram_color, resourcesProvider)));
         textView.setTextColor(0xFFFFFFFF);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11.33f);
         textView.setPadding(dp(4), 0, dp(8.33f), 0);

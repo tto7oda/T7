@@ -30,6 +30,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.RoundRectShape;
 import android.os.Build;
@@ -71,6 +72,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.AttachableDrawable;
 import org.telegram.ui.Components.EffectsTextView;
@@ -276,7 +278,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     private boolean blurredBackground;
     private boolean blurredNativeBackground;
     private int backgroundColor;
-    float blurAlpha = 0.8f;
+    float blurAlpha = 0.48f;
     private boolean blurBehind;
     private int additioanalHorizontalPadding;
 
@@ -287,7 +289,7 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     }
 
     protected boolean supportsNativeBlur() {
-        return false; // Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LaunchActivity.systemBlurEnabled;
+        return LaunchActivity.systemBlurEnabled && BlurredBackgroundProviderImpl.checkBlurEnabled(resourcesProvider);
     }
 
     public void redPositive() {
@@ -365,10 +367,14 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         this.resourcesProvider = resourcesProvider;
 
         progressViewStyle = progressStyle;
+        blurredNativeBackground = supportsNativeBlur();
         backgroundColor = getThemedColor(backgroundColorKey = Theme.key_dialogBackground);
+        if (!blurredNativeBackground) {
+            // Static glass fallback on API < 31 and low-RAM devices: keep the palette tint translucent.
+            backgroundColor = Theme.multAlpha(backgroundColor, 0.52f);
+        }
         final boolean isDark = AndroidUtilities.computePerceivedBrightness(backgroundColor) < 0.721f;
-        blurredNativeBackground = supportsNativeBlur() && progressViewStyle == ALERT_TYPE_MESSAGE;
-        blurredBackground = (blurredNativeBackground || !supportsNativeBlur() && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR)) && isDark;
+        blurredBackground = blurredNativeBackground;
 
         backgroundPaddings = new Rect();
         if (progressStyle != ALERT_TYPE_SPINNER || blurredBackground) {
@@ -760,7 +766,8 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         try {
             updateTopAnimationLayerColors();
             if (backgroundColorKey >= 0) {
-                final int color = getThemedColor(backgroundColorKey);
+                final int themedColor = getThemedColor(backgroundColorKey);
+                final int color = blurredNativeBackground ? themedColor : Theme.multAlpha(themedColor, 0.52f);
                 if (color != backgroundColor) {
                     backgroundColor = color;
                     if (shadowDrawable != null) {
@@ -806,6 +813,17 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     protected View inflateContent(boolean setContent) {
         containerView = new AlertDialogView(getContext());
         containerView.setOrientation(LinearLayout.VERTICAL);
+        float glassRadius = dp(24);
+        GradientDrawable glassHighlight = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x48FFFFFF, 0x00FFFFFF}
+        );
+        glassHighlight.setCornerRadius(glassRadius);
+        GradientDrawable glassRim = new GradientDrawable();
+        glassRim.setColor(0x00000000);
+        glassRim.setCornerRadius(glassRadius);
+        glassRim.setStroke(dp(1), Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider), 0.18f));
+        containerView.setForeground(new LayerDrawable(new Drawable[]{glassHighlight, glassRim}));
         if ((blurredBackground || progressViewStyle == ALERT_TYPE_SPINNER) && progressViewStyle != ALERT_TYPE_LOADING) {
             containerView.setBackground(null);
             containerView.setPadding(0, 0, 0, 0);
@@ -1462,38 +1480,23 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
         }
 
-        if (blurredBackground) {
-            if (supportsNativeBlur()) {
-                if (progressViewStyle == ALERT_TYPE_MESSAGE) {
-                    blurredNativeBackground = true;
-                    window.setBackgroundBlurRadius(50);
-                    float rad = dp(24);
-                    ShapeDrawable shapeDrawable = new ShapeDrawable(new RoundRectShape(new float[]{rad, rad, rad, rad, rad, rad, rad, rad}, null, null));
-                    shapeDrawable.getPaint().setColor(ColorUtils.setAlphaComponent(backgroundColor, (int) (blurAlpha * 255)));
-                    window.setBackgroundDrawable(shapeDrawable);
-                    if (blurBehind) {
-                        params.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-                        params.setBlurBehindRadius(20);
-                    }
-                }
-            } else {
-                AndroidUtilities.makeGlobalBlurBitmap(bitmap -> {
-                    if (bitmap == null) {
-                        return;
-                    }
-                    if (blurPaint == null) {
-                        blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    }
-                    blurBitmap = bitmap;
-                    blurShader = new BitmapShader(blurBitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                    blurPaint.setShader(blurShader);
-                    blurMatrix = new Matrix();
-                    blurMatrix.postScale(8f, 8f);
-                    blurMatrix.postTranslate(-containerViewLocation[0], -containerViewLocation[1]);
-                    blurShader.setLocalMatrix(blurMatrix);
-                    containerView.invalidate();
-                }, 8);
+        if (blurredBackground && supportsNativeBlur()) {
+            blurredNativeBackground = true;
+            window.setBackgroundBlurRadius(dp(32));
+            float rad = dp(24);
+            GradientDrawable shapeDrawable = new GradientDrawable();
+            shapeDrawable.setColor(ColorUtils.setAlphaComponent(backgroundColor, (int) (blurAlpha * 255)));
+            shapeDrawable.setCornerRadius(rad);
+            shapeDrawable.setStroke(dp(1), Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider), 0.18f));
+            window.setBackgroundDrawable(shapeDrawable);
+            if (blurBehind) {
+                params.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+                params.setBlurBehindRadius(dp(28));
             }
+        } else {
+            // API < 31 and low-RAM devices use the static T7 tint; no software bitmap blur.
+            blurredBackground = false;
+            blurredNativeBackground = false;
         }
 
         window.setAttributes(params);
