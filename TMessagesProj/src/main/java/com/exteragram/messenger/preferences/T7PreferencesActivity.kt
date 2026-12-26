@@ -136,6 +136,12 @@ class T7PreferencesActivity : BaseFragment() {
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(toolbar)
 
+        if (currentPage == "frames" || currentPage == "banners") {
+            renderVirtualCosmeticLibrary(context, root, currentPage)
+            fragmentView = root
+            return
+        }
+
         val scroll = ScrollView(context).apply {
             clipToPadding = false
             isFillViewport = true
@@ -404,6 +410,60 @@ class T7PreferencesActivity : BaseFragment() {
         content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, а обновления проверяются отдельно. Сетка переиспользует карточки и загружает только видимые превью.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
         })
+    }
+
+    private fun renderVirtualCosmeticLibrary(context: Context, root: LinearLayout, page: String) {
+        val category = if (page == "frames") "frames" else "banners"
+        val catalog = remoteCosmetics
+        if (catalog == null) {
+            val state = text(context, if (cosmeticsLoading) "Загружаем каталог…" else "Подключаемся к каталогу T7…",
+                13f, T7Theme.secondaryTextColor(context), false)
+            state.gravity = Gravity.CENTER
+            root.addView(state, LinearLayout.LayoutParams(-1, 0, 1f))
+            if (!cosmeticsLoading && cosmeticsError == null) requestRemoteCosmetics()
+            if (cosmeticsError != null) {
+                val retry = card(context, root)
+                actionRow(context, retry, "Повторить загрузку", cosmeticsError ?: "Каталог недоступен", action = {
+                    cosmeticsError = null
+                    requestRemoteCosmetics()
+                })
+            }
+            return
+        }
+
+        val assets = catalog.filter { it.category == category }
+        val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
+        val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
+        }
+        header.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров",
+            23f, T7Theme.primaryTextColor(context), true))
+        header.addView(text(context, "${assets.size} предметов · ${if (category == "frames") "PNG" else "WEBM"} · весь каталог доступен сразу",
+            12f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(5f), 0, dp(9f))
+        })
+        val reset = card(context, header)
+        actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
+            danger = true, action = {
+                preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+                screenRoot?.let { buildScreen(context, it) }
+            })
+        root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        val grid = T7CosmeticGridView(context, category, assets, selectedPath) { asset ->
+            val current = preferences.getString(profileCosmeticKey(selectedKey), null)
+            val next = if (current == asset.path) null else asset.path
+            preferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
+            gridSelectionUpdate(root, next)
+        }
+        root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+
+    private fun gridSelectionUpdate(root: LinearLayout, selectedPath: String?) {
+        val grid = (0 until root.childCount).mapNotNull { root.getChildAt(it) as? T7CosmeticGridView }.firstOrNull()
+        grid?.setSelectedPath(selectedPath)
     }
 
     private fun renderCosmeticLibrary(context: Context, content: LinearLayout, category: String) {
