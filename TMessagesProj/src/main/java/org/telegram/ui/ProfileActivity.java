@@ -5785,6 +5785,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
             ));
         }
+        // T7: render the exact PNG selected in Profile Studio for this Telegram account.
+        if (userId != 0 && userId == getUserConfig().clientUserId) {
+            ImageView t7AssetFrame = new ImageView(context);
+            t7AssetFrame.setScaleType(ImageView.ScaleType.FIT_XY);
+            t7AssetFrame.setClickable(false);
+            t7AssetFrame.setFocusable(false);
+            avatarContainer.addView(t7AssetFrame, LayoutHelper.createFrame(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
+            ));
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
+                context, currentAccount, userId, bitmap -> {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (bitmap != null && t7AssetFrame.getParent() != null) {
+                            t7AssetFrame.setImageBitmap(bitmap);
+                        }
+                    });
+                }
+            );
+        }
         avatarImage.setOnClickListener(v -> {
             if (avatarBig != null) {
                 return;
