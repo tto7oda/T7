@@ -10570,7 +10570,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 });
             }
         });
-        player.preparePlayer(Uri.parse(asset.getUrl()), "other");
+        // Catalog URLs are API-relative paths (for example /api/asset?...), while
+        // custom banners use content:// or file:// URIs. ExoPlayer needs an absolute
+        // network URI for catalog media; passing the relative path silently fails.
+        String bannerUrl = asset.getUrl();
+        if (bannerUrl != null
+            && !bannerUrl.startsWith("http://")
+            && !bannerUrl.startsWith("https://")
+            && !bannerUrl.startsWith("content://")
+            && !bannerUrl.startsWith("file://")) {
+            bannerUrl = com.exteragram.messenger.preferences.T7AssetsApi.BASE_URL
+                + (bannerUrl.startsWith("/") ? "" : "/") + bannerUrl;
+        }
+        player.preparePlayer(Uri.parse(bannerUrl), "other");
         player.play();
     }
 
