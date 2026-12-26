@@ -43,7 +43,9 @@ import org.telegram.ui.Components.BulletinFactory
 class T7PreferencesActivity : BaseFragment() {
     companion object {
         private const val REQUEST_CUSTOM_BANNER = 7307
+        private const val KEY_SELECTED_GRADIENT = "selected_gradient"
     }
+
     private val preferences by lazy {
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     }
@@ -386,7 +388,7 @@ class T7PreferencesActivity : BaseFragment() {
         actionRow(context, features, "Расширенное оформление", "Дополнительные стеклянные стили и цветовые палитры", action = { navigate("themes") })
         actionRow(context, features, "Свои баннеры", "Загружай изображения и видео прямо с устройства", action = { navigate("banners") })
         val note = card(context, content)
-        note.addView(text(context, "ПОДПИСКА ЕЩЁ НЕ АКТИВИРОВАНА", 11f, T7Theme.accent(context), true))
+        note.addView(text(context, "ПОДПИСКА ЕЩЁ НЕ АКТИВИРОВАНА", 11f, T7DesignSystem.accent(context), true))
         note.addView(text(context,
             "Экран и состав Plus подготовлены. Покупки нельзя включать до настройки товаров Google Play и серверной проверки чеков: иначе подписку можно будет подделать обычной правкой данных приложения.",
             12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
@@ -1073,9 +1075,6 @@ class T7PreferencesActivity : BaseFragment() {
         }
     }
 
-    companion object {
-        private const val KEY_SELECTED_GRADIENT = "selected_gradient"
-    }
 }
 
 /**
