@@ -1,15 +1,16 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
+import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import org.telegram.messenger.AndroidUtilities
 
@@ -27,7 +28,9 @@ class T7CosmeticGridView(
     private var selected = selectedPath
 
     init {
-        numColumns = 2
+        // AUTO_FIT keeps the catalogue usable on narrow phones and makes better use
+        // of tablets without changing the minimum visual width of a cosmetic card.
+        numColumns = AUTO_FIT
         horizontalSpacing = AndroidUtilities.dp(9f)
         verticalSpacing = AndroidUtilities.dp(9f)
         columnWidth = AndroidUtilities.dp(156f)
@@ -35,6 +38,7 @@ class T7CosmeticGridView(
         clipToPadding = false
         setPadding(AndroidUtilities.dp(14f), AndroidUtilities.dp(8f), AndroidUtilities.dp(14f), AndroidUtilities.dp(24f))
         isVerticalScrollBarEnabled = true
+        selector = android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT)
         adapter = CosmeticAdapter()
     }
 
@@ -51,19 +55,35 @@ class T7CosmeticGridView(
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val asset = getItem(position)
             val cell = if (convertView == null || convertView.tag !is Holder) createCell() else convertView
-            val h = cell.tag as Holder
-            h.assetId = asset.id
-            h.preview.setImageDrawable(null)
-            h.preview.setBackgroundColor(T7Theme.backgroundColor(context))
-            h.name.text = asset.name.substringBeforeLast('.')
+            val holder = cell.tag as Holder
+            holder.assetId = asset.id
+            holder.preview.setImageDrawable(null)
+            holder.preview.setBackgroundColor(T7Theme.backgroundColor(context))
+            holder.progress.visibility = View.VISIBLE
+            holder.unavailable.visibility = View.GONE
+            holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
-            h.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
-            h.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
-            cell.background = rounded(T7Theme.surfaceColor(context), 16f,
-                if (isSelected) T7Theme.accentAt(0) else T7Theme.strokeColor(context))
+            holder.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
+            holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
+            cell.background = rounded(
+                T7Theme.surfaceColor(context),
+                16f,
+                if (isSelected) T7Theme.accentAt(0) else T7Theme.strokeColor(context)
+            )
+            cell.contentDescription = "${holder.name.text}, ${if (isSelected) "выбрано" else "не выбрано"}"
             T7AssetsApi.loadPreview(context, asset) { bitmap ->
-                if (bitmap != null) AndroidUtilities.runOnUIThread {
-                    if (h.assetId == asset.id) h.preview.setImageBitmap(bitmap)
+                AndroidUtilities.runOnUIThread {
+                    // A recycled cell may now represent another asset. Never paint
+                    // an old callback into the newly-bound item.
+                    if (holder.assetId == asset.id) {
+                        holder.progress.visibility = View.GONE
+                        if (bitmap != null) {
+                            holder.unavailable.visibility = View.GONE
+                            holder.preview.setImageBitmap(bitmap)
+                        } else {
+                            holder.unavailable.visibility = View.VISIBLE
+                        }
+                    }
                 }
             }
             cell.setOnClickListener {
@@ -79,13 +99,30 @@ class T7CosmeticGridView(
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
                 setPadding(AndroidUtilities.dp(9f), AndroidUtilities.dp(9f), AndroidUtilities.dp(9f), AndroidUtilities.dp(10f))
+                isClickable = true
+                isFocusable = true
+            }
+            val previewArea = FrameLayout(context).apply {
+                background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
+                clipToOutline = true
             }
             val preview = ImageView(context).apply {
                 scaleType = if (category == "frames") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
                 setPadding(AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f))
             }
-            tile.addView(preview, LinearLayout.LayoutParams(-1, AndroidUtilities.dp(if (category == "frames") 126f else 112f)))
+            previewArea.addView(preview, FrameLayout.LayoutParams(-1, -1))
+            val progress = ProgressBar(context).apply { isIndeterminate = true }
+            previewArea.addView(progress, FrameLayout.LayoutParams(AndroidUtilities.dp(26f), AndroidUtilities.dp(26f), Gravity.CENTER))
+            val unavailable = TextView(context).apply {
+                text = "Превью недоступно"
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTextColor(T7Theme.secondaryTextColor(context))
+                visibility = View.GONE
+            }
+            previewArea.addView(unavailable, FrameLayout.LayoutParams(-1, -1))
+            tile.addView(previewArea, LinearLayout.LayoutParams(-1, AndroidUtilities.dp(if (category == "frames") 126f else 112f)))
+
             val name = TextView(context).apply {
                 textSize = 12f
                 maxLines = 2
@@ -99,12 +136,19 @@ class T7CosmeticGridView(
                 setTextColor(T7Theme.secondaryTextColor(context))
             }
             tile.addView(state, LinearLayout.LayoutParams(-1, -2))
-            tile.tag = Holder(preview, name, state)
+            tile.tag = Holder(preview, name, state, progress, unavailable)
             return tile
         }
     }
 
-    private data class Holder(val preview: ImageView, val name: TextView, val state: TextView, var assetId: String = "")
+    private data class Holder(
+        val preview: ImageView,
+        val name: TextView,
+        val state: TextView,
+        val progress: ProgressBar,
+        val unavailable: TextView,
+        var assetId: String = ""
+    )
 
     private fun rounded(color: Int, radiusDp: Float, stroke: Int): GradientDrawable =
         GradientDrawable().apply {
