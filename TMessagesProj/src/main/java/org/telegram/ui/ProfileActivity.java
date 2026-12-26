@@ -10422,12 +10422,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void startT7BannerPlayback(com.exteragram.messenger.preferences.T7RemoteAsset asset, int generation) {
         if (asset == null || t7BannerVideoView == null
-            || !(asset.mimeType.toLowerCase(java.util.Locale.ROOT).contains("webm")
-                || asset.path.toLowerCase(java.util.Locale.ROOT).endsWith(".webm"))) {
+            || !(asset.getMimeType().toLowerCase(java.util.Locale.ROOT).contains("webm")
+                || asset.getPath().toLowerCase(java.util.Locale.ROOT).endsWith(".webm"))) {
             releaseT7BannerPlayer();
             return;
         }
-        if (asset.path.equals(t7BannerPlayingPath) && t7BannerVideoPlayer != null) {
+        if (asset.getPath().equals(t7BannerPlayingPath) && t7BannerVideoPlayer != null) {
             if (t7ProfileResumed) {
                 t7BannerVideoPlayer.play();
             }
@@ -10440,7 +10440,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         final VideoPlayer player = new VideoPlayer(false, true);
         t7BannerVideoPlayer = player;
-        t7BannerPlayingPath = asset.path;
+        t7BannerPlayingPath = asset.getPath();
         player.setTextureView(t7BannerVideoView);
         player.setLooping(true);
         player.setMute(true);
@@ -10473,7 +10473,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 });
             }
         });
-        player.preparePlayer(Uri.parse(asset.url), "other");
+        player.preparePlayer(Uri.parse(asset.getUrl()), "other");
         if (t7ProfileResumed) {
             player.play();
         }
