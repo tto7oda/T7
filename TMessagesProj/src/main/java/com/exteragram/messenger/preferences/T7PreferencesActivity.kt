@@ -416,7 +416,8 @@ class T7PreferencesActivity : BaseFragment() {
             return LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(13f), dp(14f), dp(13f), dp(14f))
-                background = rounded(T7Theme.surfaceColor(context), 18f, T7Theme.strokeColor(context))
+                background = T7DesignSystem.glassCard(context, elevated = true)
+                elevation = dp(3f).toFloat()
                 isClickable = true
                 isFocusable = true
                 minimumHeight = dp(150f)
@@ -793,7 +794,8 @@ class T7PreferencesActivity : BaseFragment() {
                 dp(T7DesignSystem.Space.md),
                 dp(T7DesignSystem.Space.xs)
             )
-            background = T7DesignSystem.card(context)
+            background = T7DesignSystem.glassCard(context)
+            elevation = dp(2f).toFloat()
         }
         parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(T7DesignSystem.Space.sm)
@@ -879,10 +881,7 @@ class T7PreferencesActivity : BaseFragment() {
             )
             setOnClickListener {
                 performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                animate().cancel()
-                animate().scaleX(0.985f).scaleY(0.985f).setDuration(75).withEndAction {
-                    animate().scaleX(1f).scaleY(1f).setDuration(105).withEndAction { action() }.start()
-                }.start()
+                T7DesignSystem.animatePress(this, action)
             }
         }
         val iconKind = when {
