@@ -10352,7 +10352,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if (t7BannerPreviewView != null) {
-            t7BannerPreviewView.setImageDrawable(null);
+            // Keep the current poster visible until the new selection resolves.
             com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
                 cosmeticContext, currentAccount, userId, bitmap ->
                     AndroidUtilities.runOnUIThread(() -> {
@@ -10365,7 +10365,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             );
         }
         if (t7AssetFrameView != null) {
-            t7AssetFrameView.setImageDrawable(null);
+            // Avoid a blank frame while the selected asset is resolved from cache/network.
             com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
                 cosmeticContext, currentAccount, userId, bitmap ->
                     AndroidUtilities.runOnUIThread(() -> {
