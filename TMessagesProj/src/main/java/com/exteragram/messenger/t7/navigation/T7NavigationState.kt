@@ -64,9 +64,15 @@ class T7NavigationController(
     initialTabs: List<T7NavigationTab> = defaultTabs(),
     initialDestination: T7Destination = T7Destination.CHATS
 ) {
-    private var tabs: List<T7NavigationTab> = normalizeTabs(initialTabs, initialDestination)
+    private var tabs: List<T7NavigationTab> = normalizeTabs(initialTabs)
     private var selectedTab: T7Destination = initialDestination
     private val backStack = ArrayList<T7Destination>()
+
+    init {
+        require(tabs.any { it.visible && it.destination == initialDestination }) {
+            "Initial destination must be one of the visible T7 tabs: $initialDestination"
+        }
+    }
 
     @Synchronized
     fun snapshot(): T7NavigationSnapshot = T7NavigationSnapshot(
@@ -109,7 +115,7 @@ class T7NavigationController(
     /** Replace tab layout while keeping the current destination valid. */
     @Synchronized
     fun updateTabs(newTabs: List<T7NavigationTab>): T7NavigationSnapshot {
-        tabs = normalizeTabs(newTabs, selectedTab)
+        tabs = normalizeTabs(newTabs)
         if (tabs.none { it.visible && it.destination == selectedTab }) {
             selectedTab = tabs.first { it.visible }.destination
             backStack.clear()
@@ -126,17 +132,10 @@ class T7NavigationController(
             T7NavigationTab(T7Destination.PROFILE, "Profile")
         )
 
-        private fun normalizeTabs(
-            source: List<T7NavigationTab>,
-            fallback: T7Destination
-        ): List<T7NavigationTab> {
+        private fun normalizeTabs(source: List<T7NavigationTab>): List<T7NavigationTab> {
             val unique = source.distinctBy { it.destination }
             require(unique.any { it.visible }) { "At least one T7 navigation tab must be visible" }
-            return if (unique.any { it.visible && it.destination == fallback }) {
-                unique
-            } else {
-                unique
-            }
+            return unique
         }
     }
 }
