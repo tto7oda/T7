@@ -88,6 +88,35 @@ object T7DesignSystem {
             outline(context)
         )
 
+    /** A translucent, softly highlighted surface for the T7 Glass visual language. */
+    fun glassCard(context: Context, elevated: Boolean = false): GradientDrawable {
+        val base = if (elevated) elevatedSurface(context) else surface(context)
+        val top = blend(base, Color.WHITE, if (elevated) 0.16f else 0.11f)
+        val bottom = blend(base, Color.WHITE, 0.035f)
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(withAlpha(top, 0xF2), withAlpha(bottom, 0xE2))
+        ).apply {
+            cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
+            setStroke(AndroidUtilities.dp(1f), withAlpha(Color.WHITE, 0x32))
+        }
+    }
+
+    /** Consistent tactile press: compress, release, then perform the action. */
+    fun animatePress(view: View, action: () -> Unit) {
+        view.animate().cancel()
+        view.animate()
+            .scaleX(0.975f).scaleY(0.975f).alpha(0.94f)
+            .setDuration(Motion.fast)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                    .setDuration(Motion.standard)
+                    .withEndAction(action)
+                    .start()
+            }
+            .start()
+    }
+
     fun interactive(
         context: Context,
         content: Drawable,
