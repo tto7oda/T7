@@ -19,7 +19,9 @@ data class T7RemoteAsset(
 )
 
 object T7AssetsApi {
-    private val previewCache = LruCache<String, Bitmap>(12 * 1024 * 1024) { _, bitmap -> bitmap.byteCount }
+    private val previewCache = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
     @Volatile private var catalogCache: List<T7RemoteAsset>? = null
     const val BASE_URL = "https://t7-assets-api.vercel.app"
 
