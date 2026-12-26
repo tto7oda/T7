@@ -10461,6 +10461,31 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (generation != t7CosmeticLoadGeneration || t7BannerVideoPlayer != player
+                        || t7BannerVideoView == null || width <= 0 || height <= 0) {
+                        return;
+                    }
+                    int viewWidth = t7BannerVideoView.getWidth();
+                    int viewHeight = t7BannerVideoView.getHeight();
+                    if (viewWidth <= 0 || viewHeight <= 0) {
+                        return;
+                    }
+                    float sourceWidth = width * Math.max(0.1f, pixelWidthHeightRatio);
+                    float sourceHeight = height;
+                    if (unappliedRotationDegrees == 90 || unappliedRotationDegrees == 270) {
+                        float swap = sourceWidth;
+                        sourceWidth = sourceHeight;
+                        sourceHeight = swap;
+                    }
+                    float scale = Math.max(viewWidth / sourceWidth, viewHeight / sourceHeight);
+                    float scaledWidth = sourceWidth * scale;
+                    float scaledHeight = sourceHeight * scale;
+                    Matrix transform = new Matrix();
+                    transform.setScale(scale, scale);
+                    transform.postTranslate((viewWidth - scaledWidth) / 2f, (viewHeight - scaledHeight) / 2f);
+                    t7BannerVideoView.setTransform(transform);
+                });
             }
 
             @Override
