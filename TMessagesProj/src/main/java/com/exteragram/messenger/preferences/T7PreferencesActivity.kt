@@ -359,9 +359,9 @@ class T7PreferencesActivity : BaseFragment() {
             if (updateLines.isNotEmpty()) {
                 AlertDialog.Builder(context, resourceProvider)
                     .setTitle("В T7 появилась новая коллекция")
-                    .setMessage(updateLines.joinToString("\\n"))
-                    .setPositiveButton("Открыть рамки") { _, _ ->
-                        cosmeticsVisibleLimit = Int.MAX_VALUE
+                    .setMessage(updateLines.joinToString("\n"))
+                    .setPositiveButton("Открыть коллекцию") { _, _ ->
+                        cosmeticsVisibleLimit = 48
                         navigate(if (newFrames > 0) "frames" else "banners")
                     }
                     .setNegativeButton("Позже", null)
@@ -402,10 +402,11 @@ class T7PreferencesActivity : BaseFragment() {
             })
         }
         val group = card(context, content)
-        actionRow(context, group, "Рамки", "$framesCount предметов · открыть полную коллекцию", action = {
+        actionRow(context, group, "Рамки", "$framesCount предметов · все рамки T7", action = {
+            cosmeticsVisibleLimit = 48
             navigate("frames")
         })
-        actionRow(context, group, "Баннеры", "$bannersCount предметов · открыть полную коллекцию", action = {
+        actionRow(context, group, "Баннеры", "$bannersCount предметов · анимированные WEBM", action = {
             cosmeticsVisibleLimit = 48
             navigate("banners")
         })
@@ -414,7 +415,9 @@ class T7PreferencesActivity : BaseFragment() {
         })
     }
 
-    private var cosmeticsVisibleLimit = Int.MAX_VALUE
+    // Render a small first page. The full catalog remains browsable through explicit paging,
+    // so hundreds of image decodes are never started in one layout pass.
+    private var cosmeticsVisibleLimit = 48
 
     private fun renderCosmeticLibrary(context: Context, content: LinearLayout, category: String) {
         val catalog = remoteCosmetics
