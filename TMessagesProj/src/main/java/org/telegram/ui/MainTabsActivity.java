@@ -33,6 +33,7 @@ import androidx.core.math.MathUtils;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.preferences.T7DesignSystem;
 import com.exteragram.messenger.config.BottomNavigationBar;
 import com.exteragram.messenger.feed.FeedController;
 import com.exteragram.messenger.feed.ui.FeedActivity;
@@ -538,7 +539,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(MainTabsUiHelper.getBackgroundRadius());
         tabsViewBackground.setPadding(MainTabsUiHelper.getBackgroundInset());
-        tabsView.setBackground(tabsViewBackground);
+        // T7 owns the visual shell; keep the existing glass source lifecycle intact,
+        // but render the navigation surface with T7's semantic surface and outline tokens.
+        tabsView.setBackground(T7DesignSystem.rounded(
+                context,
+                T7DesignSystem.surface(context),
+                T7DesignSystem.Shape.panel,
+                T7DesignSystem.outline(context)
+        ));
+        tabsView.setElevation(dp(8));
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
