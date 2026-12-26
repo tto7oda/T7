@@ -14,6 +14,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.View
@@ -102,11 +103,21 @@ object T7DesignSystem {
         return when (selectedStyle(context)) {
             STYLE_MATERIAL -> rounded(context, base, 0f)
             STYLE_MINIMAL -> rounded(context, blend(colors[0], Color.BLACK, 0.08f), 0f)
-            else -> GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(colors[0], colors[1], colors[2])
-            ).apply {
-                setStroke(AndroidUtilities.dp(1f), withAlpha(T7Theme.rimColor(context), 0x22))
+            else -> {
+                val base = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(colors[0], colors[1], colors[2])
+                ).apply {
+                    setStroke(AndroidUtilities.dp(1f), withAlpha(T7Theme.rimColor(context), 0x22))
+                }
+                val ambient = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    setGradientType(GradientDrawable.RADIAL_GRADIENT)
+                    setGradientRadius(AndroidUtilities.dp(340f).toFloat())
+                    setGradientCenter(0.12f, 0.08f)
+                    setColors(intArrayOf(withAlpha(T7Theme.accentColor(context), 0x26), Color.TRANSPARENT))
+                }
+                LayerDrawable(arrayOf(base, ambient))
             }
         }
     }
