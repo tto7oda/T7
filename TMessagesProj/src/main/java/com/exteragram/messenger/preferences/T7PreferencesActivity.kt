@@ -582,10 +582,17 @@ class T7PreferencesActivity : BaseFragment() {
     private fun card(context: Context, parent: LinearLayout): LinearLayout {
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14f), dp(4f), dp(14f), dp(4f))
-            background = rounded(T7Theme.surfaceColor(context), 17f, T7Theme.strokeColor(context))
+            setPadding(
+                dp(T7DesignSystem.Space.md),
+                dp(T7DesignSystem.Space.xs),
+                dp(T7DesignSystem.Space.md),
+                dp(T7DesignSystem.Space.xs)
+            )
+            background = T7DesignSystem.card(context)
         }
-        parent.addView(view, LinearLayout.LayoutParams(-1, -2))
+        parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(T7DesignSystem.Space.sm)
+        })
         return view
     }
 
@@ -661,6 +668,10 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(10f), 0, dp(10f))
             isClickable = true
             isFocusable = true
+            background = T7DesignSystem.interactive(
+                context,
+                rounded(Color.TRANSPARENT, T7DesignSystem.Shape.control)
+            )
             setOnClickListener {
                 performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 animate().cancel()
