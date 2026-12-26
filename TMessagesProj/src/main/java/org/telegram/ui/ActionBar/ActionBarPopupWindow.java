@@ -1083,6 +1083,12 @@ public class ActionBarPopupWindow extends PopupWindow {
             windowAnimatorSet.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    // A dismissed popup can be reopened before its previous animation
+                    // callback runs. Ignore stale callbacks so they cannot reset the
+                    // alpha of the newly-started menu animation.
+                    if (windowAnimatorSet != animation) {
+                        return;
+                    }
                     windowAnimatorSet = null;
                     ViewGroup viewGroup = (ViewGroup) getContentView();
                     ActionBarPopupWindowLayout content = null;
