@@ -849,7 +849,7 @@ class T7PreferencesActivity : BaseFragment() {
                     setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
                     background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(theme.start, theme.end)).apply {
                         cornerRadius = dp(15f).toFloat()
-                        val accent = T7Theme.accentColor(context)
+                        val accent = theme.accent
                         val rim = Color.argb(if (chosen) 0xC8 else 0x58, Color.red(accent), Color.green(accent), Color.blue(accent))
                         setStroke(dp(1f), rim)
                     }
