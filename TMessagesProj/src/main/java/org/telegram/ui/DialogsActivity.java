@@ -3722,6 +3722,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 actionBar.setTitle(actionBarDefaultTitle = "T7", statusDrawable);
                 actionBar.centerTitle();
+                // Keep the main T7 header aligned with the active semantic palette.
+                // Do not replace the ActionBar background: its blur and inset handling
+                // are part of the existing Telegram shell.
+                int t7HeaderTextColor = com.exteragram.messenger.preferences.T7DesignSystem.INSTANCE.textPrimary(context);
+                actionBar.setTitleColor(t7HeaderTextColor);
+                actionBar.setItemsColor(t7HeaderTextColor, false);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
