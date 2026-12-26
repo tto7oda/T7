@@ -83,11 +83,17 @@ object T7AssetsApi {
         }
     }
 
-    fun loadCatalog(context: android.content.Context, callback: (Result<List<T7RemoteAsset>>) -> Unit) {
+    fun loadCatalog(
+        context: android.content.Context,
+        callback: (Result<List<T7RemoteAsset>>) -> Unit,
+        notifyRefresh: Boolean = false
+    ) {
         val initializedContext = appContext ?: context.applicationContext.also { appContext = it }
         catalogCache?.let {
             callback(Result.success(it))
-            refreshCatalogInBackground(initializedContext, callback)
+            refreshCatalogInBackground(initializedContext) { refreshed ->
+                if (notifyRefresh) callback(refreshed)
+            }
             return
         }
 
