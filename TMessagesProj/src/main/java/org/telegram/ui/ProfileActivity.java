@@ -473,6 +473,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private VideoPlayer t7BannerVideoPlayer;
     private String t7BannerPlayingPath;
     private boolean t7ProfileResumed;
+    private com.exteragram.messenger.preferences.T7RemoteAsset t7BannerAsset;
+    private int t7BannerAssetGeneration;
     private View avatarOverlay;
     private AnimatorSet avatarAnimation;
     private RadialProgressView avatarProgressView;
@@ -2627,6 +2629,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7ProfileResumed = false;
         t7CosmeticLoadGeneration++;
         releaseT7BannerPlayer();
+        t7BannerAsset = null;
         t7BannerVideoView = null;
         t7BannerPreviewView = null;
         t7AssetFrameView = null;
@@ -6180,6 +6183,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                updateT7BannerPlaybackVisibility();
                 if (dy != 0 && fragmentView instanceof SizeNotifierFrameLayout view) {
                     view.updateBlurContent();
                     final Boolean hide = hideOnScrollTracker.onScrolled(dy, !recyclerView.canScrollVertically(1));
@@ -10377,6 +10381,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     AndroidUtilities.runOnUIThread(() -> {
                         if (generation == t7CosmeticLoadGeneration) {
                             startT7BannerPlayback(asset, generation);
+                            updateT7BannerPlaybackVisibility();
                         }
                     })
             );
@@ -10421,21 +10426,57 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void startT7BannerPlayback(com.exteragram.messenger.preferences.T7RemoteAsset asset, int generation) {
-        if (asset == null || t7BannerVideoView == null
-            || !(asset.getMimeType().toLowerCase(java.util.Locale.ROOT).contains("webm")
-                || asset.getPath().toLowerCase(java.util.Locale.ROOT).endsWith(".webm"))) {
+        if (generation != t7CosmeticLoadGeneration) {
+            return;
+        }
+        t7BannerAsset = asset;
+        t7BannerAssetGeneration = generation;
+        if (asset == null || !asset.getMimeType().toLowerCase(java.util.Locale.ROOT).contains("webm")
+            && !asset.getPath().toLowerCase(java.util.Locale.ROOT).endsWith(".webm")) {
+            t7BannerAsset = null;
             releaseT7BannerPlayer();
             return;
         }
-        if (asset.getPath().equals(t7BannerPlayingPath) && t7BannerVideoPlayer != null) {
-            if (t7ProfileResumed) {
-                t7BannerVideoPlayer.play();
+        updateT7BannerPlaybackVisibility();
+    }
+
+    /**
+     * Keep the decoder alive only while a meaningful part of the banner is visible.
+     * The poster remains visible when playback is paused or the player is released.
+     */
+    private void updateT7BannerPlaybackVisibility() {
+        if (!t7ProfileResumed || t7BannerAsset == null || t7BannerPreviewView == null
+            || t7BannerVideoView == null || t7BannerPreviewView.getParent() == null) {
+            if (t7BannerVideoPlayer != null) {
+                releaseT7BannerPlayer();
             }
             return;
         }
 
-        releaseT7BannerPlayer();
-        if (t7BannerVideoView == null || t7BannerVideoView.getParent() == null) {
+        final Rect visibleRect = new Rect();
+        final boolean hasVisibleArea = t7BannerPreviewView.getGlobalVisibleRect(visibleRect);
+        final long visibleArea = hasVisibleArea
+            ? (long) visibleRect.width() * visibleRect.height()
+            : 0L;
+        final long totalArea = (long) t7BannerPreviewView.getWidth() * t7BannerPreviewView.getHeight();
+        final boolean sufficientlyVisible = totalArea > 0 && visibleArea * 100L >= totalArea * 35L;
+
+        if (!sufficientlyVisible) {
+            if (t7BannerVideoPlayer != null) {
+                releaseT7BannerPlayer();
+            }
+            return;
+        }
+        if (t7BannerVideoPlayer == null && t7BannerAssetGeneration == t7CosmeticLoadGeneration) {
+            createT7BannerPlayer(t7BannerAsset, t7BannerAssetGeneration);
+        } else if (t7BannerVideoPlayer != null) {
+            t7BannerVideoPlayer.play();
+        }
+    }
+
+    private void createT7BannerPlayer(com.exteragram.messenger.preferences.T7RemoteAsset asset, int generation) {
+        if (asset == null || generation != t7CosmeticLoadGeneration || t7BannerVideoView == null
+            || t7BannerVideoView.getParent() == null) {
             return;
         }
         final VideoPlayer player = new VideoPlayer(false, true);
@@ -10499,9 +10540,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         });
         player.preparePlayer(Uri.parse(asset.getUrl()), "other");
-        if (t7ProfileResumed) {
-            player.play();
-        }
+        player.play();
     }
 
     @Override
@@ -10535,6 +10574,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateProfileData(true);
         refreshT7ProfileCosmetics();
+        updateT7BannerPlaybackVisibility();
 
         nowPlayingHandler.postDelayed(nowPlayingRunnable, NOW_PLAYING_THRESHOLD);
 
@@ -10569,7 +10609,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         super.onPause();
         t7ProfileResumed = false;
         if (t7BannerVideoPlayer != null) {
-            t7BannerVideoPlayer.pause();
+            releaseT7BannerPlayer();
         }
         if (undoView != null) {
             undoView.hide(true, 0);
