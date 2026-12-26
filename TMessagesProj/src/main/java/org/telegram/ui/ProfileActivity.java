@@ -10562,7 +10562,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerVideoPlayer = player;
         t7BannerPlayingPath = asset.getPath();
         player.setTextureView(t7BannerVideoView);
-        player.setLooping(true);
         player.setMute(true);
         player.setDelegate(new VideoPlayer.VideoPlayerDelegate() {
             @Override
@@ -10631,6 +10630,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 + (bannerUrl.startsWith("/") ? "" : "/") + bannerUrl;
         }
         player.preparePlayer(Uri.parse(bannerUrl), "other");
+        // VideoPlayer only applies repeat mode to an existing ExoPlayer instance.
+        // Prepare first, then enable looping so the banner does not stop after one pass.
+        player.setLooping(true);
         player.play();
     }
 
