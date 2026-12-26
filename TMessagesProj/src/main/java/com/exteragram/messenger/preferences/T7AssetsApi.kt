@@ -81,7 +81,11 @@ object T7AssetsApi {
     private fun trimPreviewCache() {
         val context = appContext ?: return
         val directory = File(context.filesDir, "t7_asset_previews")
-        val files = directory.listFiles()?.filter { it.isFile } ?: return
+        // Only completed JPEG posters belong to this persistent cache.
+        // Ignore .tmp files currently being written by concurrent downloads.
+        val files = directory.listFiles()?.filter {
+            it.isFile && it.extension.equals("jpg", ignoreCase = true)
+        } ?: return
         var totalBytes = files.sumOf { it.length() }
         if (totalBytes <= PREVIEW_CACHE_LIMIT_BYTES) return
         for (file in files.sortedBy { it.lastModified() }) {
