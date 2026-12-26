@@ -342,7 +342,7 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun renderStudio(context: Context, content: LinearLayout) {
         content.addView(text(context, "T7 Profile Studio", 24f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Оформление профиля. Выбирай рамки и баннеры отдельно.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Две отдельные коллекции: рамки профиля и анимированные баннеры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val catalog = remoteCosmetics
@@ -368,7 +368,6 @@ class T7PreferencesActivity : BaseFragment() {
         val bannersCount = catalog.count { it.category == "banners" }
         val group = card(context, content)
         actionRow(context, group, "Рамки", "$framesCount предметов · открыть полную коллекцию", action = {
-            cosmeticsVisibleLimit = 48
             navigate("frames")
         })
         actionRow(context, group, "Баннеры", "$bannersCount предметов · открыть полную коллекцию", action = {
@@ -380,7 +379,7 @@ class T7PreferencesActivity : BaseFragment() {
         })
     }
 
-    private var cosmeticsVisibleLimit = 48
+    private var cosmeticsVisibleLimit = Int.MAX_VALUE
 
     private fun renderCosmeticLibrary(context: Context, content: LinearLayout, category: String) {
         val catalog = remoteCosmetics
@@ -401,7 +400,7 @@ class T7PreferencesActivity : BaseFragment() {
             preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
             screenRoot?.let { buildScreen(context, it) }
         })
-        val page = assets.take(cosmeticsVisibleLimit)
+        val page = assets
         page.chunked(2).forEach { pair ->
             val gridRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
             pair.forEach { asset ->
