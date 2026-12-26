@@ -312,23 +312,38 @@ object T7AssetsApi {
                 }
 
                 if (bitmap == null && asset.mimeType.startsWith("video/")) {
-                    val videoFile = videoCacheFile(key)
                     val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
-                    if (videoFile != null && (!videoFile.exists() || videoFile.length() == 0L)) {
-                        downloadToFile(url, videoFile)
-                    }
-                    if (videoFile != null && videoFile.exists() && videoFile.length() > 0L) {
-                        videoFile.setLastModified(System.currentTimeMillis())
+
+                    // The asset API supports HTTP Range requests. Let the platform retriever
+                    // seek remotely first, so opening a banner does not require downloading
+                    // the complete WEBM just to obtain its first frame.
+                    bitmap = try {
                         val retriever = MediaMetadataRetriever()
                         try {
-                            retriever.setDataSource(videoFile.absolutePath)
-                            bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                            bitmap = bitmap?.let { scaleBitmap(it, 480) }
+                            retriever.setDataSource(url, emptyMap())
+                            retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                                ?.let { scaleBitmap(it, 480) }
                         } finally {
                             retriever.release()
-                            // The poster is the reusable preview. Keeping the full WEBM
-                            // would waste storage and is unnecessary for later openings.
-                            videoFile.delete()
+                        }
+                    } catch (_: Throwable) {
+                        null
+                    }
+
+                    // Compatibility fallback for servers/devices that cannot retrieve
+                    // remote media through the HTTP Range path.
+                    if (bitmap == null) {
+                        val videoFile = videoCacheFile(key)
+                        if (videoFile != null && downloadToFile(url, videoFile)) {
+                            val retriever = MediaMetadataRetriever()
+                            try {
+                                retriever.setDataSource(videoFile.absolutePath)
+                                bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                                    ?.let { scaleBitmap(it, 480) }
+                            } finally {
+                                retriever.release()
+                                videoFile.delete()
+                            }
                         }
                     }
                     bitmap?.let { saveJpeg(it, posterFile) }
