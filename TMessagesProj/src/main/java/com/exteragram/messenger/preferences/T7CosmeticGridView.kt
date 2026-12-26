@@ -65,11 +65,8 @@ class T7CosmeticGridView(
             val isSelected = selected == asset.path
             holder.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
             holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
-            cell.background = rounded(
-                T7Theme.surfaceColor(context),
-                16f,
-                if (isSelected) T7Theme.accentAt(0) else T7Theme.strokeColor(context)
-            )
+            cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
+            cell.elevation = AndroidUtilities.dp(if (isSelected) 4f else 1.5f).toFloat()
             cell.contentDescription = "${holder.name.text}, ${if (isSelected) "выбрано" else "не выбрано"}"
             T7AssetsApi.loadPreview(context, asset) { bitmap ->
                 AndroidUtilities.runOnUIThread {
@@ -89,7 +86,7 @@ class T7CosmeticGridView(
             cell.setOnClickListener {
                 selected = if (selected == asset.path) null else asset.path
                 notifyDataSetChanged()
-                onSelect(asset)
+                T7DesignSystem.animatePress(cell) { onSelect(asset) }
             }
             return cell
         }
@@ -121,7 +118,8 @@ class T7CosmeticGridView(
                 visibility = View.GONE
             }
             previewArea.addView(unavailable, FrameLayout.LayoutParams(-1, -1))
-            tile.addView(previewArea, LinearLayout.LayoutParams(-1, AndroidUtilities.dp(if (category == "frames") 126f else 112f)))
+            // Frame previews stay square; banners use a wide crop close to the profile header ratio.
+            tile.addView(previewArea, LinearLayout.LayoutParams(-1, AndroidUtilities.dp(if (category == "frames") 132f else 72f)))
 
             val name = TextView(context).apply {
                 textSize = 12f
