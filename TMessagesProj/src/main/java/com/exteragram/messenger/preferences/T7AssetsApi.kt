@@ -31,6 +31,7 @@ data class T7RemoteAsset(
 object T7AssetsApi {
     private const val PREFS = "t7_asset_cache"
     private const val CATALOG_KEY = "catalog_json"
+    private const val PREVIEW_CACHE_LIMIT_BYTES = 120L * 1024L * 1024L
     private val workers = Executors.newFixedThreadPool(4)
     // Preview decoding/downloading is isolated from catalog requests and has a hard
     // queue limit so a fast scroll cannot enqueue an unbounded number of bitmaps.
@@ -65,6 +66,23 @@ object T7AssetsApi {
     private fun videoCacheFile(key: String): File? {
         val preview = cacheFile(key) ?: return null
         return File(preview.parentFile, preview.nameWithoutExtension + ".webm")
+    }
+
+    /**
+     * Keep persistent previews for fast reopening, but cap their total disk footprint.
+     * Access updates lastModified so the least recently used previews are evicted first.
+     */
+    private fun trimPreviewCache() {
+        val context = appContext ?: return
+        val directory = File(context.filesDir, "t7_asset_previews")
+        val files = directory.listFiles()?.filter { it.isFile } ?: return
+        var totalBytes = files.sumOf { it.length() }
+        if (totalBytes <= PREVIEW_CACHE_LIMIT_BYTES) return
+        for (file in files.sortedBy { it.lastModified() }) {
+            if (totalBytes <= PREVIEW_CACHE_LIMIT_BYTES) break
+            val length = file.length()
+            if (file.delete()) totalBytes -= length
+        }
     }
 
     private fun downloadToFile(url: String, destination: File): Boolean {
@@ -260,6 +278,7 @@ object T7AssetsApi {
             try {
                 val posterFile = cacheFile(key)
                 if (posterFile != null && posterFile.exists() && posterFile.length() > 0L) {
+                    posterFile.setLastModified(System.currentTimeMillis())
                     bitmap = decodeSampled(posterFile)
                     if (bitmap == null) posterFile.delete()
                 }
@@ -271,6 +290,7 @@ object T7AssetsApi {
                         downloadToFile(url, videoFile)
                     }
                     if (videoFile != null && videoFile.exists() && videoFile.length() > 0L) {
+                        videoFile.setLastModified(System.currentTimeMillis())
                         val retriever = MediaMetadataRetriever()
                         try {
                             retriever.setDataSource(videoFile.absolutePath)
@@ -278,6 +298,9 @@ object T7AssetsApi {
                             bitmap = bitmap?.let { scaleBitmap(it, 480) }
                         } finally {
                             retriever.release()
+                            // The poster is the reusable preview. Keeping the full WEBM
+                            // would waste storage and is unnecessary for later openings.
+                            videoFile.delete()
                         }
                     }
                     bitmap?.let { saveJpeg(it, posterFile) }
@@ -304,6 +327,7 @@ object T7AssetsApi {
                 }
                 bitmap?.let { previewCache.put(key, it) }
             } catch (_: Throwable) { }
+            trimPreviewCache()
             val listeners = synchronized(pending) { pending.remove(key)?.toList().orEmpty() }
             listeners.forEach { listener -> try { listener(bitmap) } catch (_: Throwable) { } }
             }
