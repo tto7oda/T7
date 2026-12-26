@@ -5643,6 +5643,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         AndroidUtilities.updateViewVisibilityAnimated(avatarContainer2, true, 1f, false);
         // the old status stays where it was while the new one cross-fades in at its own place, past the view's bounds
         avatarContainer2.setClipChildren(false);
+        // T7 banner preview is drawn behind Telegram's native profile header/avatar.
+        // The selected WEBM is cached as a poster locally; animated playback is a separate renderer task.
+        if (userId != 0 && userId == getUserConfig().clientUserId) {
+            ImageView t7BannerPreview = new ImageView(context);
+            t7BannerPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            t7BannerPreview.setClickable(false);
+            t7BannerPreview.setFocusable(false);
+            avatarContainer2.addView(t7BannerPreview, LayoutHelper.createFrame(
+                LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
+            ));
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
+                context, currentAccount, userId, bitmap -> {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (bitmap != null && t7BannerPreview.getParent() != null) {
+                            t7BannerPreview.setImageBitmap(bitmap);
+                        }
+                    });
+                }
+            );
+        }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
 
         avatarContainer.setPivotX(0);
