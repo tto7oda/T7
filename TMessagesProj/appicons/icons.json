@@ -7,9 +7,11 @@
       "component": "DefaultIcon",
       "titleRes": "AppIconDefault",
       "descriptionRes": "AppIconDefaultInfo",
-      "background": "@color/ic_background",
+      "background": "ic_launcher_background.svg",
       "round": true,
-      "author": "exteraGram"
+      "author": "exteraGram",
+      "foreground": "none",
+      "monochrome": "none"
     },
     {
       "id": "beta",
