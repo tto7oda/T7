@@ -137,6 +137,7 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun buildScreen(context: Context, root: LinearLayout) {
         root.removeAllViews()
+        root.background = T7DesignSystem.pageBackground(context)
         val titles = mapOf(
             "home" to "Настройки T7",
             "privacy" to "Приватность",
