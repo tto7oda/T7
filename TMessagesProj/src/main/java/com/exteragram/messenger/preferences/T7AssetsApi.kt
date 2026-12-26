@@ -46,6 +46,8 @@ object T7AssetsApi {
     @Volatile private var appContext: Context? = null
     @Volatile private var catalogCache: List<T7RemoteAsset>? = null
     private val catalogRefreshLock = Any()
+    private var catalogLoadInFlight = false
+    private val catalogLoadCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
     private var catalogRefreshInFlight = false
     private val catalogRefreshCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
     const val BASE_URL = "https://t7-assets-api.vercel.app"
@@ -141,15 +143,33 @@ object T7AssetsApi {
             }
         }
 
+        val shouldStartLoad = synchronized(catalogRefreshLock) {
+            catalogLoadCallbacks.add(callback)
+            if (catalogLoadInFlight) {
+                false
+            } else {
+                catalogLoadInFlight = true
+                true
+            }
+        }
+        if (!shouldStartLoad) return
+
         workers.execute {
-            try {
+            val result = try {
                 val parsed = fetchCatalog()
                 catalogCache = parsed
                 initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(CATALOG_KEY, catalogToJson(parsed).toString()).apply()
-                callback(Result.success(parsed))
+                Result.success(parsed)
             } catch (error: Throwable) {
-                callback(Result.failure(error))
+                Result.failure(error)
+            }
+            val callbacks = synchronized(catalogRefreshLock) {
+                catalogLoadInFlight = false
+                catalogLoadCallbacks.toList().also { catalogLoadCallbacks.clear() }
+            }
+            callbacks.forEach { listener ->
+                try { listener(result) } catch (_: Throwable) { }
             }
         }
     }
