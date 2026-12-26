@@ -183,7 +183,7 @@ object T7AssetsApi {
                                 connection.inputStream.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
                                 if (temp.length() > 0) {
                                     bitmap = decodeSampled(temp)
-                                    if (bitmap != null) temp.renameTo(disk)
+                                    if (bitmap != null) temp.renameTo(disk!!)
                                     else temp.delete()
                                 } else temp.delete()
                             } else {
