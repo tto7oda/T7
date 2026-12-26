@@ -463,6 +463,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ProfileBalanceView balanceView;
     private AnimatedStatusView animatedStatusView;
     private AvatarImageView avatarImage;
+    // T7 cosmetic overlays are retained so profile resume can reflect Studio changes.
+    private ImageView t7BannerPreviewView;
+    private ImageView t7AssetFrameView;
+    private int t7CosmeticLoadGeneration;
     private View avatarOverlay;
     private AnimatorSet avatarAnimation;
     private RadialProgressView avatarProgressView;
@@ -5646,22 +5650,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // T7 banner preview is drawn behind Telegram's native profile header/avatar.
         // The selected WEBM is cached as a poster locally; animated playback is a separate renderer task.
         if (userId != 0 && userId == getUserConfig().clientUserId) {
-            ImageView t7BannerPreview = new ImageView(context);
-            t7BannerPreview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            t7BannerPreview.setClickable(false);
-            t7BannerPreview.setFocusable(false);
-            avatarContainer2.addView(t7BannerPreview, LayoutHelper.createFrame(
+            t7BannerPreviewView = new ImageView(context);
+            t7BannerPreviewView.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            t7BannerPreviewView.setClickable(false);
+            t7BannerPreviewView.setFocusable(false);
+            avatarContainer2.addView(t7BannerPreviewView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
             ));
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
-                context, currentAccount, userId, bitmap -> {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (bitmap != null && t7BannerPreview.getParent() != null) {
-                            t7BannerPreview.setImageBitmap(bitmap);
-                        }
-                    });
-                }
-            );
         }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
 
@@ -5701,22 +5696,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         // T7: render the exact PNG selected in Profile Studio for this Telegram account.
         if (userId != 0 && userId == getUserConfig().clientUserId) {
-            ImageView t7AssetFrame = new ImageView(context);
-            t7AssetFrame.setScaleType(ImageView.ScaleType.FIT_XY);
-            t7AssetFrame.setClickable(false);
-            t7AssetFrame.setFocusable(false);
-            avatarContainer.addView(t7AssetFrame, LayoutHelper.createFrame(
+            t7AssetFrameView = new ImageView(context);
+            t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
+            t7AssetFrameView.setClickable(false);
+            t7AssetFrameView.setFocusable(false);
+            avatarContainer.addView(t7AssetFrameView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
             ));
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
-                context, currentAccount, userId, bitmap -> {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (bitmap != null && t7AssetFrame.getParent() != null) {
-                            t7AssetFrame.setImageBitmap(bitmap);
-                        }
-                    });
-                }
-            );
+            refreshT7ProfileCosmetics();
         }
         avatarImage.setOnClickListener(v -> {
             if (avatarBig != null) {
@@ -10348,6 +10335,50 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    /**
+     * Reload selected T7 overlays when returning from Profile Studio. The previous
+     * fragment can remain alive underneath the settings screen, so createView alone
+     * is not a reliable refresh point.
+     */
+    private void refreshT7ProfileCosmetics() {
+        if (userId == 0 || userId != getUserConfig().clientUserId) {
+            return;
+        }
+        final int generation = ++t7CosmeticLoadGeneration;
+        final Context cosmeticContext = t7AssetFrameView != null
+            ? t7AssetFrameView.getContext()
+            : (t7BannerPreviewView != null ? t7BannerPreviewView.getContext() : getParentActivity());
+        if (cosmeticContext == null) {
+            return;
+        }
+        if (t7BannerPreviewView != null) {
+            t7BannerPreviewView.setImageDrawable(null);
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
+                cosmeticContext, currentAccount, userId, bitmap ->
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (generation == t7CosmeticLoadGeneration
+                            && t7BannerPreviewView != null
+                            && t7BannerPreviewView.getParent() != null) {
+                            t7BannerPreviewView.setImageBitmap(bitmap);
+                        }
+                    })
+            );
+        }
+        if (t7AssetFrameView != null) {
+            t7AssetFrameView.setImageDrawable(null);
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
+                cosmeticContext, currentAccount, userId, bitmap ->
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (generation == t7CosmeticLoadGeneration
+                            && t7AssetFrameView != null
+                            && t7AssetFrameView.getParent() != null) {
+                            t7AssetFrameView.setImageBitmap(bitmap);
+                        }
+                    })
+            );
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -10377,6 +10408,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
 
         updateProfileData(true);
+        refreshT7ProfileCosmetics();
 
         nowPlayingHandler.postDelayed(nowPlayingRunnable, NOW_PLAYING_THRESHOLD);
 
