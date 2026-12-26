@@ -11,6 +11,31 @@ import java.util.function.Consumer
  */
 object T7ProfileCosmetics {
     @JvmStatic
+    fun loadBannerPreview(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        val path = prefs.getString("profile_${account}_${userId}_banner_asset", null)
+        if (path.isNullOrBlank()) {
+            callback.accept(null)
+            return
+        }
+
+        T7AssetsApi.initialize(appContext)
+        T7AssetsApi.loadCatalog(appContext) { result ->
+            val asset = result.getOrNull()?.firstOrNull {
+                it.path == path && it.category == "banners"
+            }
+            if (asset == null) {
+                callback.accept(null)
+            } else {
+                T7AssetsApi.loadPreview(appContext, asset) { bitmap ->
+                    callback.accept(bitmap)
+                }
+            }
+        }
+    }
+
+    @JvmStatic
     fun loadFrame(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
