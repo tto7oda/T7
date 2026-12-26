@@ -220,10 +220,15 @@ internal object T7Theme {
         overrides.put(Theme.key_chat_botKeyboardButtonBackground, elevatedSurface)
         overrides.put(Theme.key_chat_botKeyboardButtonBackgroundPressed, pressed)
 
-        // Main tabs and glass-backed bars were using separate fallback colors.
-        overrides.put(Theme.key_glass_targetMainTabs, surface)
-        overrides.put(Theme.key_glass_targetMainTopPanel, background)
-        overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, 0x35))
+        // The selected T7 interface style also drives Telegram's native glass surfaces.
+        // Liquid Glass keeps the real blur-backed panels translucent; Material and Minimal
+        // use more solid surfaces while preserving the same semantic palette.
+        val interfaceStyle = T7DesignSystem.selectedStyle(context)
+        val liquidGlass = interfaceStyle == T7DesignSystem.STYLE_LIQUID_GLASS
+        val minimal = interfaceStyle == T7DesignSystem.STYLE_MINIMAL
+        overrides.put(Theme.key_glass_targetMainTabs, if (liquidGlass) withAlpha(surface, 0xD6) else surface)
+        overrides.put(Theme.key_glass_targetMainTopPanel, if (liquidGlass) withAlpha(background, 0xDC) else background)
+        overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, if (minimal) 0x20 else 0x3D))
         overrides.put(Theme.key_glass_tabSelectedText, accent)
         overrides.put(Theme.key_glass_tabUnselected, secondaryText)
         overrides.put(Theme.key_glass_defaultIcon, accent)
