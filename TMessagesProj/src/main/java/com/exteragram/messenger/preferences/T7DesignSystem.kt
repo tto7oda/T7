@@ -8,6 +8,7 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.app.ActivityManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -44,9 +45,9 @@ object T7DesignSystem {
     }
 
     object Motion {
-        const val fast = 90L
-        const val standard = 170L
-        const val emphasized = 280L
+        const val fast = 130L
+        const val standard = 150L
+        const val emphasized = 240L
     }
 
     const val STYLE_KEY = "interface_style"
@@ -150,6 +151,11 @@ object T7DesignSystem {
 
     /** Animate feedback without making navigation wait for the animation to finish. */
     fun animatePress(view: View, action: () -> Unit) {
+        val activityManager = view.context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        if (activityManager?.isLowRamDevice == true) {
+            action()
+            return
+        }
         view.animate().cancel()
         view.animate()
             .scaleX(0.96f).scaleY(0.96f).alpha(0.94f)
