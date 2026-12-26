@@ -102,6 +102,12 @@ jobs:
           keytool -list -keystore TMessagesProj/config/exteraGram.jks -storepass "$T7_SIGNING_STORE_PASSWORD" -alias "$T7_SIGNING_KEY_ALIAS" >/dev/null
           chmod 600 TMessagesProj/config/exteraGram.jks API_KEYS
 
+      - name: Install launcher icon tools
+        run: sudo apt-get update && sudo apt-get install -y webp librsvg2-bin
+
+      - name: Generate T7 launcher icon resources
+        run: ./gradlew --no-daemon :TMessagesProj:generateAppIcons
+
       - name: Build T7
         env:
           GH_TOKEN: ${{ github.token }}
