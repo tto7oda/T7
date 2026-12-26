@@ -101,6 +101,24 @@ jobs:
       - name: Install launcher icon tools
         run: sudo apt-get update && sudo apt-get install -y webp librsvg2-bin
 
+      - name: Validate default T7 launcher icon configuration
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("TMessagesProj/appicons/icons.json").read_text())
+          default = next(item for item in manifest["icons"] if item.get("id") == "default")
+          for layer in ("background", "foreground"):
+              value = default.get(layer)
+              if not value or value == "none":
+                  raise SystemExit(f"Default launcher icon has no {layer}; provide a real layer file.")
+              if not value.startswith("@"):
+                  source = Path("TMessagesProj/appicons/exteragram/default") / value
+                  if not source.is_file():
+                      raise SystemExit(f"Default launcher icon {layer} file is missing: {source}")
+          print("Default T7 launcher icon layers are present.")
+          PY
+
       - name: Generate T7 launcher icon resources
         run: ./gradlew --no-daemon :TMessagesProj:generateAppIcons
 
