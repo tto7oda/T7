@@ -104,7 +104,9 @@ object T7AssetsApi {
                 val parsed = parseCatalog(JSONObject(cached))
                 catalogCache = parsed
                 callback(Result.success(parsed))
-                refreshCatalogInBackground(initializedContext, callback)
+                refreshCatalogInBackground(initializedContext) { refreshed ->
+                    if (notifyRefresh) callback(refreshed)
+                }
                 return
             } catch (_: Throwable) {
                 // A corrupt persisted catalog must not prevent a network recovery.
