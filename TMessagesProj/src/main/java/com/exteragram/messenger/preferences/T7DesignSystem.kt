@@ -68,9 +68,7 @@ object T7DesignSystem {
     fun surface(context: Context): Int = T7Theme.surfaceColor(context)
     fun elevatedSurface(context: Context): Int = blend(surface(context), Color.WHITE, 0.055f)
     fun accent(context: Context): Int {
-        val index = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-            .getInt("selected_gradient", 0)
-        return T7Theme.accentAt(index)
+        return T7Theme.accentColor(context)
     }
     fun textPrimary(context: Context): Int = T7Theme.primaryTextColor(context)
     fun textSecondary(context: Context): Int = T7Theme.secondaryTextColor(context)
