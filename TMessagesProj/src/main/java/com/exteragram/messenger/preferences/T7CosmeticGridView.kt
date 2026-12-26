@@ -50,7 +50,6 @@ class T7CosmeticGridView(
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val asset = getItem(position)
-            val holder = (convertView?.tag as? Holder) ?: createCell().also { it.tag = it.tag }
             val cell = if (convertView == null || convertView.tag !is Holder) createCell() else convertView
             val h = cell.tag as Holder
             h.assetId = asset.id
