@@ -403,7 +403,6 @@ class T7PreferencesActivity : BaseFragment() {
             navigate("frames")
         })
         actionRow(context, group, "Баннеры", "$bannersCount предметов · анимированные WEBM", action = {
-            cosmeticsVisibleLimit = 48
             navigate("banners")
         })
         content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, а обновления проверяются отдельно. Сетка переиспользует карточки и загружает только видимые превью.", 12f, T7Theme.secondaryTextColor(context), false).apply {
