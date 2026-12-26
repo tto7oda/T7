@@ -49,7 +49,7 @@ object T7AssetsApi {
         return File(dir, "$digest.jpg")
     }
 
-    fun loadCatalog(callback: (Result<List<T7RemoteAsset>>) -> Unit) {
+    fun loadCatalog(context: android.content.Context, callback: (Result<List<T7RemoteAsset>>) -> Unit) {
         catalogCache?.let { callback(Result.success(it)); return }
         val context = appContext
         if (context != null) {
@@ -143,7 +143,7 @@ object T7AssetsApi {
         put("categories", categories)
     }
 
-    fun loadPreview(asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
+    fun loadPreview(context: android.content.Context, asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
         val key = asset.path
         previewCache.get(key)?.let { callback(it); return }
         synchronized(pending) {
