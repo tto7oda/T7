@@ -3,6 +3,8 @@ package com.exteragram.messenger.preferences
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import org.json.JSONObject
+import android.util.LruCache
+import java.util.concurrent.ConcurrentHashMap
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -17,9 +19,12 @@ data class T7RemoteAsset(
 )
 
 object T7AssetsApi {
+    private val previewCache = LruCache<String, Bitmap>(12 * 1024 * 1024) { _, bitmap -> bitmap.byteCount }
+    @Volatile private var catalogCache: List<T7RemoteAsset>? = null
     const val BASE_URL = "https://t7-assets-api.vercel.app"
 
     fun loadCatalog(callback: (Result<List<T7RemoteAsset>>) -> Unit) {
+        catalogCache?.let { callback(Result.success(it)); return }
         Thread {
             try {
                 val connection = (URL("$BASE_URL/api/catalog").openConnection() as HttpURLConnection).apply {
@@ -52,7 +57,9 @@ object T7AssetsApi {
                             ))
                         }
                     }
-                    callback(Result.success(assets.sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.name.lowercase() })))
+                    val sorted = assets.sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.name.lowercase() })
+                    catalogCache = sorted
+                    callback(Result.success(sorted))
                 } finally {
                     connection.disconnect()
                 }
@@ -63,35 +70,31 @@ object T7AssetsApi {
     }
 
     fun loadPreview(asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
+        previewCache.get(asset.path)?.let { callback(it); return }
         Thread {
             var bitmap: Bitmap? = null
             try {
-                val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
-                val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    instanceFollowRedirects = true
-                }
-                try {
-                    if (connection.responseCode in 200..299 && !asset.mimeType.startsWith("video/")) {
-                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                        connection.inputStream.use { BitmapFactory.decodeStream(it, null, options) }
-                        var sample = 1
-                        while (options.outWidth / (sample * 2) >= 240 && options.outHeight / (sample * 2) >= 240) sample *= 2
-                        val decode = BitmapFactory.Options().apply { inSampleSize = sample }
-                        val second = (URL(url).openConnection() as HttpURLConnection).apply {
-                            connectTimeout = 15000
-                            readTimeout = 30000
-                            instanceFollowRedirects = true
-                        }
-                        try {
-                            if (second.responseCode in 200..299) second.inputStream.use { bitmap = BitmapFactory.decodeStream(it, null, decode) }
-                        } finally {
-                            second.disconnect()
-                        }
+                if (!asset.mimeType.startsWith("video/")) {
+                    val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
+                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 10000
+                        readTimeout = 20000
+                        instanceFollowRedirects = true
                     }
-                } finally {
-                    connection.disconnect()
+                    try {
+                        if (connection.responseCode in 200..299) {
+                            val bytes = connection.inputStream.use { it.readBytes() }
+                            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                            var sample = 1
+                            while (bounds.outWidth / (sample * 2) >= 320 && bounds.outHeight / (sample * 2) >= 320) sample *= 2
+                            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                            bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                            bitmap?.let { previewCache.put(asset.path, it) }
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
                 }
             } catch (_: Throwable) {
             }
