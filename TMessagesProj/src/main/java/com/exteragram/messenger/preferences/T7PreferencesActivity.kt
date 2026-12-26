@@ -78,7 +78,14 @@ class T7PreferencesActivity : BaseFragment() {
     private fun navigate(page: String) {
         pageStack.add(currentPage)
         currentPage = page
-        if (page == "frames" || page == "banners") {
+        // Revalidate an already loaded catalog whenever the user re-enters Profile Studio
+        // or one of its collections. loadCatalog() serves the cached list immediately and
+        // then delivers the refreshed list when the background request completes.
+        if (page == "studio" || page == "frames" || page == "banners") {
+            if (remoteCosmetics != null) {
+                cosmeticsError = null
+                requestRemoteCosmetics()
+            }
         }
         screenRoot?.let { buildScreen(context, it) }
     }
@@ -339,7 +346,7 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun requestRemoteCosmetics() {
-        if (cosmeticsLoading || remoteCosmetics != null) return
+        if (cosmeticsLoading) return
         cosmeticsLoading = true
         T7AssetsApi.loadCatalog(context) { result ->
             AndroidUtilities.runOnUIThread {
