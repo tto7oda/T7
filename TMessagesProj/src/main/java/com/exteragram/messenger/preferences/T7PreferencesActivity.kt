@@ -330,7 +330,7 @@ class T7PreferencesActivity : BaseFragment() {
     private fun requestRemoteCosmetics() {
         if (cosmeticsLoading || remoteCosmetics != null) return
         cosmeticsLoading = true
-        T7AssetsApi.loadCatalog { result ->
+        T7AssetsApi.loadCatalog(context) { result ->
             AndroidUtilities.runOnUIThread {
                 cosmeticsLoading = false
                 result.onSuccess { remoteCosmetics = it; cosmeticsError = null }
@@ -375,7 +375,7 @@ class T7PreferencesActivity : BaseFragment() {
             cosmeticsVisibleLimit = 48
             navigate("banners")
         })
-        content.addView(text(context, "Каталог загружается один раз за сеанс и хранится в памяти. Список открывается частями, чтобы сотни превью не тормозили экран.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, обновления проверяются отдельно. Превью загружаются партиями, чтобы не перегружать экран.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
         })
     }
@@ -424,7 +424,7 @@ class T7PreferencesActivity : BaseFragment() {
                     setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
                 }
                 tile.addView(preview, LinearLayout.LayoutParams(-1, dp(if (category == "frames") 116f else 104f)))
-                T7AssetsApi.loadPreview(asset) { bitmap ->
+                T7AssetsApi.loadPreview(context, asset) { bitmap ->
                     if (bitmap != null) AndroidUtilities.runOnUIThread {
                         if (preview.parent != null) preview.setImageBitmap(bitmap)
                     }
