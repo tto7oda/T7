@@ -21,6 +21,8 @@ import android.widget.CompoundButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
+import android.widget.GridView
+import android.widget.BaseAdapter
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
@@ -418,68 +420,117 @@ class T7PreferencesActivity : BaseFragment() {
             content.addView(text(context, "Загружаем каталог T7…", 13f, T7Theme.secondaryTextColor(context), false))
             return
         }
+
         val assets = catalog.filter { it.category == category }
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
-        content.addView(text(context, if (category == "frames") "Все рамки" else "Все баннеры", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "${assets.size} предметов · ${if (category == "frames") "PNG" else "анимированные WEBM"}", 12f, T7Theme.secondaryTextColor(context), false).apply {
+
+        content.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "${assets.size} предметов · каталог полностью загружен", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(14f))
         })
-        val resetCard = card(context, content)
-        actionRow(context, resetCard, "Снять выбор", "Убрать текущий предмет профиля", danger = true, action = {
+
+        val reset = card(context, content)
+        actionRow(context, reset, "Снять выбор", "Убрать текущий предмет профиля", danger = true, action = {
             preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
             screenRoot?.let { buildScreen(context, it) }
         })
-        // Render a bounded page at a time; the complete catalogue remains cached.
-        // This avoids creating hundreds of image views and starting hundreds of decodes at once.
-        val page = assets.take(cosmeticsVisibleLimit.coerceAtLeast(48))
-        page.chunked(2).forEach { pair ->
-            val gridRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-            pair.forEach { asset ->
-                val selected = selectedPath == asset.path
-                val tile = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    setPadding(dp(9f), dp(9f), dp(9f), dp(10f))
-                    background = rounded(T7Theme.surfaceColor(context), 15f, if (selected) T7Theme.accentAt(0) else T7Theme.strokeColor(context))
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        preferences.edit().putString(profileCosmeticKey(selectedKey), if (selected) null else asset.path).apply()
-                        screenRoot?.let { buildScreen(context, it) }
+
+        if (assets.isEmpty()) {
+            content.addView(text(context, "В этой коллекции пока нет предметов.", 13f, T7Theme.secondaryTextColor(context), false))
+            return
+        }
+
+        // GridView recycles its cells: every catalog entry is reachable without
+        // allocating hundreds of permanent ImageViews or decoding every asset at once.
+        val grid = GridView(context).apply {
+            numColumns = 2
+            horizontalSpacing = dp(8f)
+            verticalSpacing = dp(8f)
+            stretchMode = GridView.STRETCH_COLUMN_WIDTH
+            selector = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            isNestedScrollingEnabled = false
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+
+        grid.adapter = object : BaseAdapter() {
+            override fun getCount(): Int = assets.size
+            override fun getItem(position: Int): T7RemoteAsset = assets[position]
+            override fun getItemId(position: Int): Long = getItem(position).id.hashCode().toLong()
+
+            override fun getView(position: Int, recycled: View?, parent: android.view.ViewGroup): View {
+                val asset = getItem(position)
+                val tile: LinearLayout
+                val preview: ImageView
+                val name: TextView
+                val state: TextView
+
+                if (recycled is LinearLayout && recycled.tag == "t7_cosmetic_cell") {
+                    tile = recycled
+                    preview = tile.getChildAt(0) as ImageView
+                    name = tile.getChildAt(1) as TextView
+                    state = tile.getChildAt(2) as TextView
+                } else {
+                    tile = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(9f), dp(9f), dp(9f), dp(9f))
+                        background = rounded(T7Theme.surfaceColor(context), 15f, T7Theme.strokeColor(context))
+                        tag = "t7_cosmetic_cell"
                     }
+                    preview = ImageView(context).apply {
+                        scaleType = if (category == "frames") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                        background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
+                        setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
+                    }
+                    name = TextView(context).apply {
+                        textSize = 11f
+                        maxLines = 2
+                        setTextColor(T7Theme.primaryTextColor(context))
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setPadding(0, dp(7f), 0, dp(3f))
+                    }
+                    state = TextView(context).apply {
+                        textSize = 10f
+                        maxLines = 1
+                    }
+                    tile.addView(preview, LinearLayout.LayoutParams(-1, dp(112f)))
+                    tile.addView(name, LinearLayout.LayoutParams(-1, dp(34f)))
+                    tile.addView(state, LinearLayout.LayoutParams(-1, dp(15f)))
                 }
-                val preview = ImageView(context).apply {
-                    scaleType = if (category == "frames") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
-                    contentDescription = asset.name
-                    background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
-                    setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
-                }
-                tile.addView(preview, LinearLayout.LayoutParams(-1, dp(if (category == "frames") 116f else 104f)))
+
+                tile.setBackground(rounded(
+                    T7Theme.surfaceColor(context), 15f,
+                    if (selectedPath == asset.path) T7Theme.accentAt(0) else T7Theme.strokeColor(context)
+                ))
+                tile.contentDescription = asset.name
+                preview.tag = asset.path
+                preview.setImageDrawable(null)
+                name.text = asset.name.substringBeforeLast('.')
+                val isSelected = selectedPath == asset.path
+                state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
+                state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
+
                 T7AssetsApi.loadPreview(context, asset) { bitmap ->
                     if (bitmap != null) AndroidUtilities.runOnUIThread {
-                        if (preview.parent != null) preview.setImageBitmap(bitmap)
+                        if (preview.tag == asset.path) preview.setImageBitmap(bitmap)
                     }
                 }
-                tile.addView(text(context, asset.name.substringBeforeLast('.'), 11f, T7Theme.primaryTextColor(context), true).apply {
-                    maxLines = 2
-                    setPadding(0, dp(7f), 0, dp(3f))
-                })
-                tile.addView(text(context, if (selected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · анимация", 10f, if (selected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context), false))
-                gridRow.addView(tile, LinearLayout.LayoutParams(0, -2, 1f).apply {
-                    marginEnd = dp(6f)
-                    bottomMargin = dp(8f)
-                })
+                tile.setOnClickListener {
+                    preferences.edit().putString(profileCosmeticKey(selectedKey), if (isSelected) null else asset.path).apply()
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                return tile
             }
-            if (pair.size == 1) gridRow.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f))
-            content.addView(gridRow)
         }
-        if (page.size < assets.size) {
-            val more = card(context, content)
-            actionRow(context, more, "Показать ещё", "Показано ${page.size} из ${assets.size}. Уже просмотренные превью берутся из кэша.", action = {
-                cosmeticsVisibleLimit = (cosmeticsVisibleLimit + 48).coerceAtMost(assets.size)
-                screenRoot?.let { buildScreen(context, it) }
-            })
-        }
+
+        // Two columns, fixed row height; GridView itself virtualizes/reuses visible cells.
+        val rowHeight = dp(174f)
+        grid.layoutParams = LinearLayout.LayoutParams(-1, ((assets.size + 1) / 2) * rowHeight)
+        content.addView(grid)
+        content.addView(text(context, "Все ${assets.size} предметов доступны в каталоге. Загруженные превью сохраняются на устройстве и повторно из сети не скачиваются.", 11f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(dp(3f), dp(12f), dp(3f), 0)
+        })
     }
 
     private fun renderThemeChoices(context: Context, content: LinearLayout) {
