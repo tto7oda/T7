@@ -13,12 +13,12 @@ object T7ProfileCosmetics {
             callback.accept(null)
             return
         }
-        T7AssetsApi.loadCatalog { result ->
+        T7AssetsApi.loadCatalog(context) { result ->
             val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "frames" }
             if (asset == null) {
                 callback.accept(null)
             } else {
-                T7AssetsApi.loadPreview(asset) { bitmap -> callback.accept(bitmap) }
+                T7AssetsApi.loadPreview(context, asset) { bitmap -> callback.accept(bitmap) }
             }
         }
     }
