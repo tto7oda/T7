@@ -30,7 +30,7 @@ class T7CosmeticGridView(
     init {
         // AUTO_FIT keeps the catalogue usable on narrow phones and makes better use
         // of tablets without changing the minimum visual width of a cosmetic card.
-        numColumns = AUTO_FIT
+        numColumns = GridView.AUTO_FIT
         horizontalSpacing = AndroidUtilities.dp(9f)
         verticalSpacing = AndroidUtilities.dp(9f)
         columnWidth = AndroidUtilities.dp(156f)
