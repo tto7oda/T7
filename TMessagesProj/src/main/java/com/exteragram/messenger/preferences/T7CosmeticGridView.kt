@@ -95,7 +95,8 @@ class T7CosmeticGridView(
             }
             cell.setOnClickListener {
                 selected = if (selected == asset.path) null else asset.path
-                notifyDataSetChanged()
+                // The owner updates the selected path and sends one adapter refresh.
+                // Avoid rebinding every visible preview twice for a single tap.
                 T7DesignSystem.animatePress(cell) { onSelect(asset) }
             }
             return cell
