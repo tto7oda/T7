@@ -34,6 +34,9 @@ object T7AssetsApi {
     private val pending = ConcurrentHashMap<String, MutableList<(Bitmap?) -> Unit>>()
     @Volatile private var appContext: Context? = null
     @Volatile private var catalogCache: List<T7RemoteAsset>? = null
+    private val catalogRefreshLock = Any()
+    private var catalogRefreshInFlight = false
+    private val catalogRefreshCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
     const val BASE_URL = "https://t7-assets-api.vercel.app"
 
     fun initialize(context: Context) {
@@ -81,26 +84,33 @@ object T7AssetsApi {
     }
 
     fun loadCatalog(context: android.content.Context, callback: (Result<List<T7RemoteAsset>>) -> Unit) {
-        catalogCache?.let { callback(Result.success(it)); return }
-        val context = appContext
-        if (context != null) {
-            val cached = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CATALOG_KEY, null)
-            if (!cached.isNullOrBlank()) {
-                try {
-                    val parsed = parseCatalog(JSONObject(cached))
-                    catalogCache = parsed
-                    callback(Result.success(parsed))
-                    refreshCatalogInBackground(context)
-                    return
-                } catch (_: Throwable) { }
+        val initializedContext = appContext ?: context.applicationContext.also { appContext = it }
+        catalogCache?.let {
+            callback(Result.success(it))
+            refreshCatalogInBackground(initializedContext, callback)
+            return
+        }
+
+        val cached = initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(CATALOG_KEY, null)
+        if (!cached.isNullOrBlank()) {
+            try {
+                val parsed = parseCatalog(JSONObject(cached))
+                catalogCache = parsed
+                callback(Result.success(parsed))
+                refreshCatalogInBackground(initializedContext, callback)
+                return
+            } catch (_: Throwable) {
+                // A corrupt persisted catalog must not prevent a network recovery.
             }
         }
+
         workers.execute {
             try {
                 val parsed = fetchCatalog()
                 catalogCache = parsed
-                context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()
-                    ?.putString(CATALOG_KEY, catalogToJson(parsed).toString())?.apply()
+                initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(CATALOG_KEY, catalogToJson(parsed).toString()).apply()
                 callback(Result.success(parsed))
             } catch (error: Throwable) {
                 callback(Result.failure(error))
@@ -108,8 +118,29 @@ object T7AssetsApi {
         }
     }
 
-    private fun refreshCatalogInBackground(context: Context) {
+    /**
+     * Refreshes a cached catalog without blocking the caller. When a refresh is already
+     * running, callbacks join that request instead of starting duplicate network loads.
+     * A cache hit is delivered immediately by loadCatalog(); this callback receives the
+     * fresh catalog when the background request completes.
+     */
+    private fun refreshCatalogInBackground(
+        context: Context,
+        callback: (Result<List<T7RemoteAsset>>) -> Unit
+    ) {
+        val shouldStart = synchronized(catalogRefreshLock) {
+            catalogRefreshCallbacks.add(callback)
+            if (catalogRefreshInFlight) {
+                false
+            } else {
+                catalogRefreshInFlight = true
+                true
+            }
+        }
+        if (!shouldStart) return
+
         workers.execute {
+            var result: Result<List<T7RemoteAsset>>
             try {
                 val fresh = fetchCatalog()
                 val old = catalogCache
@@ -129,7 +160,18 @@ object T7AssetsApi {
                             .apply()
                     }
                 }
-            } catch (_: Throwable) { }
+                result = Result.success(fresh)
+            } catch (error: Throwable) {
+                result = Result.failure(error)
+            }
+
+            val callbacks = synchronized(catalogRefreshLock) {
+                catalogRefreshInFlight = false
+                catalogRefreshCallbacks.toList().also { catalogRefreshCallbacks.clear() }
+            }
+            callbacks.forEach { listener ->
+                try { listener(result) } catch (_: Throwable) { }
+            }
         }
     }
 
