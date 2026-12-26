@@ -3,6 +3,7 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.graphics.Bitmap
 import java.util.function.Consumer
+import java.util.concurrent.Executors
 
 /**
  * Resolves the selected frame from the persistent T7 asset catalog.
@@ -10,6 +11,73 @@ import java.util.function.Consumer
  * the profile does not trigger a fresh download after the first visit.
  */
 object T7ProfileCosmetics {
+    @JvmStatic
+    fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        val value = prefs.getString("profile_\${account}_\${userId}_custom_banner_uri", null)
+        if (value.isNullOrBlank()) {
+            callback.accept(null)
+            return
+        }
+        val uri = Uri.parse(value)
+        val mime = appContext.contentResolver.getType(uri).orEmpty()
+        if (mime.startsWith("image/") || mime.startsWith("video/")) {
+            callback.accept(T7LocalBanner(value, mime))
+        } else {
+            callback.accept(null)
+        }
+    }
+
+    @JvmStatic
+    fun loadCustomBannerPreview(context: Context, uriValue: String, callback: Consumer<Bitmap?>) {
+        val appContext = context.applicationContext
+        t7LocalBannerPreviewWorker.execute {
+            var bitmap: Bitmap? = null
+            try {
+                val uri = Uri.parse(uriValue)
+                val mime = appContext.contentResolver.getType(uri).orEmpty()
+                if (mime.startsWith("video/")) {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(appContext, uri)
+                        bitmap = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    } finally {
+                        retriever.release()
+                    }
+                } else if (mime.startsWith("image/")) {
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    appContext.contentResolver.openInputStream(uri)?.use {
+                        BitmapFactory.decodeStream(it, null, bounds)
+                    }
+                    if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                        var sample = 1
+                        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+                        while (longest / (sample * 2) >= 960) sample *= 2
+                        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        appContext.contentResolver.openInputStream(uri)?.use {
+                            bitmap = BitmapFactory.decodeStream(it, null, options)
+                        }
+                    }
+                }
+                bitmap?.let { source ->
+                    val scale = minOf(1f, 1280f / maxOf(source.width, source.height))
+                    if (scale < 1f) {
+                        bitmap = Bitmap.createScaledBitmap(source,
+                            (source.width * scale).toInt().coerceAtLeast(1),
+                            (source.height * scale).toInt().coerceAtLeast(1), true).also {
+                            if (it !== source) source.recycle()
+                        }
+                    }
+                }
+            } catch (_: Throwable) {
+                bitmap = null
+            }
+            callback.accept(bitmap)
+        }
+    }
+
+
     /**
      * Resolve the selected banner metadata without decoding its poster. ProfileActivity
      * uses this to stream WEBM through Telegram's existing Media3-backed VideoPlayer.

@@ -5722,7 +5722,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // T7: render the exact PNG selected in Profile Studio for this Telegram account.
         if (userId != 0 && userId == getUserConfig().clientUserId) {
             t7AssetFrameView = new ImageView(context);
-            t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
+            t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_CENTER);
             t7AssetFrameView.setClickable(false);
             t7AssetFrameView.setFocusable(false);
             avatarContainer.addView(t7AssetFrameView, LayoutHelper.createFrame(
@@ -10378,23 +10378,52 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if (t7BannerPreviewView != null) {
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerAsset(
-                cosmeticContext, currentAccount, userId, asset ->
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadCustomBanner(
+                cosmeticContext, currentAccount, userId, custom ->
                     AndroidUtilities.runOnUIThread(() -> {
-                        if (generation == t7CosmeticLoadGeneration) {
-                            startT7BannerPlayback(asset, generation);
-                            updateT7BannerPlaybackVisibility();
-                        }
-                    })
-            );
-            // Keep the poster visible as a fallback until the first video frame is rendered.
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
-                cosmeticContext, currentAccount, userId, bitmap ->
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (generation == t7CosmeticLoadGeneration
-                            && t7BannerPreviewView != null
-                            && t7BannerPreviewView.getParent() != null) {
-                            t7BannerPreviewView.setImageBitmap(bitmap);
+                        if (generation != t7CosmeticLoadGeneration) return;
+                        if (custom == null) {
+                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerAsset(
+                                cosmeticContext, currentAccount, userId, asset ->
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        if (generation == t7CosmeticLoadGeneration) {
+                                            startT7BannerPlayback(asset, generation);
+                                            updateT7BannerPlaybackVisibility();
+                                        }
+                                    })
+                            );
+                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
+                                cosmeticContext, currentAccount, userId, bitmap ->
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        if (generation == t7CosmeticLoadGeneration
+                                            && t7BannerPreviewView != null
+                                            && t7BannerPreviewView.getParent() != null) {
+                                            t7BannerPreviewView.setImageBitmap(bitmap);
+                                        }
+                                    })
+                            );
+                        } else {
+                            if (custom.getMimeType().startsWith("video/")) {
+                                com.exteragram.messenger.preferences.T7RemoteAsset localAsset =
+                                    new com.exteragram.messenger.preferences.T7RemoteAsset(
+                                        "local-" + userId, "banners", "Свой баннер", custom.getUri(),
+                                        0L, custom.getMimeType(), custom.getUri()
+                                    );
+                                startT7BannerPlayback(localAsset, generation);
+                            } else {
+                                t7BannerAsset = null;
+                                releaseT7BannerPlayer();
+                            }
+                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadCustomBannerPreview(
+                                cosmeticContext, custom.getUri(), bitmap ->
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        if (generation == t7CosmeticLoadGeneration
+                                            && t7BannerPreviewView != null
+                                            && t7BannerPreviewView.getParent() != null) {
+                                            t7BannerPreviewView.setImageBitmap(bitmap);
+                                        }
+                                    })
+                            );
                         }
                     })
             );
@@ -10433,8 +10462,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         t7BannerAsset = asset;
         t7BannerAssetGeneration = generation;
-        if (asset == null || !asset.getMimeType().toLowerCase(java.util.Locale.ROOT).contains("webm")
-            && !asset.getPath().toLowerCase(java.util.Locale.ROOT).endsWith(".webm")) {
+        if (asset == null || asset.getMimeType() == null
+            || !asset.getMimeType().toLowerCase(java.util.Locale.ROOT).startsWith("video/")) {
             t7BannerAsset = null;
             releaseT7BannerPlayer();
             return;

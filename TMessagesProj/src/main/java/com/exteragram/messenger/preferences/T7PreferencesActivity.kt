@@ -6,6 +6,7 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.BitmapFactory
@@ -40,6 +41,9 @@ import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.BulletinFactory
 
 class T7PreferencesActivity : BaseFragment() {
+    companion object {
+        private const val REQUEST_CUSTOM_BANNER = 7307
+    }
     private val preferences by lazy {
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     }
@@ -122,6 +126,7 @@ class T7PreferencesActivity : BaseFragment() {
             "studio" to "T7 Profile Studio",
             "frames" to "Рамки профиля",
             "banners" to "Баннеры профиля",
+            "plus" to "T7 Plus",
             "general" to "Основные"
         )
         val toolbar = LinearLayout(context).apply {
@@ -160,6 +165,7 @@ class T7PreferencesActivity : BaseFragment() {
 
         when (currentPage) {
             "home" -> renderHome(context, content)
+            "plus" -> renderPlus(context, content)
             "general" -> renderGeneral(context, content)
             "privacy" -> renderPrivacy(context, content)
             "ghost" -> renderGhost(context, content)
@@ -358,6 +364,67 @@ class T7PreferencesActivity : BaseFragment() {
         }, notifyRefresh = true)
     }
 
+    private fun renderPlus(context: Context, content: LinearLayout) {
+        val hero = card(context, content)
+        hero.setPadding(dp(20f), dp(20f), dp(20f), dp(20f))
+        hero.background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(0xFF21152D.toInt(), 0xFF4A285B.toInt(), 0xFF17131F.toInt())).apply {
+            cornerRadius = dp(26f).toFloat()
+            setStroke(dp(1f), 0x66E5C5FF)
+        }
+        hero.addView(text(context, "T7 PLUS", 12f, 0xFFE7C7FF.toInt(), true))
+        hero.addView(text(context, "Твой профиль. На новом уровне.", 22f, Color.WHITE, true).apply {
+            setPadding(0, dp(9f), 0, dp(7f))
+        })
+        hero.addView(text(context, "Эксклюзивная косметика и расширенное оформление без изменения обычных функций Telegram.",
+            12f, 0xFFE2D8E9.toInt(), false))
+
+        section(context, content, "ЧТО ВОЙДЁТ В T7 PLUS")
+        val features = card(context, content)
+        actionRow(context, features, "Анимированные баннеры Plus", "Отдельная коллекция WEBM-обложек с плавным циклом", action = { navigate("banners") })
+        actionRow(context, features, "Эксклюзивные рамки", "Премиальные PNG-рамки с правильным масштабированием", action = { navigate("frames") })
+        actionRow(context, features, "Расширенное оформление", "Дополнительные стеклянные стили и цветовые палитры", action = { navigate("themes") })
+        actionRow(context, features, "Свои баннеры", "Загружай изображения и видео прямо с устройства", action = { navigate("banners") })
+        val note = card(context, content)
+        note.addView(text(context, "ПОДПИСКА ЕЩЁ НЕ АКТИВИРОВАНА", 11f, T7Theme.accent(context), true))
+        note.addView(text(context,
+            "Экран и состав Plus подготовлены. Покупки нельзя включать до настройки товаров Google Play и серверной проверки чеков: иначе подписку можно будет подделать обычной правкой данных приложения.",
+            12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
+    }
+
+    private fun openCustomBannerPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_CUSTOM_BANNER)
+    }
+
+    override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResultFragment(requestCode, resultCode, data)
+        if (requestCode != REQUEST_CUSTOM_BANNER || resultCode != -1) return
+        val uri = data?.data ?: return
+        val mime = context.contentResolver.getType(uri).orEmpty()
+        if (!mime.startsWith("image/") && !mime.startsWith("video/")) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Поддерживаются только изображения и видео").show()
+            return
+        }
+        try {
+            val granted = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            context.contentResolver.takePersistableUriPermission(uri, granted)
+        } catch (_: Exception) {
+            // Some document providers grant a temporary read permission only.
+        }
+        preferences.edit()
+            .putString(profileCosmeticKey("custom_banner_uri"), uri.toString())
+            .remove(profileCosmeticKey("banner_asset"))
+            .apply()
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_download, "Свой баннер добавлен в профиль").show()
+        screenRoot?.let { buildScreen(context, it) }
+    }
+
     private fun renderStudio(context: Context, content: LinearLayout) {
         val assetUpdates = context.getSharedPreferences("t7_asset_cache", Context.MODE_PRIVATE)
         if (assetUpdates.getBoolean("catalog_has_updates", false)) {
@@ -489,9 +556,19 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(9f))
         })
         val reset = card(context, header)
+        if (category == "banners") {
+            actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
+            if (!preferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
+                actionRow(context, reset, "Убрать свой баннер", "Вернуться к баннерам из каталога T7", danger = true, action = {
+                    preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+                    screenRoot?.let { buildScreen(context, it) }
+                })
+            }
+        }
         actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
             danger = true, action = {
                 preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+                if (category == "banners") preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
                 screenRoot?.let { buildScreen(context, it) }
             })
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
@@ -515,6 +592,7 @@ class T7PreferencesActivity : BaseFragment() {
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
             preferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
+            if (category == "banners" && next != null) preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             gridSelectionUpdate(root, next)
         }
         root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
