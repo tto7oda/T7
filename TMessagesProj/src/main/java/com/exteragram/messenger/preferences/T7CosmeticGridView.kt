@@ -63,7 +63,7 @@ class T7CosmeticGridView(
             holder.unavailable.visibility = View.GONE
             holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
-            holder.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
+            holder.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "${asset.mimeType.substringAfter('/', "MEDIA").uppercase()} · 9:16"
             holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
             cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
             cell.elevation = AndroidUtilities.dp(if (isSelected) 4f else 1.5f).toFloat()
@@ -110,7 +110,21 @@ class T7CosmeticGridView(
                 isClickable = true
                 isFocusable = true
             }
-            val previewArea = FrameLayout(context).apply {
+            val previewArea = object : FrameLayout(context) {
+                override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                    val width = MeasureSpec.getSize(widthMeasureSpec)
+                    val targetHeight = if (category == "banners") {
+                        // Banner artwork is portrait 9:16 on every screen width.
+                        (width * 16f / 9f).toInt()
+                    } else {
+                        AndroidUtilities.dp(132f)
+                    }
+                    super.onMeasure(
+                        widthMeasureSpec,
+                        MeasureSpec.makeMeasureSpec(targetHeight, MeasureSpec.EXACTLY)
+                    )
+                }
+            }.apply {
                 background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
                 clipToOutline = true
             }
@@ -130,8 +144,9 @@ class T7CosmeticGridView(
                 visibility = View.GONE
             }
             previewArea.addView(unavailable, FrameLayout.LayoutParams(-1, -1))
-            // Frame previews stay square; banners use a wide crop close to the profile header ratio.
-            tile.addView(previewArea, LinearLayout.LayoutParams(-1, AndroidUtilities.dp(if (category == "frames") 132f else 72f)))
+            // Frames keep a compact preview. Banner cards measure themselves at portrait 9:16,
+            // so the artwork is never squashed into the old horizontal strip.
+            tile.addView(previewArea, LinearLayout.LayoutParams(-1, if (category == "frames") AndroidUtilities.dp(132f) else -2))
 
             val name = TextView(context).apply {
                 textSize = 12f
