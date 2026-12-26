@@ -18,10 +18,6 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import com.exteragram.messenger.*
-import com.exteragram.messenger.appicons.AppIcon
-import com.exteragram.messenger.appicons.AppIconController
-import com.exteragram.messenger.appicons.AppIconPreviewDrawable
-import com.exteragram.messenger.appicons.ui.AppIconsActivity
 import com.exteragram.messenger.icons.ui.IconPacksActivity
 import com.exteragram.messenger.pillstack.ui.PillStackPreferencesActivity
 import com.exteragram.messenger.preferences.BasePreferencesActivity
@@ -52,7 +48,6 @@ import java.util.ArrayList
 class AppearancePreferencesActivity : BasePreferencesActivity() {
 
     companion object {
-        private const val APP_ICON_PREVIEW_SIZE_DP = 34
     }
 
     enum class AppearanceItem {
@@ -73,7 +68,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         TAB_COUNTER,
         HIDE_ALL_CHATS,
         APP_NAVIGATION_SETTINGS,
-        APP_ICON,
         ICON_PACKS,
         FAB_SHAPE,
         SECTION_RADIUS,
@@ -111,9 +105,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     private var filterTabsPreviewCell: FilterTabsPreviewCell? = null
     private var fabShapeCell: FabShapeCell? = null
 
-    private var appIconDrawableIcon: AppIcon? = null
-    private var appIconDrawableShape = false
-    private var appIconDrawable: AppIconPreviewDrawable? = null
 
     private val md3Styles =
         SwitchGroup(this, AppearanceItem.MD3_STYLES, R.string.MaterialDesign3, linkAlias = "md3Styles").apply {
@@ -199,16 +190,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow(getString(R.string.FoldersInfo)))
 
         items.add(uButton(AppearanceItem.APP_NAVIGATION_SETTINGS, getString(R.string.AppNavigation), R.drawable.msg_newphone, subtext = getString(R.string.AppNavigationInfo), linkAlias = "appNavigationSettings"))
-        items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
-            .onBind { view ->
-                if (view !is TextCell) return@onBind
-                view.apply {
-                    valueImageView.visibility = View.VISIBLE
-                    valueImageView.setImageDrawable(getAppIconDrawable())
-                    valueImageRight = (view.heightDp - APP_ICON_PREVIEW_SIZE_DP) / 2
-                }
-            }
-        )
         items.add(uButton(AppearanceItem.ICON_PACKS, getString(R.string.IconPacks), R.drawable.msg_sticker, subtext = getString(R.string.IconPacksInfo), linkAlias = "iconPacks"))
         items.add(uButton(AppearanceItem.PILL_STACK, getString(R.string.PillStackPills), R.drawable.outline_header_search, subtext = getString(R.string.PillStackPillsInfo), linkAlias = "pillStack"))
         items.add(UItem.asShadow())
@@ -292,7 +273,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 handleHideAllChatsClick()
             }
             AppearanceItem.APP_NAVIGATION_SETTINGS -> presentFragment(AppNavigationPreferencesActivity())
-            AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
             AppearanceItem.ICON_PACKS -> presentFragment(IconPacksActivity())
             AppearanceItem.SEPARATED_HEADERS -> {
                 if (dividerStyle == DividerStyle.SEGMENTS) return
@@ -396,19 +376,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     private fun handleTabCounterClick() {
         FolderCounters.recountAll()
         notificationCenter.postNotificationName(NotificationCenter.dialogFiltersUpdated)
-    }
-
-    private fun getAppIconDrawable(): AppIconPreviewDrawable {
-        val icon = AppIconController.getSelectedIcon()
-        val systemShape = useSystemIconShape
-        var drawable = appIconDrawable
-        if (drawable == null || appIconDrawableIcon != icon || appIconDrawableShape != systemShape) {
-            appIconDrawableIcon = icon
-            appIconDrawableShape = systemShape
-            drawable = AppIconPreviewDrawable(icon, AndroidUtilities.dp(APP_ICON_PREVIEW_SIZE_DP.toFloat()))
-            appIconDrawable = drawable
-        }
-        return drawable
     }
 
     private fun handleHideAllChatsClick() {
