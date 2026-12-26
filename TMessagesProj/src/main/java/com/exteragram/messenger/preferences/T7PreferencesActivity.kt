@@ -393,14 +393,6 @@ class T7PreferencesActivity : BaseFragment() {
         }
         val framesCount = catalog.count { it.category == "frames" }
         val bannersCount = catalog.count { it.category == "banners" }
-        val assetPrefs = context.getSharedPreferences("t7_asset_cache", Context.MODE_PRIVATE)
-        if (assetPrefs.getBoolean("catalog_has_updates", false)) {
-            val updateCard = card(context, content)
-            actionRow(context, updateCard, "Новые предметы T7", "Каталог обновился: появились новые рамки или баннеры.", action = {
-                assetPrefs.edit().putBoolean("catalog_has_updates", false).apply()
-                buildScreen(context, screenRoot ?: return@actionRow)
-            })
-        }
         val group = card(context, content)
         actionRow(context, group, "Рамки", "$framesCount предметов · все рамки T7", action = {
             cosmeticsVisibleLimit = 48
