@@ -10,7 +10,7 @@
       "background": "ic_launcher_background.svg",
       "round": true,
       "author": "exteraGram",
-      "foreground": "none",
+      "foreground": "ic_launcher_foreground.svg",
       "monochrome": "none"
     },
     {
