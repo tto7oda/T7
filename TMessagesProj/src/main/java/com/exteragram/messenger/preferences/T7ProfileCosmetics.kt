@@ -7,6 +7,7 @@ import java.util.function.Consumer
 object T7ProfileCosmetics {
     @JvmStatic
     fun loadFrame(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
+        T7AssetsApi.initialize(context)
         val prefs = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
         val path = prefs.getString("profile_${account}_${userId}_frame_asset", null)
         if (path.isNullOrBlank()) {
