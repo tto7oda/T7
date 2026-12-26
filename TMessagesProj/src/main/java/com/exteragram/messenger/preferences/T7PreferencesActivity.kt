@@ -454,9 +454,14 @@ class T7PreferencesActivity : BaseFragment() {
         val category = if (page == "frames") "frames" else "banners"
         val catalog = remoteCosmetics
         if (catalog == null) {
-            val state = text(context, if (cosmeticsLoading) "Загружаем каталог…" else "Подключаемся к каталогу T7…",
-                13f, T7Theme.secondaryTextColor(context), false)
+            val stateMessage = when {
+                cosmeticsLoading -> "Загружаем каталог T7…"
+                cosmeticsError != null -> "Не удалось загрузить каталог"
+                else -> "Подключаемся к каталогу T7…"
+            }
+            val state = text(context, stateMessage, 13f, T7Theme.secondaryTextColor(context), false)
             state.gravity = Gravity.CENTER
+            state.setPadding(dp(20f), dp(12f), dp(20f), dp(12f))
             root.addView(state, LinearLayout.LayoutParams(-1, 0, 1f))
             if (!cosmeticsLoading && cosmeticsError == null) requestRemoteCosmetics()
             if (cosmeticsError != null) {
@@ -489,6 +494,21 @@ class T7PreferencesActivity : BaseFragment() {
                 screenRoot?.let { buildScreen(context, it) }
             })
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        if (assets.isEmpty()) {
+            val empty = card(context, root)
+            empty.addView(text(
+                context,
+                if (category == "frames") "Рамки пока не опубликованы." else "Баннеры пока не опубликованы.",
+                14f,
+                T7Theme.secondaryTextColor(context),
+                false
+            ).apply {
+                setPadding(dp(4f), dp(18f), dp(4f), dp(18f))
+                gravity = Gravity.CENTER
+            })
+            return
+        }
 
         val grid = T7CosmeticGridView(context, category, assets, selectedPath) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
