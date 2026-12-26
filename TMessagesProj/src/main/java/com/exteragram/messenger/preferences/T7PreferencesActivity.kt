@@ -63,7 +63,7 @@ class T7PreferencesActivity : BaseFragment() {
         T7Theme.apply(context)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(T7Theme.backgroundColor(context))
+            setBackgroundColor(T7DesignSystem.page(context))
         }
         screenRoot = root
         buildScreen(context, root)
@@ -112,7 +112,7 @@ class T7PreferencesActivity : BaseFragment() {
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18f), dp(12f), dp(18f), dp(12f))
+            setPadding(dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm))
             setBackgroundColor(T7Theme.backgroundColor(context))
         }
         val back = text(context, "‹", 32f, T7Theme.primaryTextColor(context), true).apply {
@@ -131,7 +131,7 @@ class T7PreferencesActivity : BaseFragment() {
         val scroll = ScrollView(context).apply {
             clipToPadding = false
             isFillViewport = true
-            setPadding(dp(16f), dp(8f), dp(16f), dp(28f))
+            setPadding(dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xs), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
         }
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
@@ -699,10 +699,12 @@ class T7PreferencesActivity : BaseFragment() {
     private fun text(context: Context, value: String, size: Float, color: Int, bold: Boolean): TextView =
         TextView(context).apply {
             text = value
-            textSize = size
-            setTextColor(color)
-            typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.NORMAL) else Typeface.create("sans-serif", Typeface.NORMAL)
-            includeFontPadding = false
+            T7DesignSystem.applyText(
+                this,
+                size,
+                color,
+                if (bold) T7DesignSystem.Emphasis.MEDIUM else T7DesignSystem.Emphasis.REGULAR
+            )
         }
 
     private fun rounded(color: Int, radius: Float, stroke: Int = Color.TRANSPARENT) =
