@@ -1,4 +1,5 @@
 name: T7 Android Build
+# Build validation after the launcher icon path-case fix.
 
 on:
   workflow_dispatch:
