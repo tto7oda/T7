@@ -427,7 +427,7 @@ class T7PreferencesActivity : BaseFragment() {
                 tile.addView(text(context, if (selected) "✓" else "›", 18f, T7Theme.accentAt(0), true))
                 banners.addView(tile, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7f) })
             }
-            if (bannersList.size > 40) banners.addView(text(context, "Показаны первые 40 из ${bannersList.size}.", 11f, T7Theme.secondaryTextColor(context)).apply { setPadding(0, dp(8f), 0, dp(8f) })
+            if (bannersList.size > 40) banners.addView(text(context, "Показаны первые 40 из ${bannersList.size}.", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(8f), 0, dp(8f)) })
         }
 
         section(context, content, "СБРОС ОФОРМЛЕНИЯ")
