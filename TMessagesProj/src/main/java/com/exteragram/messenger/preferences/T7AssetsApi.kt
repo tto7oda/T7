@@ -44,7 +44,7 @@ object T7AssetsApi {
         val context = appContext ?: return null
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
             .joinToString("") { "%02x".format(it) }
-        val dir = File(context.cacheDir, "t7_asset_previews")
+        val dir = File(context.filesDir, "t7_asset_previews")
         if (!dir.exists()) dir.mkdirs()
         return File(dir, "$digest.jpg")
     }
@@ -85,9 +85,18 @@ object T7AssetsApi {
                 catalogCache = fresh
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(CATALOG_KEY, catalogToJson(fresh).toString()).apply()
-                if (old != null && fresh.map { it.id }.toSet() != old.map { it.id }.toSet()) {
-                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                        .putBoolean("catalog_has_updates", true).apply()
+                if (old != null) {
+                    val oldIds = old.map { it.id }.toSet()
+                    val added = fresh.filter { it.id !in oldIds }
+                    if (added.isNotEmpty()) {
+                        val frameCount = added.count { it.category == "frames" }
+                        val bannerCount = added.count { it.category == "banners" }
+                        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                            .putInt("catalog_new_frames", frameCount)
+                            .putInt("catalog_new_banners", bannerCount)
+                            .putBoolean("catalog_has_updates", true)
+                            .apply()
+                    }
                 }
             } catch (_: Throwable) { }
         }
