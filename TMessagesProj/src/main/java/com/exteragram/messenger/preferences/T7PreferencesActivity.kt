@@ -400,7 +400,6 @@ class T7PreferencesActivity : BaseFragment() {
         val bannersCount = catalog.count { it.category == "banners" }
         val group = card(context, content)
         actionRow(context, group, "Рамки", "$framesCount предметов · все рамки T7", action = {
-            cosmeticsVisibleLimit = 48
             navigate("frames")
         })
         actionRow(context, group, "Баннеры", "$bannersCount предметов · анимированные WEBM", action = {
