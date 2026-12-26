@@ -64,8 +64,10 @@ internal object T7Theme {
     fun apply(context: Context) {
         // Publish the immutable palette snapshot before Telegram rebuilds its table.
         activeOverrides = buildOverrides(context)
-        Theme.refreshThemeColors()
-        LaunchActivity.instance?.notifyThemeColorsChanged()
+        // Palette changes do not replace the user's wallpaper. Skip the expensive
+        // wallpaper reload here; refreshThemeColors posts didSetNewTheme itself,
+        // which already notifies every fragment once on the UI thread.
+        Theme.refreshThemeColors(false, true)
     }
 
     private fun buildOverrides(context: Context): SparseIntArray {
