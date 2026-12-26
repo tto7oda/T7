@@ -11,8 +11,12 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 data class T7RemoteAsset(
     val id: String,
@@ -28,6 +32,12 @@ object T7AssetsApi {
     private const val PREFS = "t7_asset_cache"
     private const val CATALOG_KEY = "catalog_json"
     private val workers = Executors.newFixedThreadPool(4)
+    // Preview decoding/downloading is isolated from catalog requests and has a hard
+    // queue limit so a fast scroll cannot enqueue an unbounded number of bitmaps.
+    private val previewWorkers = ThreadPoolExecutor(
+        2, 2, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue<Runnable>(32),
+        ThreadPoolExecutor.AbortPolicy()
+    )
     private val previewCache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
@@ -244,7 +254,8 @@ object T7AssetsApi {
             }
             pending[key] = mutableListOf(callback)
         }
-        workers.execute {
+        try {
+            previewWorkers.execute {
             var bitmap: Bitmap? = null
             try {
                 val posterFile = cacheFile(key)
@@ -295,6 +306,11 @@ object T7AssetsApi {
             } catch (_: Throwable) { }
             val listeners = synchronized(pending) { pending.remove(key)?.toList().orEmpty() }
             listeners.forEach { listener -> try { listener(bitmap) } catch (_: Throwable) { } }
+            }
+        } catch (_: RejectedExecutionException) {
+            // Never strand callbacks when the bounded queue is full.
+            val listeners = synchronized(pending) { pending.remove(key)?.toList().orEmpty() }
+            listeners.forEach { listener -> try { listener(null) } catch (_: Throwable) { } }
         }
     }
 
