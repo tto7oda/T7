@@ -2,8 +2,16 @@ package com.exteragram.messenger.preferences
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.webkit.MimeTypeMap
 import java.util.function.Consumer
 import java.util.concurrent.Executors
+
+data class T7LocalBanner(val uri: String, val mimeType: String)
+
+private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
 
 /**
  * Resolves the selected frame from the persistent T7 asset catalog.
@@ -15,13 +23,15 @@ object T7ProfileCosmetics {
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val value = prefs.getString("profile_\${account}_\${userId}_custom_banner_uri", null)
+        val value = prefs.getString("profile_${account}_${userId}_custom_banner_uri", null)
         if (value.isNullOrBlank()) {
             callback.accept(null)
             return
         }
         val uri = Uri.parse(value)
-        val mime = appContext.contentResolver.getType(uri).orEmpty()
+        val mime = appContext.contentResolver.getType(uri)
+            ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
+            ?: ""
         if (mime.startsWith("image/") || mime.startsWith("video/")) {
             callback.accept(T7LocalBanner(value, mime))
         } else {

@@ -405,14 +405,15 @@ class T7PreferencesActivity : BaseFragment() {
     override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResultFragment(requestCode, resultCode, data)
         if (requestCode != REQUEST_CUSTOM_BANNER || resultCode != -1) return
-        val uri = data?.data ?: return
+        val resultData = data ?: return
+        val uri = resultData.data ?: return
         val mime = context.contentResolver.getType(uri).orEmpty()
         if (!mime.startsWith("image/") && !mime.startsWith("video/")) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Поддерживаются только изображения и видео").show()
             return
         }
         try {
-            val granted = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val granted = resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, granted)
         } catch (_: Exception) {
             // Some document providers grant a temporary read permission only.
