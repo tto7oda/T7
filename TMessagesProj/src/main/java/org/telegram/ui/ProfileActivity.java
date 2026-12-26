@@ -1144,6 +1144,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             this.isPulledDown = isPulledDown;
         }
 
+        // Match T7's decorative frame to the exact image rectangle used by ImageReceiver.
+        // During the gooey/header transition the photo can gain an inset or lose its
+        // lower blurred area; a sibling ImageView must follow that same geometry.
+        public float getT7OverlayInset() {
+            return getStoriesInset();
+        }
+
+        public int getT7OverlayContentHeight() {
+            int contentHeight = getMeasuredHeight();
+            boolean shouldDrawBlur = avatarsViewPager != null
+                && avatarsViewPager.getVisibility() == View.VISIBLE
+                && blurEnabled && blurSizeFraction > 0f;
+            if (shouldDrawBlur && avatarsViewPager.getBlurDrawer() != null) {
+                if (isPulledDown) {
+                    contentHeight = Math.min(contentHeight, getMeasuredWidth());
+                } else if (avatarScale > 0f) {
+                    contentHeight = (int) (contentHeight
+                        - AndroidUtilities.lerp(0f, actionsSize / avatarScale, blurSizeFraction));
+                }
+            }
+            return Math.max(0, contentHeight);
+        }
+
         public void setRoundRadiusCollapse(int roundRadiusCollapse) {
             this.isMetaballWorking = true;
             int old = this.roundRadiusCollapse;
@@ -5722,12 +5745,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // T7: render the exact PNG selected in Profile Studio for this Telegram account.
         if (userId != 0 && userId == getUserConfig().clientUserId) {
             t7AssetFrameView = new ImageView(context);
-            t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
+            t7AssetFrameView.setPivotX(0f);
+            t7AssetFrameView.setPivotY(0f);
             t7AssetFrameView.setClickable(false);
             t7AssetFrameView.setFocusable(false);
             avatarContainer.addView(t7AssetFrameView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
             ));
+            avatarImage.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateT7FrameGeometry());
             refreshT7ProfileCosmetics();
         }
         avatarImage.setOnClickListener(v -> {
@@ -6941,6 +6968,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer.setTranslationY(lerp((float) Math.ceil(avatarY), 0f, value));
         avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, value));
         avatarImage.setBlurRadiusProgressForExpand(value, avatarScale, isPulledDown);
+        updateT7FrameGeometry();
         if (storyView != null) {
             storyView.setExpandProgress(value);
         }
@@ -10366,6 +10394,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * fragment can remain alive underneath the settings screen, so createView alone
      * is not a reliable refresh point.
      */
+    private void updateT7FrameGeometry() {
+        if (avatarImage == null || t7AssetFrameView == null
+            || t7AssetFrameView.getParent() == null) {
+            return;
+        }
+        final int width = avatarImage.getMeasuredWidth();
+        final int height = avatarImage.getMeasuredHeight();
+        if (width <= 0 || height <= 0) {
+            return;
+        }
+        final float inset = avatarImage.getT7OverlayInset();
+        final float contentWidth = Math.max(0f, width - inset * 2f);
+        final float contentHeight = Math.max(0f,
+            avatarImage.getT7OverlayContentHeight() - inset);
+        t7AssetFrameView.setScaleX(contentWidth / width);
+        t7AssetFrameView.setScaleY(contentHeight / height);
+        t7AssetFrameView.setTranslationX(inset);
+        t7AssetFrameView.setTranslationY(inset);
+    }
+
     private void refreshT7ProfileCosmetics() {
         if (userId == 0 || userId != getUserConfig().clientUserId) {
             return;
@@ -10896,6 +10944,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (playProfileAnimation == 2) {
             avatarImage.setProgressToExpand(progress);
+            updateT7FrameGeometry();
             if (actionsView != null) {
                 actionsView.setParentExpanded(progress);
             }
