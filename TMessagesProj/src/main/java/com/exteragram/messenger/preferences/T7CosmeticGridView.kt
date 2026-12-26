@@ -104,7 +104,8 @@ class T7CosmeticGridView(
                 clipToOutline = true
             }
             val preview = ImageView(context).apply {
-                scaleType = if (category == "frames") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                // Keep the full WEBM poster visible; cropping here hides parts of the animation.
+                scaleType = ImageView.ScaleType.FIT_CENTER
                 setPadding(AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f))
             }
             previewArea.addView(preview, FrameLayout.LayoutParams(-1, -1))
