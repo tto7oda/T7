@@ -25,6 +25,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.GridView
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
 import android.widget.BaseAdapter
 import android.widget.ScrollView
 import android.widget.Switch
@@ -156,7 +158,7 @@ class T7PreferencesActivity : BaseFragment() {
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg), dp(T7DesignSystem.Space.sm))
+            setPadding(dp(T7DesignSystem.Space.lg), 0, dp(T7DesignSystem.Space.lg), 0)
             background = T7DesignSystem.glassCard(context, elevated = true)
         }
         val back = text(context, "‹", 32f, T7Theme.primaryTextColor(context), true).apply {
@@ -172,7 +174,7 @@ class T7PreferencesActivity : BaseFragment() {
             titleColumn.addView(text(context, "Собственные настройки клиента", 12f, T7Theme.secondaryTextColor(context), false))
         }
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(toolbar)
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(56f)))
 
         if (currentPage == "frames" || currentPage == "banners") {
             renderVirtualCosmeticLibrary(context, root, currentPage)
@@ -582,7 +584,7 @@ class T7PreferencesActivity : BaseFragment() {
                 isClickable = true
                 isFocusable = true
                 minimumHeight = dp(150f)
-                addView(text(context, symbol, 25f, T7Theme.accentAt(0), true))
+                addView(text(context, symbol, 25f, T7Theme.accentColor(context), true))
                 addView(text(context, title, 16f, T7Theme.primaryTextColor(context), true).apply {
                     setPadding(0, dp(9f), 0, dp(3f))
                 })
@@ -835,7 +837,7 @@ class T7PreferencesActivity : BaseFragment() {
                     setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
                     background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(theme.start, theme.end)).apply {
                         cornerRadius = dp(15f).toFloat()
-                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentAt(index) else T7Theme.strokeColor(context))
+                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentColor(context) else T7Theme.strokeColor(context))
                     }
                     minimumHeight = dp(92f)
                     setOnClickListener {
@@ -987,7 +989,6 @@ class T7PreferencesActivity : BaseFragment() {
         checked: Boolean,
         onChanged: (Boolean) -> Unit
     ) {
-        val accent = T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0))
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(12f), 0, dp(12f))
@@ -996,51 +997,9 @@ class T7PreferencesActivity : BaseFragment() {
         row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(4f), 0, dp(9f))
         })
-        val segments = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = rounded(T7Theme.backgroundColor(context), 22f)
-            setPadding(dp(3f), dp(3f), dp(3f), dp(3f))
-        }
-        val segmentViews = LinkedHashMap<Boolean, TextView>()
-        listOf(false to "Выкл.", true to "Включено").forEach { (value, label) ->
-            val segment = TextView(context).apply {
-                text = label
-                textSize = 12f
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                minHeight = dp(34f)
-                isClickable = true
-                isFocusable = true
-                background = rounded(Color.TRANSPARENT, 20f)
-                setOnClickListener {
-                    val wasSelected = segmentViews.entries.firstOrNull { it.value.isSelected }?.key ?: checked
-                    if (wasSelected != value) {
-                        segmentViews.forEach { (itemValue, itemView) ->
-                            val active = itemValue == value
-                            itemView.isSelected = active
-                            itemView.animate().cancel()
-                            itemView.animate().scaleX(if (active) 1f else 0.985f)
-                                .scaleY(if (active) 1f else 0.985f).setDuration(120).start()
-                            itemView.setTextColor(if (active) Color.WHITE else T7Theme.secondaryTextColor(context))
-                            itemView.background = rounded(if (active) accent else Color.TRANSPARENT, 20f)
-                        }
-                        row.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-                        onChanged(value)
-                    }
-                }
-            }
-            segmentViews[value] = segment
-            segments.addView(segment, LinearLayout.LayoutParams(0, dp(34f), 1f))
-        }
-        segmentViews.forEach { (value, view) ->
-            val active = checked == value
-            view.isSelected = active
-            view.setTextColor(if (active) Color.WHITE else T7Theme.secondaryTextColor(context))
-            view.background = rounded(if (active) accent else Color.TRANSPARENT, 20f)
-        }
-        row.addView(segments, LinearLayout.LayoutParams(-1, dp(40f)))
+        row.addView(T7SegmentedControl(context, listOf("Выкл.", "Включено"), if (checked) 1 else 0) { index ->
+            onChanged(index == 1)
+        }, LinearLayout.LayoutParams(-1, dp(40f)))
         parent.addView(row)
     }
 
@@ -1061,10 +1020,15 @@ class T7PreferencesActivity : BaseFragment() {
             }
         }
         val iconKind = when {
-            title.contains("Приват", true) || title.contains("призрак", true) || title.contains("Ghost", true) -> T7ActionIcon.Kind.SHIELD
-            title.contains("истори", true) || title.contains("удал", true) -> T7ActionIcon.Kind.HISTORY
-            title.contains("тем", true) || title.contains("оформ", true) -> T7ActionIcon.Kind.PALETTE
-            title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.PROFILE
+            title.contains("Стиль интерфейса", true) -> T7ActionIcon.Kind.STYLE
+            title.contains("Темы", true) || title.contains("оформ", true) -> T7ActionIcon.Kind.PALETTE
+            title.contains("Иконка приложения", true) -> T7ActionIcon.Kind.APP_ICON
+            title.contains("Пакеты иконок", true) -> T7ActionIcon.Kind.ICON_PACK
+            title.contains("Кастомизация удалённых", true) -> T7ActionIcon.Kind.DELETED
+            title.contains("Profile Studio", true) || title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.STUDIO
+            title.contains("Режим призрака", true) || title.contains("Ghost", true) -> T7ActionIcon.Kind.GHOST
+            title.contains("Приват", true) -> T7ActionIcon.Kind.PRIVACY
+            title.contains("истори", true) -> T7ActionIcon.Kind.HISTORY
             title.contains("плагин", true) -> T7ActionIcon.Kind.PLUGINS
             title.contains("основ", true) || title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
             title.contains("очист", true) || title.contains("сброс", true) -> T7ActionIcon.Kind.RESET
@@ -1182,7 +1146,7 @@ private class T7ActionIcon(
     private val tint: Int,
     surface: Int
 ) : View(context) {
-    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID }
+    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID, STYLE, APP_ICON, ICON_PACK, DELETED, STUDIO, GHOST, PRIVACY }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -1275,6 +1239,51 @@ private class T7ActionIcon(
                     canvas.drawRoundRect(RectF(x * s * .55f - r, y * s * .55f - r, x * s * .55f + r, y * s * .55f + r), r * .35f, r * .35f, paint)
                 }
             }
+            Kind.STYLE -> {
+                canvas.drawRoundRect(RectF(-s, -s, s, s), s * .22f, s * .22f, paint)
+                canvas.drawLine(-s * .52f, -s * .35f, s * .52f, -s * .35f, paint)
+                canvas.drawLine(-s * .52f, 0f, s * .25f, 0f, paint)
+                canvas.drawLine(-s * .52f, s * .35f, s * .4f, s * .35f, paint)
+            }
+            Kind.APP_ICON -> {
+                canvas.drawRoundRect(RectF(-s, -s, s, s), s * .38f, s * .38f, paint)
+                canvas.drawCircle(0f, 0f, s * .34f, paint)
+                canvas.drawCircle(s * .53f, -s * .53f, s * .13f, fillPaint)
+            }
+            Kind.ICON_PACK -> {
+                canvas.drawRoundRect(RectF(-s * .8f, -s * .55f, s * .55f, s * .8f), s * .18f, s * .18f, paint)
+                canvas.drawRoundRect(RectF(-s * .45f, -s * .8f, s * .8f, s * .55f), s * .18f, s * .18f, paint)
+            }
+            Kind.DELETED -> {
+                canvas.drawLine(-s * .75f, -s * .55f, s * .75f, -s * .55f, paint)
+                canvas.drawRoundRect(RectF(-s * .55f, -s * .35f, s * .55f, s), s * .12f, s * .12f, paint)
+                canvas.drawLine(-s * .22f, -s * .12f, -s * .22f, s * .68f, paint)
+                canvas.drawLine(s * .22f, -s * .12f, s * .22f, s * .68f, paint)
+                canvas.drawLine(-s * .3f, -s * .8f, s * .3f, -s * .8f, paint)
+            }
+            Kind.STUDIO -> {
+                canvas.drawRoundRect(RectF(-s, -s * .75f, s, s * .75f), s * .18f, s * .18f, paint)
+                canvas.drawCircle(-s * .35f, -s * .25f, s * .16f, paint)
+                canvas.drawLine(-s * .7f, s * .48f, -s * .12f, -s * .08f, paint)
+                canvas.drawLine(-s * .12f, -s * .08f, s * .18f, s * .22f, paint)
+                canvas.drawLine(s * .18f, s * .22f, s * .65f, -s * .28f, paint)
+            }
+            Kind.GHOST -> {
+                val p = Path().apply {
+                    moveTo(-s * .72f, s * .75f); lineTo(-s * .72f, -s * .15f)
+                    quadTo(-s * .72f, -s, 0f, -s); quadTo(s * .72f, -s, s * .72f, -s * .15f)
+                    lineTo(s * .72f, s * .75f); lineTo(s * .35f, s * .45f)
+                    lineTo(0f, s * .75f); lineTo(-s * .35f, s * .45f); close()
+                }
+                canvas.drawPath(p, paint)
+                canvas.drawCircle(-s * .25f, -s * .12f, s * .08f, fillPaint)
+                canvas.drawCircle(s * .25f, -s * .12f, s * .08f, fillPaint)
+            }
+            Kind.PRIVACY -> {
+                canvas.drawRoundRect(RectF(-s * .65f, -s * .05f, s * .65f, s * .8f), s * .16f, s * .16f, paint)
+                canvas.drawArc(RectF(-s * .42f, -s * .85f, s * .42f, s * .18f), 180f, 180f, false, paint)
+                canvas.drawCircle(0f, s * .3f, s * .09f, fillPaint)
+            }
         }
         canvas.restoreToCount(save)
     }
@@ -1289,3 +1298,95 @@ private class T7ActionIcon(
     }
 }
 
+
+/** Compact segmented control with a single animated selection indicator. */
+private class T7SegmentedControl(
+    context: Context,
+    private val labels: List<String>,
+    selectedIndex: Int,
+    private val onSelected: (Int) -> Unit
+) : HorizontalScrollView(context) {
+    private val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+    private val indicator = View(context).apply {
+        background = GradientDrawable().apply {
+            setColor(T7Theme.accentColor(context))
+            cornerRadius = AndroidUtilities.dp(999f).toFloat()
+        }
+        elevation = AndroidUtilities.dp(2f).toFloat()
+    }
+    private var selected = selectedIndex.coerceIn(0, (labels.size - 1).coerceAtLeast(0))
+
+    init {
+        isHorizontalScrollBarEnabled = false
+        clipToPadding = false
+        val track = FrameLayout(context).apply {
+            background = GradientDrawable().apply {
+                setColor(T7Theme.surfaceColor(context))
+                cornerRadius = AndroidUtilities.dp(999f).toFloat()
+                setStroke(AndroidUtilities.dp(1f), T7Theme.strokeColor(context))
+            }
+            setPadding(AndroidUtilities.dp(3f), AndroidUtilities.dp(3f), AndroidUtilities.dp(3f), AndroidUtilities.dp(3f))
+            addView(indicator, FrameLayout.LayoutParams(0, AndroidUtilities.dp(32f)))
+            addView(row, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, AndroidUtilities.dp(32f)))
+        }
+        labels.forEachIndexed { index, label ->
+            val item = TextView(context).apply {
+                text = label
+                gravity = Gravity.CENTER
+                textSize = 12f
+                includeFontPadding = false
+                maxLines = 1
+                minWidth = AndroidUtilities.dp(84f)
+                setPadding(AndroidUtilities.dp(12f), 0, AndroidUtilities.dp(12f), 0)
+                setTextColor(if (index == selected) T7Theme.onAccentColor(context) else T7Theme.secondaryTextColor(context))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { select(index, true) }
+            }
+            row.addView(item, LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        }
+        addView(track, LayoutParams(LayoutParams.MATCH_PARENT, AndroidUtilities.dp(40f)))
+        post { layoutIndicator(false) }
+    }
+
+    private fun select(index: Int, notify: Boolean) {
+        if (index !in labels.indices || selected == index) return
+        selected = index
+        for (i in 0 until row.childCount) {
+            val child = row.getChildAt(i) as TextView
+            child.setTextColor(if (i == selected) T7Theme.onAccentColor(context) else T7Theme.secondaryTextColor(context))
+        }
+        layoutIndicator(true)
+        if (notify) {
+            performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+            onSelected(index)
+        }
+    }
+
+    private fun layoutIndicator(animate: Boolean) {
+        if (row.childCount == 0) return
+        val child = row.getChildAt(selected)
+        val lp = indicator.layoutParams as FrameLayout.LayoutParams
+        if (lp.width != child.width) {
+            lp.width = child.width
+            indicator.layoutParams = lp
+        }
+        val target = child.left.toFloat()
+        indicator.animate().cancel()
+        if (animate) {
+            indicator.animate().translationX(target).setDuration(220)
+                .setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f)).start()
+        } else {
+            indicator.translationX = target
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val targetWidth = (w / labels.size.coerceAtLeast(1)).coerceAtLeast(AndroidUtilities.dp(84f))
+        for (i in 0 until row.childCount) {
+            row.getChildAt(i).layoutParams = LinearLayout.LayoutParams(targetWidth, AndroidUtilities.dp(32f))
+        }
+        post { layoutIndicator(false) }
+    }
+}
