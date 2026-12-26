@@ -384,6 +384,7 @@ class T7PreferencesActivity : BaseFragment() {
                 })
                 setOnClickListener {
                     preferences.edit().putString(T7DesignSystem.STYLE_KEY, style).apply()
+                    T7Theme.apply(context)
                     screenRoot?.let { root -> buildScreen(context, root) }
                 }
             }
