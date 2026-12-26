@@ -37,6 +37,7 @@ import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.Components.BulletinFactory
 
 class T7PreferencesActivity : BaseFragment() {
     private val preferences by lazy {
@@ -78,7 +79,6 @@ class T7PreferencesActivity : BaseFragment() {
         pageStack.add(currentPage)
         currentPage = page
         if (page == "frames" || page == "banners") {
-            cosmeticsVisibleLimit = 48
         }
         screenRoot?.let { buildScreen(context, it) }
     }
@@ -350,25 +350,22 @@ class T7PreferencesActivity : BaseFragment() {
         if (assetUpdates.getBoolean("catalog_has_updates", false)) {
             val newFrames = assetUpdates.getInt("catalog_new_frames", 0)
             val newBanners = assetUpdates.getInt("catalog_new_banners", 0)
+            val updateLines = ArrayList<String>()
+            if (newFrames > 0) updateLines.add("Новые рамки: $newFrames")
+            if (newBanners > 0) updateLines.add("Новые баннеры: $newBanners")
+            if (updateLines.isNotEmpty()) {
+                BulletinFactory.of(this)
+                    .createSimpleBulletin(
+                        R.raw.ic_download,
+                        "Новые предметы T7 · " + updateLines.joinToString(" · ")
+                    )
+                    .show()
+            }
             assetUpdates.edit()
                 .putBoolean("catalog_has_updates", false)
                 .remove("catalog_new_frames")
                 .remove("catalog_new_banners")
                 .apply()
-            val updateLines = ArrayList<String>()
-            if (newFrames > 0) updateLines.add("Новые рамки: $newFrames")
-            if (newBanners > 0) updateLines.add("Новые баннеры: $newBanners")
-            if (updateLines.isNotEmpty()) {
-                AlertDialog.Builder(context, resourceProvider)
-                    .setTitle("В T7 появилась новая коллекция")
-                    .setMessage(updateLines.joinToString("\n"))
-                    .setPositiveButton("Открыть коллекцию") { _, _ ->
-                        cosmeticsVisibleLimit = 48
-                        navigate(if (newFrames > 0) "frames" else "banners")
-                    }
-                    .setNegativeButton("Позже", null)
-                    .show()
-            }
         }
         content.addView(text(context, "T7 Profile Studio", 24f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Две отдельные коллекции: рамки профиля и анимированные баннеры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
@@ -404,14 +401,10 @@ class T7PreferencesActivity : BaseFragment() {
             cosmeticsVisibleLimit = 48
             navigate("banners")
         })
-        content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, обновления проверяются отдельно. Превью загружаются партиями, чтобы не перегружать экран.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Каталог сохраняется на устройстве. Повторное открытие использует локальный кэш, а обновления проверяются отдельно. Сетка переиспользует карточки и загружает только видимые превью.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
         })
     }
-
-    // Render a small first page. The full catalog remains browsable through explicit paging,
-    // so hundreds of image decodes are never started in one layout pass.
-    private var cosmeticsVisibleLimit = 48
 
     private fun renderCosmeticLibrary(context: Context, content: LinearLayout, category: String) {
         val catalog = remoteCosmetics
