@@ -66,6 +66,7 @@ class T7PreferencesActivity : BaseFragment() {
     private var currentPage = "home"
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
+    private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var cosmeticsError: String? = null
 
@@ -107,7 +108,7 @@ class T7PreferencesActivity : BaseFragment() {
         // or one of its collections. loadCatalog() serves the cached list immediately and
         // then delivers the refreshed list when the background request completes.
         if (page == "studio" || page == "frames" || page == "banners") {
-            if (remoteCosmetics != null) {
+            if (remoteCosmetics != null && System.currentTimeMillis() - lastCosmeticRefreshAt > 120_000L) {
                 cosmeticsError = null
                 requestRemoteCosmetics()
             }
@@ -430,13 +431,26 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun requestRemoteCosmetics() {
         if (cosmeticsLoading) return
+        val now = System.currentTimeMillis()
+        if (remoteCosmetics != null && now - lastCosmeticRefreshAt < 120_000L) return
         cosmeticsLoading = true
+        lastCosmeticRefreshAt = now
         T7AssetsApi.loadCatalog(context, { result ->
             AndroidUtilities.runOnUIThread {
                 cosmeticsLoading = false
-                result.onSuccess { remoteCosmetics = it; cosmeticsError = null }
-                    .onFailure { cosmeticsError = it.message ?: "Не удалось загрузить каталог" }
-                screenRoot?.let { root -> buildScreen(context, root) }
+                val previous = remoteCosmetics
+                var shouldRebuild = false
+                result.onSuccess {
+                    remoteCosmetics = it
+                    cosmeticsError = null
+                    shouldRebuild = previous != it
+                }.onFailure {
+                    cosmeticsError = it.message ?: "Не удалось загрузить каталог"
+                    shouldRebuild = previous == null
+                }
+                // A cached catalogue is delivered immediately and the network refresh
+                // follows. Rebuild the 600+ item screen only when its data actually changed.
+                if (shouldRebuild) screenRoot?.let { root -> buildScreen(context, root) }
             }
         }, notifyRefresh = true)
     }
