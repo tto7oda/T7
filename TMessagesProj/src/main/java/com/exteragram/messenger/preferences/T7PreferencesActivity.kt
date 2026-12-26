@@ -380,6 +380,18 @@ class T7PreferencesActivity : BaseFragment() {
                 isClickable = true
                 isFocusable = true
                 elevation = dp(if (style == selected) 4f else 1f).toFloat()
+                val sample = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    background = T7DesignSystem.glassCard(context, elevated = true, styleOverride = style)
+                }
+                sample.addView(text(context, "Сообщение", 11f, T7Theme.primaryTextColor(context), true), LinearLayout.LayoutParams(0, -2, 1f))
+                sample.addView(text(context, "Отправить", 10f, T7DesignSystem.accent(context), true).apply {
+                    background = T7DesignSystem.rounded(context, T7Theme.accentPressedColor(context), 10f)
+                    setPadding(dp(8f), dp(5f), dp(8f), dp(5f))
+                })
+                addView(sample, LinearLayout.LayoutParams(-1, dp(42f)).apply { bottomMargin = dp(10f) })
                 addView(text(context, if (style == selected) "$title  ✓" else title, 16f,
                     if (style == selected) T7DesignSystem.accent(context) else T7Theme.primaryTextColor(context), true))
                 addView(text(context, subtitle, 12f, T7Theme.secondaryTextColor(context), false).apply {
@@ -837,17 +849,44 @@ class T7PreferencesActivity : BaseFragment() {
                     setPadding(dp(13f), dp(12f), dp(13f), dp(12f))
                     background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(theme.start, theme.end)).apply {
                         cornerRadius = dp(15f).toFloat()
-                        setStroke(dp(if (chosen) 2f else 1f), if (chosen) T7Theme.accentColor(context) else T7Theme.strokeColor(context))
+                        val accent = T7Theme.accentColor(context)
+                        val rim = Color.argb(if (chosen) 0xC8 else 0x58, Color.red(accent), Color.green(accent), Color.blue(accent))
+                        setStroke(dp(1f), rim)
                     }
-                    minimumHeight = dp(92f)
+                    minimumHeight = dp(112f)
+                    elevation = dp(if (chosen) 4f else 1f).toFloat()
                     setOnClickListener {
+                        if (selected == index) return@setOnClickListener
                         preferences.edit().putInt(KEY_SELECTED_GRADIENT, index).apply()
                         T7Theme.apply(context)
-                        buildScreen(context, screenRoot ?: return@setOnClickListener)
+                        animate().scaleX(0.98f).scaleY(0.98f).setDuration(80).withEndAction {
+                            animate().scaleX(1f).scaleY(1f).setDuration(130).withEndAction {
+                                buildScreen(context, screenRoot ?: return@withEndAction)
+                            }.start()
+                        }.start()
+                        performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                     }
                 }
-                tile.addView(text(context, theme.title, 13f, Color.WHITE, true))
-                tile.addView(text(context, if (chosen) "✓ Выбрана" else "Нажми для выбора", 11f, 0xFFE0DCE2.toInt(), false).apply {
+                val sample = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, 0, 0, dp(8f))
+                }
+                sample.addView(text(context, "Aa", 10f, if (androidx.core.graphics.ColorUtils.calculateLuminance(theme.accent) > 0.55f) Color.BLACK else Color.WHITE, true).apply {
+                    gravity = Gravity.CENTER
+                    background = rounded(theme.accent, 8f)
+                    setPadding(dp(9f), dp(3f), dp(9f), dp(3f))
+                })
+                sample.addView(View(context).apply {
+                    background = rounded(theme.surface, 6f, Color.argb(0x88, Color.red(theme.accent), Color.green(theme.accent), Color.blue(theme.accent)))
+                }, LinearLayout.LayoutParams(dp(28f), dp(17f)).apply { marginStart = dp(6f) })
+                sample.addView(View(context).apply {
+                    background = rounded(theme.accent, 6f)
+                }, LinearLayout.LayoutParams(dp(24f), dp(17f)).apply { marginStart = dp(6f) })
+                tile.addView(sample, LinearLayout.LayoutParams(-1, dp(28f)))
+                tile.addView(text(context, theme.title, 13f, if (androidx.core.graphics.ColorUtils.calculateLuminance(theme.start) > 0.55f) Color.BLACK else Color.WHITE, true))
+                tile.addView(text(context, if (chosen) "✓ Выбрана" else "Нажми для выбора", 11f,
+                    if (androidx.core.graphics.ColorUtils.calculateLuminance(theme.start) > 0.55f) 0xFF3B4644.toInt() else 0xFFE0DCE2.toInt(), false).apply {
                     setPadding(0, dp(5f), 0, 0)
                 })
                 val params = LinearLayout.LayoutParams(0, dp(100f), 1f)
