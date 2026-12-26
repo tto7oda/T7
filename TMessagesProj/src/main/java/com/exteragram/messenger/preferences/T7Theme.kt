@@ -94,7 +94,7 @@ internal object T7Theme {
         val overrides = SparseIntArray()
         val palette = selectedPalette(context)
         val accent = palette.accent
-        val surface = palette.surface
+        val surface = surfaceColor(context)
         val backgroundGradient = backgroundGradientColors(context)
         val background = backgroundGradient[0]
         val elevatedSurface = mix(surface, 0xFFFFFFFF.toInt(), 0.075f)

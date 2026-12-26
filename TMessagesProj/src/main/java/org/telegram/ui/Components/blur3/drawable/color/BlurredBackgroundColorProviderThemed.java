@@ -97,14 +97,15 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
         final int color = Theme.getColor(backgroundColorId, resourcesProvider);
         backgroundColor = Theme.multAlpha(color, alpha);
 
+        final int accent = Theme.getColor(Theme.key_glass_defaultIcon, resourcesProvider);
         if (isDark()) {
-            strokeColorTop = 0x28FFFFFF;
-            strokeColorBottom = 0x14FFFFFF;
-            shadowColor = 0;
+            strokeColorTop = ColorUtils.blendARGB(0x30FFFFFF, accent, 0.28f);
+            strokeColorBottom = ColorUtils.setAlphaComponent(accent, 0x28);
+            shadowColor = ColorUtils.setAlphaComponent(accent, 0x14);
         } else {
-            strokeColorTop = 0xFFFFFFFF;
-            strokeColorBottom = 0xFFFFFFFF;
-            shadowColor = 0x20000000; //0x19000000;
+            strokeColorTop = ColorUtils.blendARGB(0xDFFFFFFF, accent, 0.14f);
+            strokeColorBottom = ColorUtils.setAlphaComponent(accent, 0x38);
+            shadowColor = 0x20000000;
         }
     }
 
