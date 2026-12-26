@@ -7,7 +7,6 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.util.SparseIntArray
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.LaunchActivity
 
 internal object T7Theme {
     private const val PREFERENCES = "t7_settings"
