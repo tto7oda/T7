@@ -10,6 +10,29 @@ import java.util.function.Consumer
  * the profile does not trigger a fresh download after the first visit.
  */
 object T7ProfileCosmetics {
+    /**
+     * Resolve the selected banner metadata without decoding its poster. ProfileActivity
+     * uses this to stream WEBM through Telegram's existing Media3-backed VideoPlayer.
+     */
+    @JvmStatic
+    fun loadBannerAsset(context: Context, account: Int, userId: Long, callback: Consumer<T7RemoteAsset?>) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        val path = prefs.getString("profile_${account}_${userId}_banner_asset", null)
+        if (path.isNullOrBlank()) {
+            callback.accept(null)
+            return
+        }
+
+        T7AssetsApi.initialize(appContext)
+        T7AssetsApi.loadCatalog(appContext) { result ->
+            val asset = result.getOrNull()?.firstOrNull {
+                it.path == path && it.category == "banners"
+            }
+            callback.accept(asset)
+        }
+    }
+
     @JvmStatic
     fun loadBannerPreview(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
