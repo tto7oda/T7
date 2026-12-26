@@ -50,6 +50,10 @@ class T7PreferencesActivity : BaseFragment() {
     private var screenRoot: LinearLayout? = null
     private var currentPage = "home"
     private val pageStack = ArrayList<String>()
+    private var remoteCosmetics: List<T7RemoteAsset>? = null
+    private var cosmeticsLoading = false
+    private var cosmeticsError: String? = null
+
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
 
@@ -318,94 +322,119 @@ class T7PreferencesActivity : BaseFragment() {
         return image
     }
 
+    private fun requestRemoteCosmetics() {
+        if (cosmeticsLoading || remoteCosmetics != null) return
+        cosmeticsLoading = true
+        T7AssetsApi.loadCatalog { result ->
+            AndroidUtilities.runOnUIThread {
+                cosmeticsLoading = false
+                result.onSuccess { remoteCosmetics = it; cosmeticsError = null }
+                    .onFailure { cosmeticsError = it.message ?: "Не удалось загрузить каталог" }
+                screenRoot?.let { root -> buildScreen(context, root) }
+            }
+        }
+    }
+
     private fun renderStudio(context: Context, content: LinearLayout) {
         content.addView(text(context, "T7 Profile Studio", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Каталог показывает только реальные ресурсы T7. Аватары не входят в косметическую систему.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Оригинальные ресурсы из приватного хранилища T7. Аватары не входят в косметическую систему.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
+        val catalog = remoteCosmetics
+        if (catalog == null) {
+            val state = card(context, content)
+            val message = when {
+                cosmeticsLoading -> "Подключаемся к хранилищу T7…"
+                cosmeticsError != null -> "Не удалось загрузить каталог: $cosmeticsError"
+                else -> "Загружаем каталог ресурсов…"
+            }
+            state.addView(text(context, message, 13f, T7Theme.secondaryTextColor(context), false).apply { setPadding(dp(4f), dp(12f), dp(4f), dp(12f)) })
+            if (cosmeticsError != null) actionRow(context, state, "Повторить загрузку", "Повторить запрос к приватному хранилищу", action = {
+                remoteCosmetics = null; cosmeticsError = null; requestRemoteCosmetics()
+            })
+            if (!cosmeticsLoading && cosmeticsError == null) requestRemoteCosmetics()
+            return
+        }
 
-        val frameFolder = "t7/cosmetics/frames"
-        val bannerFolder = "t7/cosmetics/banners"
-        val framesList = cosmeticAssets(context, frameFolder)
-        val bannersList = cosmeticAssets(context, bannerFolder)
+        val framesList = catalog.filter { it.category == "frames" }
+        val bannersList = catalog.filter { it.category == "banners" }
+        val selectedFrame = preferences.getString(profileCosmeticKey("frame_asset"), null)
+        val selectedBanner = preferences.getString(profileCosmeticKey("banner_asset"), null)
 
         section(context, content, "РАМКИ ПРОФИЛЯ · ${framesList.size}")
         val frames = card(context, content)
-        val selectedFrame = preferences.getString(profileCosmeticKey("frame_asset"), null)
         if (framesList.isEmpty()) {
-            frames.addView(text(context, "Пока нет подключённых PNG-рамок. Добавим сюда твои исходные файлы без перерисовки и подмены.", 12f, T7Theme.secondaryTextColor(context), false).apply {
-                setPadding(0, dp(12f), 0, dp(12f))
-            })
+            frames.addView(text(context, "В хранилище пока нет рамок.", 12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(12f), 0, dp(12f)) })
         } else {
-            framesList.forEach { file ->
-                val selected = selectedFrame == file
+            framesList.take(40).forEach { asset ->
+                val selected = selectedFrame == asset.path
                 val row = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, dp(8f), 0, dp(8f))
+                    setPadding(0, dp(7f), 0, dp(7f))
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        preferences.edit().putString(profileCosmeticKey("frame_asset"), if (selected) null else file).apply()
+                        preferences.edit().putString(profileCosmeticKey("frame_asset"), if (selected) null else asset.path).apply()
                         screenRoot?.let { buildScreen(context, it) }
                     }
                 }
-                row.addView(cosmeticPreview(context, frameFolder, file, 58f, 58f), LinearLayout.LayoutParams(dp(58f), dp(58f)))
+                val preview = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = asset.name }
+                row.addView(preview, LinearLayout.LayoutParams(dp(58f), dp(58f)))
+                T7AssetsApi.loadPreview(asset) { bitmap ->
+                    if (bitmap != null) AndroidUtilities.runOnUIThread { preview.setImageBitmap(bitmap) }
+                }
                 val labels = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12f), 0, 0, 0)
-                    addView(text(context, file.substringBeforeLast('.'), 13f, T7Theme.primaryTextColor(context), true))
-                    addView(text(context, if (selected) "Выбрана · нажми, чтобы снять" else "Нажми, чтобы применить", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(3f), 0, 0) })
+                    addView(text(context, asset.name.substringBeforeLast('.'), 13f, T7Theme.primaryTextColor(context), true))
+                    addView(text(context, if (selected) "Выбрана · нажми, чтобы снять" else "Оригинальная рамка · нажми для выбора", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(3f), 0, 0) })
                 }
                 row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
                 row.addView(text(context, if (selected) "✓" else "›", 18f, T7Theme.accentAt(0), true))
                 frames.addView(row)
             }
+            if (framesList.size > 40) frames.addView(text(context, "Показаны первые 40 из ${framesList.size}.", 11f, T7Theme.secondaryTextColor(context)).apply { setPadding(0, dp(8f), 0, dp(8f)) })
         }
 
-        section(context, content, "БАННЕРЫ ПРОФИЛЯ · ${bannersList.size}")
+        section(context, content, "АНИМИРОВАННЫЕ БАННЕРЫ · ${bannersList.size}")
         val banners = card(context, content)
-        val selectedBanner = preferences.getString(profileCosmeticKey("banner_asset"), null)
         if (bannersList.isEmpty()) {
-            banners.addView(text(context, "Пока нет подключённых баннеров. Здесь будут отображаться оригинальные изображения после добавления в каталог T7.", 12f, T7Theme.secondaryTextColor(context), false).apply {
-                setPadding(0, dp(12f), 0, dp(12f))
-            })
+            banners.addView(text(context, "В хранилище пока нет баннеров.", 12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(12f), 0, dp(12f)) })
         } else {
-            bannersList.forEach { file ->
-                val selected = selectedBanner == file
+            bannersList.take(40).forEach { asset ->
+                val selected = selectedBanner == asset.path
                 val tile = LinearLayout(context).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    setPadding(dp(10f), dp(9f), dp(10f), dp(9f))
                     background = rounded(T7Theme.backgroundColor(context), 13f, if (selected) T7Theme.accentAt(0) else T7Theme.strokeColor(context))
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        preferences.edit().putString(profileCosmeticKey("banner_asset"), if (selected) null else file).apply()
+                        preferences.edit().putString(profileCosmeticKey("banner_asset"), if (selected) null else asset.path).apply()
                         screenRoot?.let { buildScreen(context, it) }
                     }
                 }
-                tile.addView(cosmeticPreview(context, bannerFolder, file, 112f, 58f), LinearLayout.LayoutParams(dp(112f), dp(58f)))
+                tile.addView(text(context, "▶", 25f, T7Theme.accentAt(0), true), LinearLayout.LayoutParams(dp(48f), dp(48f)))
                 val label = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(10f), 0, 0, 0)
-                    addView(text(context, file.substringBeforeLast('.'), 13f, T7Theme.primaryTextColor(context), true))
-                    addView(text(context, if (selected) "Выбран" else "Баннер профиля", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(3f), 0, 0) })
+                    addView(text(context, asset.name.substringBeforeLast('.'), 13f, T7Theme.primaryTextColor(context), true))
+                    addView(text(context, if (selected) "Выбран" else "Анимированный WEBM-баннер", 11f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(3f), 0, 0) })
                 }
                 tile.addView(label, LinearLayout.LayoutParams(0, -2, 1f))
-                banners.addView(tile, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8f) })
+                tile.addView(text(context, if (selected) "✓" else "›", 18f, T7Theme.accentAt(0), true))
+                banners.addView(tile, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7f) })
             }
+            if (bannersList.size > 40) banners.addView(text(context, "Показаны первые 40 из ${bannersList.size}.", 11f, T7Theme.secondaryTextColor(context)).apply { setPadding(0, dp(8f), 0, dp(8f) })
         }
 
         section(context, content, "СБРОС ОФОРМЛЕНИЯ")
         val reset = card(context, content)
         actionRow(context, reset, "Снять рамку и баннер", "Сбрасывает выбор только для текущего аккаунта", danger = true, action = {
-            preferences.edit()
-                .remove(profileCosmeticKey("frame_asset"))
-                .remove(profileCosmeticKey("banner_asset"))
-                .remove(profileCosmeticKey("frame_id"))
-                .remove(profileCosmeticKey("banner_id"))
-                .apply()
+            preferences.edit().remove(profileCosmeticKey("frame_asset")).remove(profileCosmeticKey("banner_asset"))
+                .remove(profileCosmeticKey("frame_id")).remove(profileCosmeticKey("banner_id")).apply()
             screenRoot?.let { buildScreen(context, it) }
         })
     }
