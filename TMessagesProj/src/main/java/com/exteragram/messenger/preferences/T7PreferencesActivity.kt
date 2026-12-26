@@ -60,6 +60,7 @@ class T7PreferencesActivity : BaseFragment() {
     private val themes = T7Theme.palettes
 
     override fun createView(context: Context): View {
+        T7AssetsApi.initialize(context)
         T7Theme.apply(context)
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -287,7 +288,7 @@ class T7PreferencesActivity : BaseFragment() {
         val group = card(context, content)
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
-        actionRow(context, group, "T7 Profile Studio", "Рамки профиля, баннеры, значки и эффекты. Без аватарной косметики.", action = { navigate("studio") })
+        actionRow(context, group, "T7 Profile Studio", "Коллекция рамок и анимированных баннеров профиля.", action = { navigate("studio") })
     }
 
 
@@ -392,7 +393,7 @@ class T7PreferencesActivity : BaseFragment() {
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
         content.addView(text(context, if (category == "frames") "Все рамки" else "Все баннеры", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "${assets.size} предметов в каталоге", 12f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "${assets.size} предметов · ${if (category == "frames") "PNG" else "анимированные WEBM"}", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(14f))
         })
         val resetCard = card(context, content)
@@ -416,20 +417,17 @@ class T7PreferencesActivity : BaseFragment() {
                         screenRoot?.let { buildScreen(context, it) }
                     }
                 }
-                if (category == "frames") {
-                    val preview = ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = asset.name }
-                    tile.addView(preview, LinearLayout.LayoutParams(-1, dp(112f)))
-                    T7AssetsApi.loadPreview(asset) { bitmap ->
-                        if (bitmap != null) AndroidUtilities.runOnUIThread {
-                            if (preview.parent != null) preview.setImageBitmap(bitmap)
-                        }
+                val preview = ImageView(context).apply {
+                    scaleType = if (category == "frames") ImageView.ScaleType.FIT_CENTER else ImageView.ScaleType.CENTER_CROP
+                    contentDescription = asset.name
+                    background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
+                    setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
+                }
+                tile.addView(preview, LinearLayout.LayoutParams(-1, dp(if (category == "frames") 116f else 104f)))
+                T7AssetsApi.loadPreview(asset) { bitmap ->
+                    if (bitmap != null) AndroidUtilities.runOnUIThread {
+                        if (preview.parent != null) preview.setImageBitmap(bitmap)
                     }
-                } else {
-                    val poster = text(context, "▶", 32f, T7Theme.accentAt(0), true).apply {
-                        gravity = Gravity.CENTER
-                        background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
-                    }
-                    tile.addView(poster, LinearLayout.LayoutParams(-1, dp(82f)))
                 }
                 tile.addView(text(context, asset.name.substringBeforeLast('.'), 11f, T7Theme.primaryTextColor(context), true).apply {
                     maxLines = 2
@@ -446,7 +444,7 @@ class T7PreferencesActivity : BaseFragment() {
         }
         if (cosmeticsVisibleLimit < assets.size) {
             val more = card(context, content)
-            actionRow(context, more, "Показать ещё", "Загружено $cosmeticsVisibleLimit из ${assets.size}", action = {
+            actionRow(context, more, "Показать ещё", "Показано $cosmeticsVisibleLimit из ${assets.size}. Превью кэшируются и повторно не скачиваются.", action = {
                 cosmeticsVisibleLimit = (cosmeticsVisibleLimit + 48).coerceAtMost(assets.size)
                 screenRoot?.let { buildScreen(context, it) }
             })
