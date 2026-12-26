@@ -134,10 +134,10 @@ object T7AssetsApi {
      */
     private fun refreshCatalogInBackground(
         context: Context,
-        callback: (Result<List<T7RemoteAsset>>) -> Unit
+        callback: ((Result<List<T7RemoteAsset>>) -> Unit)? = null
     ) {
         val shouldStart = synchronized(catalogRefreshLock) {
-            catalogRefreshCallbacks.add(callback)
+            callback?.let { catalogRefreshCallbacks.add(it) }
             if (catalogRefreshInFlight) {
                 false
             } else {
