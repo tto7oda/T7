@@ -10484,7 +10484,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         if (generation == t7CosmeticLoadGeneration
                             && t7AssetFrameView != null
                             && t7AssetFrameView.getParent() != null) {
-                            t7AssetFrameView.setImageBitmap(bitmap);
+                            if (bitmap != null && !bitmap.isRecycled()) {
+                                t7AssetFrameView.setImageBitmap(bitmap);
+                                t7AssetFrameView.setVisibility(View.VISIBLE);
+                                t7AssetFrameView.bringToFront();
+                                updateT7FrameGeometry();
+                            } else {
+                                t7AssetFrameView.setImageDrawable(null);
+                                t7AssetFrameView.setVisibility(View.INVISIBLE);
+                            }
                         }
                     })
             );
