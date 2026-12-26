@@ -91,11 +91,6 @@ internal object T7Theme {
         overrides.put(Theme.key_actionBarDefaultIcon, accent)
         overrides.put(Theme.key_actionBarDefaultSelector, selector)
 
-        // T7 navigation tab states follow the active palette instead of stock Telegram blue.
-        overrides.put(Theme.key_glass_tabUnselected, secondaryText)
-        overrides.put(Theme.key_glass_tabSelected, accent)
-        overrides.put(Theme.key_glass_tabSelectedText, primaryText)
-        overrides.put(Theme.key_glass_targetMainTabs, primaryText)
         overrides.put(Theme.key_windowBackgroundWhiteBlackText, primaryText)
         overrides.put(Theme.key_windowBackgroundWhiteGrayText, secondaryText)
         overrides.put(Theme.key_windowBackgroundWhiteBlueText, accent)
