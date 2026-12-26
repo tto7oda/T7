@@ -49,6 +49,37 @@ object T7AssetsApi {
         return File(dir, "$digest.jpg")
     }
 
+    private fun videoCacheFile(key: String): File? {
+        val preview = cacheFile(key) ?: return null
+        return File(preview.parentFile, preview.nameWithoutExtension + ".webm")
+    }
+
+    private fun downloadToFile(url: String, destination: File): Boolean {
+        val temp = File(destination.parentFile, destination.name + ".tmp")
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12000
+            readTimeout = 30000
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "*/*")
+        }
+        return try {
+            if (connection.responseCode !in 200..299) return false
+            connection.inputStream.use { input ->
+                temp.outputStream().use { output -> input.copyTo(output) }
+            }
+            if (temp.length() <= 0L) {
+                temp.delete()
+                false
+            } else {
+                if (destination.exists()) destination.delete()
+                temp.renameTo(destination)
+            }
+        } finally {
+            connection.disconnect()
+            if (temp.exists()) temp.delete()
+        }
+    }
+
     fun loadCatalog(context: android.content.Context, callback: (Result<List<T7RemoteAsset>>) -> Unit) {
         catalogCache?.let { callback(Result.success(it)); return }
         val context = appContext
@@ -166,41 +197,49 @@ object T7AssetsApi {
         workers.execute {
             var bitmap: Bitmap? = null
             try {
-                val disk = cacheFile(key)
-                if (disk != null && disk.exists() && disk.length() > 0) {
-                    bitmap = decodeSampled(disk)
-                } else if (asset.mimeType.startsWith("video/")) {
-                    val retriever = MediaMetadataRetriever()
-                    try {
-                        val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
-                        retriever.setDataSource(url, HashMap())
-                        bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                        bitmap = bitmap?.let { scaleBitmap(it, 480) }
-                    } finally {
-                        retriever.release()
-                    }
-                    bitmap?.let { saveJpeg(it, disk) }
-                } else {
+                val posterFile = cacheFile(key)
+                if (posterFile != null && posterFile.exists() && posterFile.length() > 0L) {
+                    bitmap = decodeSampled(posterFile)
+                    if (bitmap == null) posterFile.delete()
+                }
+
+                if (bitmap == null && asset.mimeType.startsWith("video/")) {
+                    val videoFile = videoCacheFile(key)
                     val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
-                    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 10000; readTimeout = 20000; instanceFollowRedirects = true
+                    if (videoFile != null && (!videoFile.exists() || videoFile.length() == 0L)) {
+                        downloadToFile(url, videoFile)
                     }
-                    try {
-                        if (connection.responseCode in 200..299) {
-                            val temp = disk?.let { File(it.parentFile, it.name + ".tmp") }
-                            if (temp != null) {
-                                connection.inputStream.use { input -> temp.outputStream().use { output -> input.copyTo(output) } }
-                                if (temp.length() > 0) {
-                                    bitmap = decodeSampled(temp)
-                                    if (bitmap != null) temp.renameTo(disk!!)
-                                    else temp.delete()
-                                } else temp.delete()
-                            } else {
-                                val bytes = connection.inputStream.use { it.readBytes() }
-                                bitmap = decodeSampled(bytes)
-                            }
+                    if (videoFile != null && videoFile.exists() && videoFile.length() > 0L) {
+                        val retriever = MediaMetadataRetriever()
+                        try {
+                            retriever.setDataSource(videoFile.absolutePath)
+                            bitmap = retriever.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                            bitmap = bitmap?.let { scaleBitmap(it, 480) }
+                        } finally {
+                            retriever.release()
                         }
-                    } finally { connection.disconnect() }
+                    }
+                    bitmap?.let { saveJpeg(it, posterFile) }
+                } else if (bitmap == null) {
+                    val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
+                    val destination = posterFile
+                    if (destination != null && downloadToFile(url, destination)) {
+                        bitmap = decodeSampled(destination)
+                        if (bitmap == null) destination.delete()
+                    } else if (destination == null) {
+                        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 10000
+                            readTimeout = 20000
+                            instanceFollowRedirects = true
+                        }
+                        try {
+                            if (connection.responseCode in 200..299) {
+                                bitmap = decodeSampled(connection.inputStream.use { it.readBytes() })
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    }
                 }
                 bitmap?.let { previewCache.put(key, it) }
             } catch (_: Throwable) { }
