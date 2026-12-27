@@ -225,6 +225,13 @@ public class AyuMessagesController {
         return deletedMessageDao.getMessagesGrouped(userId, dialogId, groupedId);
     }
 
+    public List<DeletedMessage> getAllDeletedMessagesForDialog(int accountId, long userId, long dialogId) {
+        if (!AyuConfig.saveDeletedMessageFor(accountId, dialogId)) {
+            return new ArrayList<>();
+        }
+        return deletedMessageDao.getAllForDialog(userId, dialogId);
+    }
+
     public void delete(long userId, long dialogId, int messageId) {
         var msg = getMessage(userId, dialogId, messageId);
         if (msg == null) {
