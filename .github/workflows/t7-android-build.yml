@@ -111,16 +111,18 @@ jobs:
           import json
           from pathlib import Path
           manifest = json.loads(Path("TMessagesProj/appicons/icons.json").read_text())
-          default = next(item for item in manifest["icons"] if item.get("id") == "default")
-          for layer in ("background", "foreground"):
-              value = default.get(layer)
-              if not value or value == "none":
-                  raise SystemExit(f"Default launcher icon has no {layer}; provide a real layer file.")
-              if not value.startswith("@"):
-                  source = Path("TMessagesProj/appicons/exteragram/default") / value
-                  if not source.is_file():
-                      raise SystemExit(f"Default launcher icon {layer} file is missing: {source}")
-          print("Default T7 launcher icon layers are present.")
+          expected = ["default", "mint_jade", "deep_teal", "carbon", "monochrome_platinum", "midnight_violet", "cyberpunk_cyan", "sunset_amber", "ice_aurora", "oni_crimson", "emerald_gold", "cosmic_blue"]
+          icons = manifest["icons"]
+          if [item.get("id") for item in icons] != expected or any(item.get("author") != "T7" for item in icons):
+              raise SystemExit("Launcher picker must contain exactly the 12 branded T7 themes.")
+          if icons[0].get("component") != "DefaultIcon":
+              raise SystemExit("T7 Obsidian must own the default Android launcher component.")
+          if not Path("TMessagesProj/appicons/t7/foreground.svg").is_file():
+              raise SystemExit("T7 launcher foreground asset is missing.")
+          for item in icons:
+              if item.get("foreground") != "t7/foreground.svg" or not item.get("background", "").startswith("@color/t7_icon_"):
+                  raise SystemExit(f"Invalid T7 icon layers for {item['id']}.")
+          print("Validated all 12 T7 launcher themes and their source assets.")
           PY
 
       - name: Generate T7 launcher icon resources

@@ -44,7 +44,7 @@ public final class AppIconController {
     public static List<AppIcon> getAvailableIcons() {
         List<AppIcon> icons = new ArrayList<>();
         for (AppIcon icon : getAllIcons()) {
-            if (icon.isAvailable()) {
+            if (icon.isAvailable() && "T7".equalsIgnoreCase(icon.authorUsername)) {
                 icons.add(icon);
             }
         }

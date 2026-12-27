@@ -5,202 +5,122 @@
       "id": "default",
       "resource": "ic_launcher",
       "component": "DefaultIcon",
-      "titleRes": "AppIconDefault",
-      "descriptionRes": "AppIconDefaultInfo",
-      "background": "ic_launcher_background.svg",
+      "title": "T7 · Obsidian Purple & Wine",
+      "background": "@color/t7_icon_default",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
       "round": true,
-      "author": "exteragram",
-      "foreground": "ic_launcher_foreground.svg",
-      "monochrome": "none"
+      "author": "T7"
     },
     {
-      "id": "beta",
-      "resource": "ic_launcher_beta",
-      "monochrome": "@drawable/ic_monochrome_beta",
-      "assetsOnly": true
+      "id": "mint_jade",
+      "resource": "ic_launcher_mint_jade",
+      "title": "T7 · Mint Jade & Ice",
+      "background": "@color/t7_icon_mint_jade",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "winter",
-      "titleRes": "AppIconWinter",
-      "descriptionRes": "AppIconWinterInfo",
-      "foreground": "@mipmap/ic_launcher_foreground",
-      "availability": "winter",
-      "author": "exteragram"
+      "id": "deep_teal",
+      "resource": "ic_launcher_deep_teal",
+      "title": "T7 · Deep Teal & Black",
+      "background": "@color/t7_icon_deep_teal",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "monet",
-      "titleRes": "AppIconMonet",
-      "descriptionRes": "AppIconMonetInfo",
-      "background": "@color/ic_background_monet",
-      "foreground": "@drawable/ic_foreground_monet",
-      "monochrome": "none",
-      "availability": "monet",
-      "legacy": false,
-      "author": "exteragram"
+      "id": "carbon",
+      "resource": "ic_launcher_carbon",
+      "title": "T7 · Carbon & Dark Graphite",
+      "background": "@color/t7_icon_carbon",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "orbit",
-      "titleRes": "AppIconOrbit",
-      "descriptionRes": "AppIconOrbitInfo",
-      "background": "@color/ic_background",
-      "monochrome": "@drawable/ic_monochrome_orbit",
-      "author": "exteragram"
+      "id": "monochrome_platinum",
+      "resource": "ic_launcher_monochrome_platinum",
+      "title": "T7 · Monochrome Platinum & Silver",
+      "background": "@color/t7_icon_monochrome_platinum",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "editor",
-      "titleRes": "AppIconEditor",
-      "descriptionRes": "AppIconEditorInfo",
-      "author": "exteragram"
+      "id": "midnight_violet",
+      "resource": "ic_launcher_midnight_violet",
+      "title": "T7 · Midnight Violet & Black",
+      "background": "@color/t7_icon_midnight_violet",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "mole",
-      "title": "Mole",
-      "author": "whatwherewhywhen"
+      "id": "cyberpunk_cyan",
+      "resource": "ic_launcher_cyberpunk_cyan",
+      "title": "T7 · Cyberpunk Neon Cyan",
+      "background": "@color/t7_icon_cyberpunk_cyan",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "echpochmak",
-      "title": "Echpochmak",
-      "author": "whatwherewhywhen"
+      "id": "sunset_amber",
+      "resource": "ic_launcher_sunset_amber",
+      "title": "T7 · Sunset Amber & Bronze",
+      "background": "@color/t7_icon_sunset_amber",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "avatar",
-      "title": "Avatar",
-      "author": "cIick_cIack"
+      "id": "ice_aurora",
+      "resource": "ic_launcher_ice_aurora",
+      "title": "T7 · Ice Crystal & Aurora",
+      "background": "@color/t7_icon_ice_aurora",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "candy",
-      "title": "Candy",
-      "author": "impulz3"
+      "id": "oni_crimson",
+      "resource": "ic_launcher_oni_crimson",
+      "title": "T7 · Oni Crimson & Ruby",
+      "background": "@color/t7_icon_oni_crimson",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "guitar",
-      "title": "Guitar",
-      "author": "nekto_nkt"
+      "id": "emerald_gold",
+      "resource": "ic_launcher_emerald_gold",
+      "title": "T7 · Emerald Forest & Gold",
+      "background": "@color/t7_icon_emerald_gold",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     },
     {
-      "id": "sus",
-      "titleRes": "AppIconSus",
-      "background": "@color/ic_background_sus",
-      "author": "MilesBlooper"
-    },
-    {
-      "id": "frog",
-      "title": "Frog",
-      "author": "cIick_cIack"
-    },
-    {
-      "id": "hamster",
-      "title": "Hamster",
-      "author": "whatwherewhywhen"
-    },
-    {
-      "id": "sponge",
-      "title": "Sponge",
-      "author": "nneeuurr"
-    },
-    {
-      "id": "invincible",
-      "titleRes": "AppIconInvincible",
-      "descriptionRes": "AppIconInvincibleInfo",
-      "author": "exteragram"
-    },
-    {
-      "id": "flappy",
-      "title": "Flappy",
-      "author": "nneeuurr"
-    },
-    {
-      "id": "nyan_cat",
-      "title": "Nyan Cat",
-      "author": "n1ksly"
-    },
-    {
-      "id": "ice_age",
-      "titleRes": "AppIconIceAge",
-      "descriptionRes": "AppIconIceAgeInfo",
-      "author": "exteragram"
-    },
-    {
-      "id": "fish",
-      "title": "Fish",
-      "author": "whatwherewhywhen"
-    },
-    {
-      "id": "psychosis",
-      "title": "Psychosis",
-      "author": "cIick_cIack"
-    },
-    {
-      "id": "xp",
-      "title": "XP",
-      "author": "weizoqq"
-    },
-    {
-      "id": "nasa",
-      "title": "NASA",
-      "author": "cIick_cIack"
-    },
-    {
-      "id": "cyberpunk",
-      "titleRes": "AppIconCyberpunk",
-      "descriptionRes": "AppIconCyberpunkInfo",
-      "background": "@color/ic_background_cyberpunk",
-      "monochrome": "@drawable/ic_monochrome_cyberpunk",
-      "author": "exteragram"
-    },
-    {
-      "id": "space",
-      "titleRes": "AppIconSpace",
-      "descriptionRes": "AppIconSpaceInfo",
-      "monochrome": "@drawable/ic_monochrome_space",
-      "author": "exteragram"
-    },
-    {
-      "id": "jellyfish",
-      "title": "Jellyfish",
-      "author": "whatwherewhywhen"
-    },
-    {
-      "id": "human",
-      "title": "Human",
-      "author": "cIick_cIack"
-    },
-    {
-      "id": "sunset",
-      "titleRes": "AppIconSunset",
-      "descriptionRes": "AppIconSunsetInfo",
-      "author": "exteragram"
-    },
-    {
-      "id": "amethyst",
-      "titleRes": "AppIconAmethyst",
-      "descriptionRes": "AppIconAmethystInfo",
-      "author": "exteragram"
-    },
-    {
-      "id": "aurora",
-      "titleRes": "AppIconAurora",
-      "descriptionRes": "AppIconAuroraInfo",
-      "author": "exteragram"
-    },
-    {
-      "id": "osu",
-      "title": "osu!",
-      "author": "ataeshi"
-    },
-    {
-      "id": "google",
-      "titleRes": "AppIconGoogle",
-      "descriptionRes": "AppIconGoogleInfo",
-      "background": "@color/white",
-      "monochrome": "@drawable/ic_monochrome_google",
-      "author": "exteragram"
-    },
-    {
-      "id": "google26",
-      "title": "Google ’26",
-      "background": "@color/white",
-      "author": "Slucket"
+      "id": "cosmic_blue",
+      "resource": "ic_launcher_cosmic_blue",
+      "title": "T7 · Cosmic Blue & Indigo",
+      "background": "@color/t7_icon_cosmic_blue",
+      "foreground": "t7/foreground.svg",
+      "monochrome": "@drawable/t7_launcher_monochrome",
+      "round": true,
+      "author": "T7"
     }
   ]
 }
