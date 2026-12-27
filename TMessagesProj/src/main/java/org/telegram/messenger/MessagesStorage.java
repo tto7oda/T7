@@ -14958,7 +14958,7 @@ public class MessagesStorage extends BaseController {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
                             if (message != null) {
                                 message.readAttachPath(data, currentUser);
-                                if (saveT7History) {
+                                if (saveAyuHistory) {
                                     AyuHistoryHook.captureDeletedMessage(currentAccount, did, message);
                                 }
                                 if (deletedMessages != null) {

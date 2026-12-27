@@ -226,7 +226,7 @@ public class AyuMessagesController {
 
         deletedMessageDao.delete(userId, dialogId, messageId);
 
-        if (!TextUtils.isEmpty(msg.message.mediaPath)) {
+        if (!TextUtils.isEmpty(msg.message.mediaPath) && isManagedAttachment(msg.message.mediaPath)) {
             var p = new File(msg.message.mediaPath);
             if (p.exists()) {
                 try {
@@ -301,11 +301,20 @@ public class AyuMessagesController {
         }
     }
 
+    private static boolean isManagedAttachment(String path) {
+        try {
+            String root = attachmentsPath.getCanonicalPath() + File.separator;
+            return new File(path).getCanonicalPath().startsWith(root);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void clearHistory(long userId) {
         HashSet<String> paths = new HashSet<>();
         for (DeletedMessage message : deletedMessageDao.getAllForUser(userId)) {
-            if (!TextUtils.isEmpty(message.mediaPath)) paths.add(message.mediaPath);
-            if (!TextUtils.isEmpty(message.hqThumbPath)) paths.add(message.hqThumbPath);
+            if (!TextUtils.isEmpty(message.mediaPath) && isManagedAttachment(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath) && isManagedAttachment(message.hqThumbPath)) paths.add(message.hqThumbPath);
         }
         for (EditedMessage message : editedMessageDao.getAllForUser(userId)) {
             if (!TextUtils.isEmpty(message.mediaPath)) paths.add(message.mediaPath);
