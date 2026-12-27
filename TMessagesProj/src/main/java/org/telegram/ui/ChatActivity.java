@@ -4436,8 +4436,6 @@ public class ChatActivity extends BaseFragment implements
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/help", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
                 } else if (id == bot_settings) {
                     getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/settings", dialog_id, null, null, null, false, null, null, null, true, 0, 0, null, false));
-                } else if (id == t7_mod) {
-                    showT7ChatModMenu();
                 } else if (id == search) {
                     openSearchWithText(isSupportedTags() ? "" : null);
                 } else if (id == translate) {
@@ -4858,9 +4856,6 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
-            if (chatMode == MODE_DEFAULT && !isReport()) {
-                headerItem.lazilyAddSubItem(t7_mod, R.drawable.msg_settings, LocaleController.getString(R.string.T7ModTitle));
-            }
             headerItem.lazilyAddSubItem(to_beginning, R.drawable.msg_to_beginning, LocaleController.getString(R.string.ToBeginning));
 
             boolean allowShowPinned = currentChat != null ? (ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_PIN) || ChatObject.isChannel(currentChat)) : (currentEncryptedChat == null ? (currentUser != null) : false);
@@ -46828,7 +46823,7 @@ public class ChatActivity extends BaseFragment implements
         ActionBarMenuSubItem clear = new ActionBarMenuSubItem(context, false, false, themeDelegate);
         clear.setTextAndIcon("Очистить удалёнки", R.drawable.msg_delete);
         clear.setItemHeight(48);
-        clear.setColors(T7Theme.dangerColor(context), T7Theme.dangerColor(context));
+        clear.setColors(T7Theme.INSTANCE.dangerColor(context), T7Theme.INSTANCE.dangerColor(context));
         clear.setOnClickListener(v -> confirmClearT7History());
         root.addView(clear, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         return root;
@@ -46852,12 +46847,12 @@ public class ChatActivity extends BaseFragment implements
         row.setItemHeight(48);
         boolean enabled = prefs.getBoolean(key + suffix, false);
         row.setSubtext(enabled ? "✓" : "×");
-        row.setSubtextColor(enabled ? T7Theme.accentColor(context) : T7Theme.secondaryTextColor(context));
+        row.setSubtextColor(enabled ? T7Theme.INSTANCE.accentColor(context) : T7Theme.INSTANCE.secondaryTextColor(context));
         row.setOnClickListener(v -> {
             boolean next = !prefs.getBoolean(key + suffix, false);
             prefs.edit().putBoolean(key + suffix, next).apply();
             row.setSubtext(next ? "✓" : "×");
-            row.setSubtextColor(next ? T7Theme.accentColor(context) : T7Theme.secondaryTextColor(context));
+            row.setSubtextColor(next ? T7Theme.INSTANCE.accentColor(context) : T7Theme.INSTANCE.secondaryTextColor(context));
         });
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
@@ -46926,6 +46921,16 @@ public class ChatActivity extends BaseFragment implements
         root.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         int index = headerItem.getPopupLayout().addViewToSwipeBack(root);
         headerItem.getPopupLayout().getSwipeBack().openForeground(index);
+    }
+
+    private String getT7HistoryPreview(TLRPC.Message message) {
+        if (message == null) {
+            return "Сообщение недоступно";
+        }
+        if (!TextUtils.isEmpty(message.message)) {
+            return message.message;
+        }
+        return message.media != null ? "Медиафайл без подписи" : "Сообщение без текста";
     }
 
     private void confirmClearT7History() {
