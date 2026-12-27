@@ -15,7 +15,7 @@ public final class AyuHistoryHook {
     public static void captureDeletedMessage(int accountId, long dialogId, TLRPC.Message message) {
         if (message == null) return;
         if (!com.radolyn.ayugram.AyuConfig.saveDeletedMessageFor(accountId, dialogId)) return;
-        int topicId = MessageObject.getTopicId(message, false);
+        int topicId = MessageObject.getTopicId(accountId, message, false);
         int now = (int) (System.currentTimeMillis() / 1000L);
         AyuSavePreferences preferences = new AyuSavePreferences(message, accountId, dialogId, topicId, message.id, now);
         AyuMessagesController.getInstance().onMessageDeleted(preferences);
@@ -28,7 +28,7 @@ public final class AyuHistoryHook {
 
     public static void persistEditedSnapshot(int accountId, long dialogId, TLRPC.Message oldMessage) {
         if (oldMessage == null) return;
-        int topicId = MessageObject.getTopicId(oldMessage, false);
+        int topicId = MessageObject.getTopicId(accountId, oldMessage, false);
         int now = (int) (System.currentTimeMillis() / 1000L);
         AyuSavePreferences preferences = new AyuSavePreferences(oldMessage, accountId, dialogId, topicId, oldMessage.id, now);
         AyuMessagesController.getInstance().onMessageEditedForce(preferences);

@@ -11,7 +11,6 @@ package com.radolyn.ayugram;
 
 import android.text.TextUtils;
 import android.util.LongSparseArray;
-import com.exteragram.messenger.utils.ChatUtils;
 import org.telegram.messenger.MessageObject;
 
 import java.util.ArrayList;
@@ -79,7 +78,18 @@ public class AyuFilter {
             }
         }
 
-        res = isFiltered(ChatUtils.getMessageText(msg, group));
+        StringBuilder text = new StringBuilder();
+        if (group != null && group.messages != null && !group.messages.isEmpty()) {
+            for (MessageObject part : group.messages) {
+                if (part != null && part.messageOwner != null && !TextUtils.isEmpty(part.messageOwner.message)) {
+                    if (text.length() > 0) text.append('\n');
+                    text.append(part.messageOwner.message);
+                }
+            }
+        } else if (msg.messageOwner != null && !TextUtils.isEmpty(msg.messageOwner.message)) {
+            text.append(msg.messageOwner.message);
+        }
+        res = isFiltered(text);
 
         if (cached == null) {
             cached = new HashMap<>();

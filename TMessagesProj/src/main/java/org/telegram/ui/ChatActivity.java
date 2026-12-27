@@ -46844,7 +46844,7 @@ public class ChatActivity extends BaseFragment implements
                                 .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
                                 .setNegativeButton(getString(R.string.Cancel), null)
                                 .setPositiveButton(getString(R.string.Delete), (d, w) ->
-                                        MessagesStorage.getInstance(currentAccount).clearT7MessageHistory(dialog_id, null))
+                                        com.radolyn.ayugram.messages.AyuMessagesController.getInstance().clearHistory(UserConfig.getInstance(currentAccount).clientUserId, dialog_id))
                                 .create();
                         showDialog(confirm);
                     }
@@ -46872,57 +46872,61 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void showT7ChatHistory() {
-        MessagesStorage.getInstance(currentAccount).getT7MessageHistory(dialog_id, entries -> {
-            Context context = getContext();
-            if (context == null) {
-                return;
-            }
-            if (entries.isEmpty()) {
-                ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
-                emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                        "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false, false));
-                showDialog(com.exteragram.messenger.T7DarkMenu.create(
-                        context, new AlertDialog.Builder(context, resourceProvider),
-                        getString(R.string.T7MessageHistoryTitle), emptyRows,
-                        action -> kotlin.Unit.INSTANCE,
-                        () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
-                return;
-            }
-            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
-            for (int i = 0; i < entries.size(); i++) {
-                MessagesStorage.T7MessageHistoryEntry entry = entries.get(i);
-                String type = getString(entry.eventType == 1
-                        ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                String preview = getT7HistoryPreview(entry.message);
-                rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                        "entry:" + i, entry.eventType == 1 ? "edited" : "deleted",
-                        type, preview, null, true, false, entry.eventType != 1));
-            }
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        long userId = UserConfig.getInstance(currentAccount).clientUserId;
+        java.util.List<com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry> entries =
+                com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                        .getRecentHistoryForDialog(userId, currentAccount, dialog_id, 100);
+        if (entries.isEmpty()) {
+            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
+            emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                    "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false, false));
             showDialog(com.exteragram.messenger.T7DarkMenu.create(
-                    context,
-                    new AlertDialog.Builder(context, resourceProvider),
-                    getString(R.string.T7MessageHistoryTitle),
-                    rows,
-                    action -> {
-                        if (action.startsWith("entry:")) {
-                            int index = Integer.parseInt(action.substring(6));
-                            MessagesStorage.T7MessageHistoryEntry entry = entries.get(index);
+                    context, new AlertDialog.Builder(context, resourceProvider),
+                    getString(R.string.T7MessageHistoryTitle), emptyRows,
+                    action -> kotlin.Unit.INSTANCE,
+                    () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
+            return;
+        }
+        ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
+        for (int i = 0; i < entries.size(); i++) {
+            com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry = entries.get(i);
+            String type = getString(entry.eventType == 1
+                    ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
+            rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
+                    "entry:" + i, entry.eventType == 1 ? "edited" : "deleted",
+                    type, getT7HistoryPreview(entry.message), null, true, false, entry.eventType != 1));
+        }
+        showDialog(com.exteragram.messenger.T7DarkMenu.create(
+                context,
+                new AlertDialog.Builder(context, resourceProvider),
+                getString(R.string.T7MessageHistoryTitle),
+                rows,
+                action -> {
+                    if (action.startsWith("entry:")) {
+                        int index = Integer.parseInt(action.substring(6));
+                        if (index >= 0 && index < entries.size()) {
+                            com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry = entries.get(index);
                             String type = getString(entry.eventType == 1
                                     ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                            String body = getT7HistoryPreview(entry.message);
                             ArrayList<com.exteragram.messenger.T7DarkMenu.Row> detailRows = new ArrayList<>();
                             detailRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                                    "close", entry.eventType == 1 ? "edited" : "deleted", body, null, null, false, false, entry.eventType != 1));
+                                    "close", entry.eventType == 1 ? "edited" : "deleted",
+                                    getT7HistoryPreview(entry.message), null, null, false, false, entry.eventType != 1));
                             showDialog(com.exteragram.messenger.T7DarkMenu.create(
                                     context, new AlertDialog.Builder(context, resourceProvider),
                                     type, detailRows, ignored -> kotlin.Unit.INSTANCE,
                                     () -> { showT7ChatHistory(); return kotlin.Unit.INSTANCE; }));
                         }
-                        return kotlin.Unit.INSTANCE;
-                    },
-                    () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
-        });
+                    }
+                    return kotlin.Unit.INSTANCE;
+                },
+                () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
     }
+
 
     private void showChatThemeBottomSheet() {
         if (currentChat != null) {

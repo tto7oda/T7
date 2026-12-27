@@ -11,7 +11,7 @@ package com.radolyn.ayugram.messages;
 
 import android.os.Environment;
 import android.text.TextUtils;
-import com.google.android.exoplayer2.util.Log;
+import android.util.Log;
 import com.radolyn.ayugram.AyuConfig;
 import com.radolyn.ayugram.AyuConstants;
 import com.radolyn.ayugram.database.AyuData;
@@ -276,10 +276,35 @@ public class AyuMessagesController {
         return result;
     }
 
+    public List<HistoryEntry> getRecentHistoryForDialog(long userId, int accountId, long dialogId, int limit) {
+        ArrayList<HistoryEntry> result = new ArrayList<>();
+        for (DeletedMessageFull full : deletedMessageDao.getRecentMessagesForDialog(userId, dialogId, limit)) {
+            if (full == null || full.message == null) continue;
+            TLRPC.Message message = new TLRPC.TL_message();
+            AyuMessageUtils.map(full.message, message, accountId);
+            AyuMessageUtils.mapMedia(full.message, message);
+            message.date = full.message.entityCreateDate;
+            message.edit_hide = true;
+            result.add(new HistoryEntry(message, 0, full.message.entityCreateDate));
+        }
+        for (EditedMessage revision : editedMessageDao.getRecentRevisionsForDialog(userId, dialogId, limit)) {
+            if (revision == null) continue;
+            TLRPC.Message message = new TLRPC.TL_message();
+            AyuMessageUtils.map(revision, message, accountId);
+            AyuMessageUtils.mapMedia(revision, message);
+            message.date = revision.entityCreateDate;
+            message.edit_hide = true;
+            result.add(new HistoryEntry(message, 1, revision.entityCreateDate));
+        }
+        result.sort((a, b) -> Integer.compare(b.eventDate, a.eventDate));
+        if (result.size() > limit) return new ArrayList<>(result.subList(0, limit));
+        return result;
+    }
+
     public boolean importLegacyHistory(int accountId, long dialogId, TLRPC.Message message, int eventType, int eventDate) {
         if (message == null) return true;
         try {
-            int topicId = org.telegram.messenger.MessageObject.getTopicId(message, false);
+            long topicId = org.telegram.messenger.MessageObject.getTopicId(accountId, message, false);
             AyuSavePreferences prefs = new AyuSavePreferences(message, accountId, dialogId, topicId, message.id, eventDate);
             if (eventType == 0) {
                 if (deletedMessageDao.exists(prefs.getUserId(), dialogId, topicId, message.id)) return true;
@@ -310,6 +335,28 @@ public class AyuMessagesController {
         }
     }
 
+    public void clearHistory(long userId, long dialogId) {
+        HashSet<String> paths = new HashSet<>();
+        for (DeletedMessage message : deletedMessageDao.getAllForDialog(userId, dialogId)) {
+            if (!TextUtils.isEmpty(message.mediaPath) && isManagedAttachment(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath) && isManagedAttachment(message.hqThumbPath)) paths.add(message.hqThumbPath);
+        }
+        for (EditedMessage message : editedMessageDao.getAllForDialog(userId, dialogId)) {
+            if (!TextUtils.isEmpty(message.mediaPath) && isManagedAttachment(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath) && isManagedAttachment(message.hqThumbPath)) paths.add(message.hqThumbPath);
+        }
+        deletedMessageDao.deleteForDialog(userId, dialogId);
+        editedMessageDao.deleteForDialog(userId, dialogId);
+        for (String path : paths) {
+            try {
+                File file = new File(path);
+                if (file.isFile()) file.delete();
+            } catch (Exception e) {
+                Log.e("AyuGram", "failed to remove history attachment " + path, e);
+            }
+        }
+    }
+
     public void clearHistory(long userId) {
         HashSet<String> paths = new HashSet<>();
         for (DeletedMessage message : deletedMessageDao.getAllForUser(userId)) {
@@ -317,8 +364,8 @@ public class AyuMessagesController {
             if (!TextUtils.isEmpty(message.hqThumbPath) && isManagedAttachment(message.hqThumbPath)) paths.add(message.hqThumbPath);
         }
         for (EditedMessage message : editedMessageDao.getAllForUser(userId)) {
-            if (!TextUtils.isEmpty(message.mediaPath)) paths.add(message.mediaPath);
-            if (!TextUtils.isEmpty(message.hqThumbPath)) paths.add(message.hqThumbPath);
+            if (!TextUtils.isEmpty(message.mediaPath) && isManagedAttachment(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath) && isManagedAttachment(message.hqThumbPath)) paths.add(message.hqThumbPath);
         }
         deletedMessageDao.deleteAllForUser(userId);
         editedMessageDao.deleteAllForUser(userId);
