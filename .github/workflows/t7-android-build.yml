@@ -112,7 +112,8 @@ jobs:
           from pathlib import Path
           manifest = json.loads(Path("TMessagesProj/appicons/icons.json").read_text())
           expected = ["default", "mint_jade", "deep_teal", "carbon", "monochrome_platinum", "midnight_violet", "cyberpunk_cyan", "sunset_amber", "ice_aurora", "oni_crimson", "emerald_gold", "cosmic_blue"]
-          icons = manifest["icons"]
+          all_icons = manifest["icons"]
+          icons = [item for item in all_icons if not item.get("assetsOnly", False)]
           if [item.get("id") for item in icons] != expected or any(item.get("author") != "T7" for item in icons):
               raise SystemExit("Launcher picker must contain exactly the 12 branded T7 themes.")
           if icons[0].get("component") != "DefaultIcon":
@@ -122,7 +123,13 @@ jobs:
           for item in icons:
               if item.get("foreground") != "t7/foreground.svg" or not item.get("background", "").startswith("@color/t7_icon_"):
                   raise SystemExit(f"Invalid T7 icon layers for {item['id']}.")
-          print("Validated all 12 T7 launcher themes and their source assets.")
+          beta_assets = [item for item in all_icons if item.get("id") == "beta" and item.get("assetsOnly")]
+          if len(beta_assets) != 1 or beta_assets[0].get("author") != "exteragram":
+              raise SystemExit("Legacy ExteraGram beta icon assets must remain available outside the T7 picker.")
+          beta_dir = Path("TMessagesProj/appicons/exteragram/beta")
+          if not (beta_dir / "ic_launcher_background.webp").is_file() or not (beta_dir / "ic_launcher_foreground.webp").is_file():
+              raise SystemExit("Legacy ExteraGram beta icon source assets are missing.")
+          print("Validated 12 T7 launcher themes and preserved legacy beta icon assets outside the picker.")
           PY
 
       - name: Generate T7 launcher icon resources
