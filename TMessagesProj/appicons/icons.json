@@ -121,6 +121,18 @@
       "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
+    },
+    {
+      "id": "beta",
+      "author": "exteragram",
+      "resource": "ic_launcher_beta",
+      "component": "BetaIconAssets",
+      "background": "ic_launcher_background.webp",
+      "foreground": "ic_launcher_foreground.webp",
+      "assetsOnly": true,
+      "legacy": true,
+      "round": false,
+      "lossless": true
     }
   ]
 }
