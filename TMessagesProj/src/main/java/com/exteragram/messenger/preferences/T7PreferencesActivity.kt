@@ -280,7 +280,7 @@ class T7PreferencesActivity : BaseFragment() {
     private fun applyToolbarGlass(context: Context, toolbar: View) {
         val glass = pageGlass ?: return
         val drawable = glass.createGlassBackground(toolbar, BlurredBackgroundProviderImpl.simpleActionBar(null))
-        drawable.setRadius(dp(24f).toFloat())
+        drawable.setRadius(dp(18f).toFloat())
         toolbar.background = drawable
         toolbarGlassBackground = drawable
     }
