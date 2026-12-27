@@ -149,7 +149,7 @@ public class AyuMessagesController {
             return;
         }
 
-        if (deletedMessageDao.exists(prefs.getUserId(), prefs.getDialogId(), prefs.getTopicId(), prefs.getMessageId())) {
+        if (deletedMessageDao.existsForDialog(prefs.getUserId(), prefs.getDialogId(), prefs.getMessageId())) {
             return;
         }
 

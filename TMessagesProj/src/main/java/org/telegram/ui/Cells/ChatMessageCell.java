@@ -23561,16 +23561,40 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         canvas.restore();
 
         if (currentMessageObject != null && currentMessageObject.t7Deleted && drawTimeX > 0 && timeLayout != null) {
-            String deletedMarker = com.radolyn.ayugram.AyuConfig.getDeletedMark();
-            if (deletedMarker == null || deletedMarker.trim().isEmpty()) {
-                deletedMarker = "×";
+            android.content.SharedPreferences t7Prefs = getContext().getSharedPreferences("t7_settings", android.content.Context.MODE_PRIVATE);
+            int markerType = t7Prefs.getInt("deleted_marker_icon", 1);
+            String deletedMarker;
+            switch (markerType) {
+                case 0:
+                    deletedMarker = "";
+                    break;
+                case 1:
+                    deletedMarker = "🗑";
+                    break;
+                case 2:
+                    deletedMarker = "✕";
+                    break;
+                case 3:
+                    deletedMarker = "👁";
+                    break;
+                default:
+                    deletedMarker = "🗑";
+                    break;
             }
-            Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            markerPaint.setTextSize(dp(11));
-            markerPaint.setTypeface(Typeface.DEFAULT_BOLD);
-            markerPaint.setColor(com.exteragram.messenger.preferences.T7Theme.INSTANCE.accentColor(getContext()));
-            markerPaint.setAlpha((int) (255 * Math.max(0f, Math.min(1f, alpha))));
-            canvas.drawText(deletedMarker, drawTimeX - dp(10), drawTimeY + timeLayout.getHeight() - dp(1), markerPaint);
+            if (!deletedMarker.isEmpty()) {
+                int[] markerColors = new int[] {
+                    0xFFE35D5B, 0xFFB56AA3, 0xFF58A6D8,
+                    0xFF58B58A, 0xFFE0B35B, 0xFFE6E2E8
+                };
+                int colorIndex = Math.max(0, Math.min(markerColors.length - 1, t7Prefs.getInt("deleted_marker_color", 0)));
+                Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                markerPaint.setTextSize(dp(11));
+                markerPaint.setTypeface(Typeface.DEFAULT);
+                markerPaint.setColor(markerColors[colorIndex]);
+                float markerAlpha = t7Prefs.getBoolean("deleted_translucent", true) ? 0.62f : 1f;
+                markerPaint.setAlpha((int) (255 * Math.max(0f, Math.min(1f, alpha * markerAlpha))));
+                canvas.drawText(deletedMarker, drawTimeX - dp(13), drawTimeY + timeLayout.getHeight() - dp(1), markerPaint);
+            }
         }
 
         if (unlockLayout != null) {
