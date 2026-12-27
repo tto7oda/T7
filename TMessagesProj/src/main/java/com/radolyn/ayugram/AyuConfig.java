@@ -168,8 +168,26 @@ public class AyuConfig {
         setGhostMode(!isGhostModeActive());
     }
 
+    public static boolean isChatExcludedFromSaving(long dialogId) {
+        if (ApplicationLoader.applicationContext == null) return false;
+        return ApplicationLoader.applicationContext.getSharedPreferences("t7_history", Activity.MODE_PRIVATE)
+                .getBoolean("exclude_save_" + dialogId, false);
+    }
+
+    public static boolean isChatExcludedFromRead(int accountId, long dialogId) {
+        if (ApplicationLoader.applicationContext == null) return false;
+        return ApplicationLoader.applicationContext.getSharedPreferences("t7_history", Activity.MODE_PRIVATE)
+                .getBoolean("exclude_read_" + dialogId, false);
+    }
+
+    public static boolean isChatExcludedFromTyping(long dialogId) {
+        if (ApplicationLoader.applicationContext == null) return false;
+        return ApplicationLoader.applicationContext.getSharedPreferences("t7_history", Activity.MODE_PRIVATE)
+                .getBoolean("exclude_typing_" + dialogId, false);
+    }
+
     public static boolean saveDeletedMessageFor(int accountId, long dialogId) {
-        if (!AyuConfig.saveDeletedMessages) {
+        if (!AyuConfig.saveDeletedMessages || isChatExcludedFromSaving(dialogId)) {
             return false;
         }
 
@@ -182,7 +200,7 @@ public class AyuConfig {
     }
 
     public static boolean saveEditedMessageFor(int accountId, long dialogId) {
-        if (!AyuConfig.saveMessagesHistory) {
+        if (!AyuConfig.saveMessagesHistory || isChatExcludedFromSaving(dialogId)) {
             return false;
         }
 

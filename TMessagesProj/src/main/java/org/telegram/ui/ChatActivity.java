@@ -1508,6 +1508,7 @@ public class ChatActivity extends BaseFragment implements
         return client;
     }
 
+    private ActionBarMenuItem.Item t7ToolsMenuItem;
     private ActionBarMenuItem.Item pluginsMenuItem;
     private PluginsMenuWrapper pluginsMenuWrapper;
     private MenuContextBuilder chatMenuContextData;
@@ -4970,6 +4971,12 @@ public class ChatActivity extends BaseFragment implements
                 .withUserFull(userInfo)
                 .withDialogId(dialog_id);
         var pluginsMenuItems = PluginsController.getInstance().getMenuItemsForLocation(PluginsConstants.MenuItemTypes.CHAT_ACTION_MENU, chatMenuContextData);
+
+        if (headerItem != null) {
+            t7ToolsMenuItem = headerItem.lazilyAddSwipeBackItem(
+                    R.drawable.msg_settings, null, "Инструменты", () -> createT7ToolsMenuView());
+            t7ToolsMenuItem.setOnClickListener(view -> t7ToolsMenuItem.openSwipeBack());
+        }
 
         if (headerItem != null) {
             pluginsMenuWrapper = new PluginsMenuWrapper(headerItem.getPopupLayout().getSwipeBack(), pluginsMenuItems, PluginsConstants.MenuItemTypes.CHAT_ACTION_MENU, chatMenuContextData.build(), themeDelegate) {
@@ -46787,146 +46794,153 @@ public class ChatActivity extends BaseFragment implements
     }
 
 
-    private void showT7ChatModMenu() {
+    private View createT7ToolsMenuView() {
         Context context = getContext();
-        if (context == null) {
-            return;
-        }
+        if (context == null) return new View(ApplicationLoader.applicationContext);
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+
+        ActionBarMenuSubItem back = new ActionBarMenuSubItem(context, true, false, themeDelegate);
+        back.setTextAndIcon("Назад · Инструменты", R.drawable.msg_arrow_back);
+        back.setItemHeight(44);
+        back.setOnClickListener(v -> {
+            if (headerItem != null && headerItem.getPopupLayout().getSwipeBack() != null) {
+                headerItem.getPopupLayout().getSwipeBack().closeForeground();
+            }
+        });
+        root.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
-        boolean saveChat = prefs.getBoolean("save_deleted_messages_" + suffix,
-                prefs.getBoolean("save_deleted_messages", false));
-        boolean excludeSave = prefs.getBoolean("exclude_save_" + suffix, false);
-        boolean excludeRead = prefs.getBoolean("exclude_read_" + suffix, false);
-        boolean excludeTyping = prefs.getBoolean("exclude_typing_" + suffix, false);
+        addT7ToolNavigationRow(root, context, "Просмотр удалёнок", "Удалённые и изменённые сообщения",
+                R.drawable.msg_recent, () -> openT7HistorySwipeBack());
+        root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
+                LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+        addT7ToolToggleRow(root, context, prefs, "exclude_save_", suffix,
+                "Исключение сохранения", R.drawable.msg_pin);
+        addT7ToolToggleRow(root, context, prefs, "exclude_read_", suffix,
+                "Исключение нечиталки", R.drawable.msg_recent);
+        addT7ToolToggleRow(root, context, prefs, "exclude_typing_", suffix,
+                "Исключение неписалки", R.drawable.msg_edit);
 
-        ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "history", "history", "Просмотр удалёнок", "Удалённые и изменённые сообщения", null, true, false, false));
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "save", "save", "Сохранение", null,
-                saveChat ? "✓" : "×", false, false, false));
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeSave", "excludeSave", "Исключить сохранение", null,
-                excludeSave ? "✓" : "×", false, false, false));
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeRead", "excludeRead", "Нечиталка", null,
-                excludeRead ? "✓" : "×", false, false, false));
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "excludeTyping", "excludeTyping", "Неписалка", null,
-                excludeTyping ? "✓" : "×", false, false, false));
-        rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                "clear", "clear", "Очистить удалёнки", null, null, false, true, true));
-
-        AlertDialog menu = com.exteragram.messenger.T7DarkMenu.create(
-                context,
-                new AlertDialog.Builder(context, resourceProvider),
-                "Инструменты",
-                rows,
-                action -> {
-                    if ("history".equals(action)) {
-                        showT7ChatHistory();
-                    } else if ("save".equals(action)) {
-                        prefs.edit().putBoolean("save_deleted_messages_" + suffix, !saveChat).apply();
-                        showT7ChatModMenu();
-                    } else if ("excludeSave".equals(action)) {
-                        prefs.edit().putBoolean("exclude_save_" + suffix, !excludeSave).apply();
-                        showT7ChatModMenu();
-                    } else if ("excludeRead".equals(action)) {
-                        prefs.edit().putBoolean("exclude_read_" + suffix, !excludeRead).apply();
-                        showT7ChatModMenu();
-                    } else if ("excludeTyping".equals(action)) {
-                        prefs.edit().putBoolean("exclude_typing_" + suffix, !excludeTyping).apply();
-                        showT7ChatModMenu();
-                    } else if ("clear".equals(action)) {
-                        AlertDialog confirm = new AlertDialog.Builder(context, resourceProvider)
-                                .setTitle("Очистить удалёнки")
-                                .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
-                                .setNegativeButton(getString(R.string.Cancel), null)
-                                .setPositiveButton(getString(R.string.Delete), (d, w) ->
-                                        com.radolyn.ayugram.messages.AyuMessagesController.getInstance().clearHistory(UserConfig.getInstance(currentAccount).clientUserId, dialog_id))
-                                .create();
-                        showDialog(confirm);
-                    }
-                    return kotlin.Unit.INSTANCE;
-                },
-                () -> kotlin.Unit.INSTANCE);
-        showDialog(menu);
+        root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
+                LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+        ActionBarMenuSubItem clear = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+        clear.setTextAndIcon("Очистить удалёнки", R.drawable.msg_delete);
+        clear.setItemHeight(48);
+        clear.setColors(T7Theme.dangerColor(context), T7Theme.dangerColor(context));
+        clear.setOnClickListener(v -> confirmClearT7History());
+        root.addView(clear, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return root;
     }
 
-    private String getT7HistoryPreview(TLRPC.Message message) {
-        if (message == null) {
-            return "Вложение";
-        }
-        String text = message.message == null ? "" : message.message.trim();
-        String attachment = null;
-        if (message.media instanceof TLRPC.TL_messageMediaPhoto) {
-            attachment = "Фото";
-        } else if (message.media instanceof TLRPC.TL_messageMediaDocument) {
-            attachment = "Файл";
-        }
-        if (!TextUtils.isEmpty(text)) {
-            return attachment == null ? text : text + "\n" + attachment;
-        }
-        return attachment == null ? "Вложение" : attachment;
+    private void addT7ToolNavigationRow(LinearLayout parent, Context context, String title,
+                                        String subtitle, int icon, Runnable action) {
+        ActionBarMenuSubItem row = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+        row.setTextAndIcon(title, icon);
+        row.setSubtext(subtitle);
+        row.setItemHeight(60);
+        row.setRightIcon(R.drawable.msg_arrowright);
+        row.setOnClickListener(v -> action.run());
+        parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 
-    private void showT7ChatHistory() {
+    private void addT7ToolToggleRow(LinearLayout parent, Context context, SharedPreferences prefs,
+                                    String key, String suffix, String title, int icon) {
+        ActionBarMenuSubItem row = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+        row.setTextAndIcon(title, icon);
+        row.setItemHeight(48);
+        boolean enabled = prefs.getBoolean(key + suffix, false);
+        row.setSubtext(enabled ? "✓" : "×");
+        row.setSubtextColor(enabled ? T7Theme.accentColor(context) : T7Theme.secondaryTextColor(context));
+        row.setOnClickListener(v -> {
+            boolean next = !prefs.getBoolean(key + suffix, false);
+            prefs.edit().putBoolean(key + suffix, next).apply();
+            row.setSubtext(next ? "✓" : "×");
+            row.setSubtextColor(next ? T7Theme.accentColor(context) : T7Theme.secondaryTextColor(context));
+        });
+        parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+    }
+
+    private void openT7HistorySwipeBack() {
+        if (headerItem == null || getContext() == null) return;
+        int index = headerItem.getPopupLayout().addViewToSwipeBack(createT7HistoryMenuView());
+        headerItem.getPopupLayout().getSwipeBack().openForeground(index);
+    }
+
+    private View createT7HistoryMenuView() {
         Context context = getContext();
-        if (context == null) {
-            return;
-        }
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        ActionBarMenuSubItem back = new ActionBarMenuSubItem(context, true, false, themeDelegate);
+        back.setTextAndIcon("Назад · История сообщений", R.drawable.msg_arrow_back);
+        back.setItemHeight(44);
+        back.setOnClickListener(v -> headerItem.getPopupLayout().getSwipeBack().closeForeground());
+        root.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
         long userId = UserConfig.getInstance(currentAccount).clientUserId;
         java.util.List<com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry> entries =
                 com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
                         .getRecentHistoryForDialog(userId, currentAccount, dialog_id, 100);
         if (entries.isEmpty()) {
-            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> emptyRows = new ArrayList<>();
-            emptyRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                    "empty", "empty", getString(R.string.T7ChatHistoryEmpty), null, null, false, false, false));
-            showDialog(com.exteragram.messenger.T7DarkMenu.create(
-                    context, new AlertDialog.Builder(context, resourceProvider),
-                    getString(R.string.T7MessageHistoryTitle), emptyRows,
-                    action -> kotlin.Unit.INSTANCE,
-                    () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
-            return;
+            ActionBarMenuSubItem empty = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+            empty.setTextAndIcon("В этом чате пока нет сохранённых сообщений", R.drawable.msg_info);
+            empty.setMultiline(false);
+            empty.setItemHeight(56);
+            empty.setEnabled(false);
+            root.addView(empty, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            return root;
         }
-        ArrayList<com.exteragram.messenger.T7DarkMenu.Row> rows = new ArrayList<>();
+
         for (int i = 0; i < entries.size(); i++) {
+            final int entryIndex = i;
             com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry = entries.get(i);
-            String type = getString(entry.eventType == 1
-                    ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-            rows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                    "entry:" + i, entry.eventType == 1 ? "edited" : "deleted",
-                    type, getT7HistoryPreview(entry.message), null, true, false, entry.eventType != 1));
+            boolean edited = entry.eventType == 1;
+            ActionBarMenuSubItem row = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+            row.setTextAndIcon(edited ? "Изменённое сообщение" : "Удалённое сообщение",
+                    edited ? R.drawable.msg_edit : R.drawable.msg_delete);
+            row.setSubtext(getT7HistoryPreview(entry.message));
+            row.setItemHeight(60);
+            row.setOnClickListener(v -> openT7HistoryDetail(entries.get(entryIndex)));
+            root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
-        showDialog(com.exteragram.messenger.T7DarkMenu.create(
-                context,
-                new AlertDialog.Builder(context, resourceProvider),
-                getString(R.string.T7MessageHistoryTitle),
-                rows,
-                action -> {
-                    if (action.startsWith("entry:")) {
-                        int index = Integer.parseInt(action.substring(6));
-                        if (index >= 0 && index < entries.size()) {
-                            com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry = entries.get(index);
-                            String type = getString(entry.eventType == 1
-                                    ? R.string.T7HistoryEdited : R.string.T7HistoryDeleted);
-                            ArrayList<com.exteragram.messenger.T7DarkMenu.Row> detailRows = new ArrayList<>();
-                            detailRows.add(new com.exteragram.messenger.T7DarkMenu.Row(
-                                    "close", entry.eventType == 1 ? "edited" : "deleted",
-                                    getT7HistoryPreview(entry.message), null, null, false, false, entry.eventType != 1));
-                            showDialog(com.exteragram.messenger.T7DarkMenu.create(
-                                    context, new AlertDialog.Builder(context, resourceProvider),
-                                    type, detailRows, ignored -> kotlin.Unit.INSTANCE,
-                                    () -> { showT7ChatHistory(); return kotlin.Unit.INSTANCE; }));
-                        }
-                    }
-                    return kotlin.Unit.INSTANCE;
-                },
-                () -> { showT7ChatModMenu(); return kotlin.Unit.INSTANCE; }));
+        return root;
     }
 
+    private void openT7HistoryDetail(com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry) {
+        if (headerItem == null || getContext() == null || entry == null) return;
+        Context context = getContext();
+        LinearLayout root = new LinearLayout(context);
+        root.setOrientation(LinearLayout.VERTICAL);
+        ActionBarMenuSubItem back = new ActionBarMenuSubItem(context, true, false, themeDelegate);
+        back.setTextAndIcon("Назад · История сообщений", R.drawable.msg_arrow_back);
+        back.setItemHeight(44);
+        back.setOnClickListener(v -> headerItem.getPopupLayout().getSwipeBack().closeForeground());
+        root.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView body = new TextView(context);
+        body.setText(getT7HistoryPreview(entry.message));
+        body.setTextSize(14);
+        body.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+        body.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(20));
+        root.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        int index = headerItem.getPopupLayout().addViewToSwipeBack(root);
+        headerItem.getPopupLayout().getSwipeBack().openForeground(index);
+    }
+
+    private void confirmClearT7History() {
+        Context context = getContext();
+        if (context == null) return;
+        AlertDialog confirm = new AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Очистить удалёнки")
+                .setMessage(getString(R.string.T7ClearChatHistoryConfirm))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .setPositiveButton(getString(R.string.Delete), (d, w) ->
+                        com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                                .clearHistory(UserConfig.getInstance(currentAccount).clientUserId, dialog_id))
+                .create();
+        showDialog(confirm);
+    }
 
     private void showChatThemeBottomSheet() {
         if (currentChat != null) {

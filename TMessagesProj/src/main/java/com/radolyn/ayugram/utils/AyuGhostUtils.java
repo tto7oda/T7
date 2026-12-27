@@ -31,12 +31,22 @@ public class AyuGhostUtils {
         }
 
         if (isReadRequest(request) && !AyuState.getAllowReadPacket()) {
+            Pair<Long, Integer> readTarget = getDialogIdAndMessageIdFromRequest(request);
+            if (readTarget != null && AyuConfig.isChatExcludedFromRead(accountId, readTarget.first)) {
+                return request;
+            }
             return null;
         }
 
         // Typing indicators and upload progress are one user-facing privacy rule.
         if (request instanceof TLRPC.TL_messages_setTyping
                 || request instanceof TLRPC.TL_messages_setEncryptedTyping) {
+            if (request instanceof TLRPC.TL_messages_setTyping) {
+                TLRPC.InputPeer peer = ((TLRPC.TL_messages_setTyping) request).peer;
+                if (peer != null && AyuConfig.isChatExcludedFromTyping(getDialogId(peer))) {
+                    return request;
+                }
+            }
             if (!AyuConfig.sendUploadProgress) {
                 return null;
             }
