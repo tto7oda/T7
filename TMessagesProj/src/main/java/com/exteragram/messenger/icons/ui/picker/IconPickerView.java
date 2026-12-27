@@ -413,7 +413,7 @@ public class IconPickerView extends FrameLayout implements NotificationCenter.No
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Theme.getColor(Theme.key_dialogBackground));
         bg.setCornerRadius(dp(10));
-        bigLayout.setBackground(T7DesignSystem.pageBackground(getContext()));
+        bigLayout.setBackground(T7DesignSystem.INSTANCE.pageBackground(getContext()));
         bigLayout.setElevation(dp(4));
 
         if (actionIcon != null) {
