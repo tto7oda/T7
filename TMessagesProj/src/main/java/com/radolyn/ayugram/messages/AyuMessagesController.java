@@ -267,8 +267,11 @@ public class AyuMessagesController {
 
     public List<HistoryEntry> getRecentHistory(long userId, int accountId, int limit) {
         ArrayList<HistoryEntry> result = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
         for (DeletedMessageFull full : deletedMessageDao.getRecentMessages(userId, limit)) {
             if (full == null || full.message == null) continue;
+            String key = "deleted:" + full.message.dialogId + ":" + full.message.messageId;
+            if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(full.message, message, accountId);
             AyuMessageUtils.mapMedia(full.message, message);
@@ -278,6 +281,8 @@ public class AyuMessagesController {
         }
         for (EditedMessage revision : editedMessageDao.getRecentRevisions(userId, limit)) {
             if (revision == null) continue;
+            String key = "edited:" + revision.dialogId + ":" + revision.messageId + ":" + revision.entityCreateDate;
+            if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(revision, message, accountId);
             AyuMessageUtils.mapMedia(revision, message);
@@ -292,8 +297,11 @@ public class AyuMessagesController {
 
     public List<HistoryEntry> getRecentHistoryForDialog(long userId, int accountId, long dialogId, int limit) {
         ArrayList<HistoryEntry> result = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
         for (DeletedMessageFull full : deletedMessageDao.getRecentMessagesForDialog(userId, dialogId, limit)) {
             if (full == null || full.message == null) continue;
+            String key = "deleted:" + full.message.messageId;
+            if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(full.message, message, accountId);
             AyuMessageUtils.mapMedia(full.message, message);
@@ -303,6 +311,8 @@ public class AyuMessagesController {
         }
         for (EditedMessage revision : editedMessageDao.getRecentRevisionsForDialog(userId, dialogId, limit)) {
             if (revision == null) continue;
+            String key = "edited:" + revision.messageId + ":" + revision.entityCreateDate;
+            if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(revision, message, accountId);
             AyuMessageUtils.mapMedia(revision, message);
