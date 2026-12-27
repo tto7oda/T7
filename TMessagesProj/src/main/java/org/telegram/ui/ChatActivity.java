@@ -28979,7 +28979,7 @@ public class ChatActivity extends BaseFragment implements
                 // Capture the exact in-memory payload before Telegram removes it from the chat lists.
                 com.radolyn.ayugram.messages.AyuHistoryHook.captureDeletedMessage(currentAccount, dialog_id, obj.messageOwner);
                 boolean savedInRoom = com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
-                        .hasSavedDeletedMessage(UserConfig.getInstance(currentAccount).clientUserId, dialog_id, mid);
+                        .hasSavedDeletedMessage(currentAccount, UserConfig.getInstance(currentAccount).clientUserId, dialog_id, mid);
                 int visibleIndex = chatAdapter != null && chatAdapter.isFiltered && filteredMessagesDict != null
                         ? chatAdapter.filteredMessages.indexOf(filteredMessagesDict.get(mid))
                         : messages.indexOf(obj);
