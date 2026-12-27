@@ -21,7 +21,6 @@ import com.radolyn.ayugram.database.entities.DeletedMessage;
 import com.radolyn.ayugram.database.entities.DeletedMessageFull;
 import com.radolyn.ayugram.database.entities.DeletedMessageReaction;
 import com.radolyn.ayugram.database.entities.EditedMessage;
-import com.radolyn.ayugram.proprietary.AyuMessageUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.NotificationCenter;
@@ -30,6 +29,8 @@ import org.telegram.tgnet.TLRPC;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashSet;
 
 public class AyuMessagesController {
     public static final String attachmentsSubfolder = "Saved Attachments";
@@ -233,6 +234,91 @@ public class AyuMessagesController {
                 } catch (Exception e) {
                     Log.e("AyuGram", "failed to delete file " + msg.message.mediaPath, e);
                 }
+            }
+        }
+    }
+
+
+    public static final class HistoryEntry {
+        public final TLRPC.Message message;
+        public final int eventType;
+        public final int eventDate;
+
+        public HistoryEntry(TLRPC.Message message, int eventType, int eventDate) {
+            this.message = message;
+            this.eventType = eventType;
+            this.eventDate = eventDate;
+        }
+    }
+
+    public List<HistoryEntry> getRecentHistory(long userId, int accountId, int limit) {
+        ArrayList<HistoryEntry> result = new ArrayList<>();
+        for (DeletedMessageFull full : deletedMessageDao.getRecentMessages(userId, limit)) {
+            if (full == null || full.message == null) continue;
+            TLRPC.Message message = new TLRPC.TL_message();
+            AyuMessageUtils.map(full.message, message, accountId);
+            AyuMessageUtils.mapMedia(full.message, message);
+            message.date = full.message.entityCreateDate;
+            message.edit_hide = true;
+            result.add(new HistoryEntry(message, 0, full.message.entityCreateDate));
+        }
+        for (EditedMessage revision : editedMessageDao.getRecentRevisions(userId, limit)) {
+            if (revision == null) continue;
+            TLRPC.Message message = new TLRPC.TL_message();
+            AyuMessageUtils.map(revision, message, accountId);
+            AyuMessageUtils.mapMedia(revision, message);
+            message.date = revision.entityCreateDate;
+            message.edit_hide = true;
+            result.add(new HistoryEntry(message, 1, revision.entityCreateDate));
+        }
+        result.sort((a, b) -> Integer.compare(b.eventDate, a.eventDate));
+        if (result.size() > limit) return new ArrayList<>(result.subList(0, limit));
+        return result;
+    }
+
+    public boolean importLegacyHistory(int accountId, long dialogId, TLRPC.Message message, int eventType, int eventDate) {
+        if (message == null) return true;
+        try {
+            int topicId = org.telegram.messenger.MessageObject.getTopicId(message, false);
+            AyuSavePreferences prefs = new AyuSavePreferences(message, accountId, dialogId, topicId, message.id, eventDate);
+            if (eventType == 0) {
+                if (deletedMessageDao.exists(prefs.getUserId(), dialogId, topicId, message.id)) return true;
+                DeletedMessage deleted = new DeletedMessage();
+                AyuMessageUtils.map(prefs, deleted);
+                AyuMessageUtils.mapMedia(prefs, deleted, true);
+                deletedMessageDao.insert(deleted);
+            } else {
+                if (editedMessageDao.exists(prefs.getUserId(), dialogId, message.id, eventDate)) return true;
+                EditedMessage edited = new EditedMessage();
+                AyuMessageUtils.map(prefs, edited);
+                AyuMessageUtils.mapMedia(prefs, edited, true);
+                editedMessageDao.insert(edited);
+            }
+            return true;
+        } catch (Exception e) {
+            FileLog.e("T7 legacy history import failed", e);
+            return false;
+        }
+    }
+
+    public void clearHistory(long userId) {
+        HashSet<String> paths = new HashSet<>();
+        for (DeletedMessage message : deletedMessageDao.getAllForUser(userId)) {
+            if (!TextUtils.isEmpty(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath)) paths.add(message.hqThumbPath);
+        }
+        for (EditedMessage message : editedMessageDao.getAllForUser(userId)) {
+            if (!TextUtils.isEmpty(message.mediaPath)) paths.add(message.mediaPath);
+            if (!TextUtils.isEmpty(message.hqThumbPath)) paths.add(message.hqThumbPath);
+        }
+        deletedMessageDao.deleteAllForUser(userId);
+        editedMessageDao.deleteAllForUser(userId);
+        for (String path : paths) {
+            try {
+                File file = new File(path);
+                if (file.isFile()) file.delete();
+            } catch (Exception e) {
+                Log.e("AyuGram", "failed to remove history attachment " + path, e);
             }
         }
     }

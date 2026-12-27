@@ -33,6 +33,16 @@ public interface DeletedMessageDao {
     @Query("SELECT * FROM deletedmessage WHERE userId = :userId AND dialogId = :dialogId AND groupedId = :groupedId ORDER BY messageId")
     List<DeletedMessageFull> getMessagesGrouped(long userId, long dialogId, long groupedId);
 
+    @Transaction
+    @Query("SELECT * FROM deletedmessage WHERE userId = :userId ORDER BY entityCreateDate DESC LIMIT :limit")
+    List<DeletedMessageFull> getRecentMessages(long userId, int limit);
+
+    @Query("SELECT * FROM deletedmessage WHERE userId = :userId")
+    List<DeletedMessage> getAllForUser(long userId);
+
+    @Query("DELETE FROM deletedmessage WHERE userId = :userId")
+    void deleteAllForUser(long userId);
+
     @Insert
     long insert(DeletedMessage msg);
 

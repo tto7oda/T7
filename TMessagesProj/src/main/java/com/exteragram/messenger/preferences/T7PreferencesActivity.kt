@@ -34,6 +34,8 @@ import android.widget.Switch
 import android.widget.TextView
 import com.exteragram.messenger.*
 import com.exteragram.messenger.T7GhostMode
+import com.radolyn.ayugram.AyuConfig
+import com.radolyn.ayugram.messages.AyuMessagesController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.appicons.ui.AppIconsActivity
 import com.exteragram.messenger.icons.ui.IconPacksActivity
@@ -60,9 +62,6 @@ class T7PreferencesActivity : BaseFragment() {
 
     private val preferences by lazy {
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-    }
-    private val historyPreferences by lazy {
-        context.getSharedPreferences("t7_history", Context.MODE_PRIVATE)
     }
 
     private fun profileCosmeticKey(name: String): String =
@@ -385,8 +384,13 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
-        switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых и изменённых сообщений", historyPreferences.getBoolean("save_deleted_messages", false)) {
-            historyPreferences.edit().putBoolean("save_deleted_messages", it).apply()
+        switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых сообщений в Ayu Room", AyuConfig.saveDeletedMessages) {
+            AyuConfig.saveDeletedMessages = it
+            AyuConfig.editor.putBoolean("saveDeletedMessages", it).apply()
+        }
+        switchRow(context, group, "Сохранять историю изменений", "Хранить предыдущие версии отредактированных сообщений", AyuConfig.saveMessagesHistory) {
+            AyuConfig.saveMessagesHistory = it
+            AyuConfig.editor.putBoolean("saveMessagesHistory", it).apply()
         }
         actionRow(context, group, "Открыть историю", "Просмотреть сохранённые события и содержимое", action = { showT7MessageHistory() })
         actionRow(context, group, "Очистить историю", "Удалить все сохранённые записи", danger = true, action = {
@@ -395,7 +399,7 @@ class T7PreferencesActivity : BaseFragment() {
                 .setMessage("Все сохранённые записи будут удалены без возможности восстановления.")
                 .setNegativeButton("Отмена", null)
                 .setPositiveButton("Очистить") { _, _ ->
-                    MessagesStorage.getInstance(currentAccount).clearT7MessageHistory { }
+                    AyuMessagesController.getInstance().clearHistory(UserConfig.getInstance(currentAccount).clientUserId)
                 }
                 .show()
         })
@@ -1271,36 +1275,44 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun showT7MessageHistory() {
-        MessagesStorage.getInstance(currentAccount).getT7MessageHistory { entries ->
-            if (entries.isEmpty()) {
-                showDialog(T7DarkMenu.create(
-                    context,
-                    AlertDialog.Builder(context, resourceProvider),
-                    "История T7",
-                    listOf(T7DarkMenu.Row("empty", "empty", "История пока пуста")),
-                    onAction = { }
-                ))
-                return@getT7MessageHistory
-            }
-            val rows = entries.mapIndexed { index, entry ->
-                val edited = entry.eventType == 1
-                T7DarkMenu.Row(
-                    "entry:$index",
-                    if (edited) "edited" else "deleted",
-                    if (edited) "Сообщение изменено" else "Сообщение удалено",
-                    getT7HistoryPreview(entry.message),
-                    alertIcon = !edited
-                )
-            }
+        MessagesStorage.getInstance(currentAccount).migrateT7MessageHistoryToAyuRoom {
+            val userId = UserConfig.getInstance(currentAccount).clientUserId
+            val entries = AyuMessagesController.getInstance().getRecentHistory(userId, currentAccount, 100)
+            showT7MessageHistoryEntries(entries)
+        }
+    }
+
+    private fun showT7MessageHistoryEntries(entries: List<AyuMessagesController.HistoryEntry>) {
+        if (entries.isEmpty()) {
             showDialog(T7DarkMenu.create(
                 context,
                 AlertDialog.Builder(context, resourceProvider),
                 "История T7",
-                rows,
-                onAction = { key ->
-                    if (key.startsWith("entry:")) {
-                        val index = key.substringAfter(':').toIntOrNull() ?: return@create
-                        val entry = entries.getOrNull(index) ?: return@create
+                listOf(T7DarkMenu.Row("empty", "empty", "История пока пуста")),
+                onAction = { }
+            ))
+            return
+        }
+        val rows = entries.mapIndexed { index, entry ->
+            val edited = entry.eventType == 1
+            T7DarkMenu.Row(
+                "entry:$index",
+                if (edited) "edited" else "deleted",
+                if (edited) "Сообщение изменено" else "Сообщение удалено",
+                getT7HistoryPreview(entry.message),
+                alertIcon = !edited
+            )
+        }
+        showDialog(T7DarkMenu.create(
+            context,
+            AlertDialog.Builder(context, resourceProvider),
+            "История T7",
+            rows,
+            onAction = { key ->
+                if (key.startsWith("entry:")) {
+                    val index = key.substringAfter(':').toIntOrNull()
+                    val entry = if (index == null) null else entries.getOrNull(index)
+                    if (entry != null) {
                         val edited = entry.eventType == 1
                         showDialog(T7DarkMenu.create(
                             context,
@@ -1316,8 +1328,8 @@ class T7PreferencesActivity : BaseFragment() {
                         ))
                     }
                 }
-            ))
-        }
+            }
+        ))
     }
 
 }

@@ -36,6 +36,18 @@ public interface EditedMessageDao {
     @Query("SELECT * FROM editedmessage WHERE userId = :userId AND entityCreateDate > :fromDate ORDER BY entityCreateDate LIMIT 50 OFFSET :offset")
     List<EditedMessage> getForSync(long userId, long fromDate, int offset);
 
+    @Query("SELECT * FROM editedmessage WHERE userId = :userId ORDER BY entityCreateDate DESC LIMIT :limit")
+    List<EditedMessage> getRecentRevisions(long userId, int limit);
+
+    @Query("SELECT * FROM editedmessage WHERE userId = :userId")
+    List<EditedMessage> getAllForUser(long userId);
+
+    @Query("SELECT EXISTS(SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId AND entityCreateDate = :eventDate)")
+    boolean exists(long userId, long dialogId, int messageId, int eventDate);
+
+    @Query("DELETE FROM editedmessage WHERE userId = :userId")
+    void deleteAllForUser(long userId);
+
     @Insert
     void insert(EditedMessage revision);
 }

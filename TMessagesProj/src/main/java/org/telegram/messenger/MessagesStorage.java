@@ -8,6 +8,10 @@
 
 package org.telegram.messenger;
 
+import com.radolyn.ayugram.AyuConfig;
+import com.radolyn.ayugram.messages.AyuHistoryHook;
+import com.radolyn.ayugram.messages.AyuMessagesController;
+
 import static org.telegram.messenger.MessagesController.LOAD_AROUND_DATE;
 import static org.telegram.messenger.MessagesController.LOAD_AROUND_MESSAGE;
 import static org.telegram.messenger.MessagesController.LOAD_BACKWARD;
@@ -14945,8 +14949,8 @@ public class MessagesStorage extends BaseController {
                                 }
                             }
                         }
-                        boolean saveT7History = captureT7History && isT7DeletedHistoryEnabled(did);
-                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !saveT7History) {
+                        boolean saveAyuHistory = captureT7History && AyuConfig.saveDeletedMessageFor(currentAccount, did);
+                        if (!DialogObject.isEncryptedDialog(did) && !deleteFiles && did != currentUser && !saveAyuHistory) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(1);
@@ -14955,7 +14959,7 @@ public class MessagesStorage extends BaseController {
                             if (message != null) {
                                 message.readAttachPath(data, currentUser);
                                 if (saveT7History) {
-                                    saveT7MessageHistory(did, message, 0);
+                                    AyuHistoryHook.captureDeletedMessage(currentAccount, did, message);
                                 }
                                 if (deletedMessages != null) {
                                     deletedMessages.add(message);
@@ -15786,171 +15790,73 @@ public class MessagesStorage extends BaseController {
         return null;
     }
 
-    public void saveT7EditedMessageHistory(long dialogId, int messageId) {
-        if (!isT7DeletedHistoryEnabled(dialogId)) {
+    public void saveAyuEditedMessageHistory(long dialogId, int messageId) {
+        if (!AyuConfig.saveEditedMessageFor(currentAccount, dialogId)) {
             return;
         }
         storageQueue.postRunnable(() -> {
             TLRPC.Message previousMessage = getMessageInternal(dialogId, messageId);
             if (previousMessage != null) {
-                saveT7MessageHistory(dialogId, previousMessage, 1);
+                AyuHistoryHook.persistEditedSnapshot(currentAccount, dialogId, previousMessage);
             }
         });
     }
 
-    private boolean isT7DeletedHistoryEnabled() {
-        return ApplicationLoader.applicationContext != null
-                && ApplicationLoader.applicationContext
-                .getSharedPreferences("t7_history", 0)
-                .getBoolean("save_deleted_messages", false);
-    }
-
-    private boolean isT7DeletedHistoryEnabled(long dialogId) {
-        if (ApplicationLoader.applicationContext == null) {
-            return false;
-        }
-        SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences("t7_history", 0);
-        String suffix = Long.toString(dialogId);
-        if (prefs.getBoolean("exclude_save_" + suffix, false)) {
-            return false;
-        }
-        return prefs.getBoolean("save_deleted_messages_" + suffix,
-                prefs.getBoolean("save_deleted_messages", false));
-    }
-
-    private void saveT7MessageHistory(long dialogId, TLRPC.Message message, int eventType) {
-        if (message == null) {
-            return;
-        }
-        SQLitePreparedStatement statement = null;
-        NativeByteBuffer buffer = null;
-        try {
-            database.executeFast("CREATE TABLE IF NOT EXISTS t7_message_history (id INTEGER PRIMARY KEY AUTOINCREMENT, dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, event_type INTEGER NOT NULL, event_date INTEGER NOT NULL, data BLOB NOT NULL)").stepThis().dispose();
-            buffer = new NativeByteBuffer(message.getObjectSize());
-            message.serializeToStream(buffer);
-            statement = database.executeFast("INSERT INTO t7_message_history (dialog_id, message_id, event_type, event_date, data) VALUES (?, ?, ?, ?, ?)");
-            statement.requery();
-            statement.bindLong(1, dialogId);
-            statement.bindInteger(2, message.id);
-            statement.bindInteger(3, eventType);
-            statement.bindInteger(4, (int) (System.currentTimeMillis() / 1000L));
-            statement.bindByteBuffer(5, buffer);
-            statement.step();
-        } catch (Exception e) {
-            FileLog.e(e);
-        } finally {
-            if (statement != null) {
-                statement.dispose();
-            }
-            if (buffer != null) {
-                buffer.reuse();
-            }
-        }
-    }
-
-    public static class T7MessageHistoryEntry {
-        public final TLRPC.Message message;
-        public final int eventType;
-        public final int eventDate;
-
-        public T7MessageHistoryEntry(TLRPC.Message message, int eventType, int eventDate) {
-            this.message = message;
-            this.eventType = eventType;
-            this.eventDate = eventDate;
-        }
-    }
-
-    private void ensureT7HistoryTable() throws SQLiteException {
-        database.executeFast("CREATE TABLE IF NOT EXISTS t7_message_history (id INTEGER PRIMARY KEY AUTOINCREMENT, dialog_id INTEGER NOT NULL, message_id INTEGER NOT NULL, event_type INTEGER NOT NULL, event_date INTEGER NOT NULL, data BLOB NOT NULL)").stepThis().dispose();
-    }
-
-    public void getT7MessageHistory(Utilities.Callback<ArrayList<T7MessageHistoryEntry>> callback) {
+    /**
+     * Imports the old T7 SQLite history into the existing Ayu Room database.
+     * The old table is dropped only when every row is imported or already present.
+     */
+    public void migrateT7MessageHistoryToAyuRoom(Runnable callback) {
         storageQueue.postRunnable(() -> {
-            ArrayList<T7MessageHistoryEntry> entries = new ArrayList<>();
             SQLiteCursor cursor = null;
+            boolean success = true;
+            boolean tableExists = false;
             try {
-                ensureT7HistoryTable();
-                cursor = database.queryFinalized("SELECT event_type, event_date, data FROM t7_message_history ORDER BY id DESC LIMIT 100");
-                while (cursor.next()) {
-                    NativeByteBuffer data = cursor.byteBufferValue(2);
-                    if (data == null) {
-                        continue;
+                cursor = database.queryFinalized("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 't7_message_history'");
+                tableExists = cursor.next();
+                cursor.dispose();
+                cursor = null;
+
+                if (tableExists) {
+                    cursor = database.queryFinalized("SELECT dialog_id, message_id, event_type, event_date, data FROM t7_message_history ORDER BY id ASC");
+                    while (cursor.next()) {
+                        NativeByteBuffer data = cursor.byteBufferValue(4);
+                        if (data == null) {
+                            success = false;
+                            continue;
+                        }
+                        try {
+                            TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                            if (message == null) {
+                                success = false;
+                            } else {
+                                message.readAttachPath(data, getUserConfig().getClientUserId());
+                                if (!AyuMessagesController.getInstance().importLegacyHistory(
+                                        currentAccount, cursor.longValue(0), message,
+                                        cursor.intValue(2), cursor.intValue(3))) {
+                                    success = false;
+                                }
+                            }
+                        } catch (Exception e) {
+                            success = false;
+                            FileLog.e("T7 legacy history row migration failed", e);
+                        } finally {
+                            data.reuse();
+                        }
                     }
-                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                    if (message != null) {
-                        entries.add(new T7MessageHistoryEntry(message, cursor.intValue(0), cursor.intValue(1)));
-                    }
-                    data.reuse();
-                }
-            } catch (Exception e) {
-                FileLog.e(e);
-            } finally {
-                if (cursor != null) {
                     cursor.dispose();
-                }
-            }
-            AndroidUtilities.runOnUIThread(() -> callback.run(entries));
-        });
-    }
-
-
-    public void getT7MessageHistory(long dialogId, Utilities.Callback<ArrayList<T7MessageHistoryEntry>> callback) {
-        storageQueue.postRunnable(() -> {
-            ArrayList<T7MessageHistoryEntry> entries = new ArrayList<>();
-            SQLiteCursor cursor = null;
-            try {
-                ensureT7HistoryTable();
-                cursor = database.queryFinalized(String.format(Locale.US,
-                        "SELECT event_type, event_date, data FROM t7_message_history WHERE dialog_id = %d ORDER BY id DESC LIMIT 200",
-                        dialogId));
-                while (cursor.next()) {
-                    NativeByteBuffer data = cursor.byteBufferValue(2);
-                    if (data == null) {
-                        continue;
+                    cursor = null;
+                    if (success) {
+                        database.executeFast("DROP TABLE IF EXISTS t7_message_history").stepThis().dispose();
                     }
-                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                    if (message != null) {
-                        entries.add(new T7MessageHistoryEntry(message, cursor.intValue(0), cursor.intValue(1)));
-                    }
-                    data.reuse();
                 }
             } catch (Exception e) {
-                FileLog.e(e);
+                success = false;
+                FileLog.e("T7 legacy history migration failed", e);
             } finally {
-                if (cursor != null) {
-                    cursor.dispose();
-                }
+                if (cursor != null) cursor.dispose();
             }
-            AndroidUtilities.runOnUIThread(() -> callback.run(entries));
-        });
-    }
-
-    public void clearT7MessageHistory(long dialogId, Runnable callback) {
-        storageQueue.postRunnable(() -> {
-            try {
-                ensureT7HistoryTable();
-                database.executeFast(String.format(Locale.US,
-                        "DELETE FROM t7_message_history WHERE dialog_id = %d", dialogId)).stepThis().dispose();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            if (callback != null) {
-                AndroidUtilities.runOnUIThread(callback);
-            }
-        });
-    }
-
-    public void clearT7MessageHistory(Runnable callback) {
-        storageQueue.postRunnable(() -> {
-            try {
-                ensureT7HistoryTable();
-                database.executeFast("DELETE FROM t7_message_history").stepThis().dispose();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            if (callback != null) {
-                AndroidUtilities.runOnUIThread(callback);
-            }
+            if (callback != null) AndroidUtilities.runOnUIThread(callback);
         });
     }
 
