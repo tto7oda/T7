@@ -10,14 +10,77 @@
 package com.radolyn.ayugram.utils;
 
 import android.util.Pair;
+import com.radolyn.ayugram.AyuConfig;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.support.LongSparseIntArray;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tgnet.tl.TL_stories;
 
 public class AyuGhostUtils {
+    /**
+     * Applies Ayu privacy policy to outgoing MTProto requests.
+     * Returning null cancels the request in ConnectionsManager's existing pre-request path.
+     */
+    public static TLObject executePreRequestHook(int accountId, TLObject request) {
+        if (request == null) {
+            return null;
+        }
+
+        if (isReadRequest(request) && !AyuState.getAllowReadPacket()) {
+            return null;
+        }
+
+        if (request instanceof TLRPC.TL_messages_setTyping) {
+            TLRPC.SendMessageAction action = ((TLRPC.TL_messages_setTyping) request).action;
+            if (isUploadAction(action)) {
+                if (!AyuConfig.sendUploadProgress) {
+                    return null;
+                }
+            } else if (!AyuConfig.sendTypingPackets) {
+                return null;
+            }
+        } else if (request instanceof TLRPC.TL_messages_setEncryptedTyping) {
+            if (!AyuConfig.sendTypingPackets) {
+                return null;
+            }
+        }
+
+        // updateStatus(offline=false) announces online presence. offline=true is the
+        // explicit offline signal and must remain allowed when online packets are hidden.
+        if (request instanceof TL_account.updateStatus) {
+            TL_account.updateStatus status = (TL_account.updateStatus) request;
+            if (!AyuConfig.sendOnlinePackets && !status.offline) {
+                return null;
+            }
+        }
+
+        if (request instanceof TL_stories.TL_stories_readStories && !AyuConfig.sendStoryReadPackets) {
+            return null;
+        }
+
+        return request;
+    }
+
+    private static boolean isReadRequest(TLObject request) {
+        return request instanceof TLRPC.TL_messages_readHistory
+                || request instanceof TLRPC.TL_messages_readMessageContents
+                || request instanceof TLRPC.TL_messages_readDiscussion
+                || request instanceof TLRPC.TL_channels_readHistory
+                || request instanceof TLRPC.TL_channels_readMessageContents;
+    }
+
+    private static boolean isUploadAction(TLRPC.SendMessageAction action) {
+        return action instanceof TLRPC.TL_sendMessageUploadPhotoAction
+                || action instanceof TLRPC.TL_sendMessageUploadVideoAction
+                || action instanceof TLRPC.TL_sendMessageUploadAudioAction
+                || action instanceof TLRPC.TL_sendMessageUploadDocumentAction
+                || action instanceof TLRPC.TL_sendMessageUploadRoundAction;
+    }
+
     public static void markReadOnServer(int accountId, int messageId, TLRPC.InputPeer peer) {
         var connectionsManager = ConnectionsManager.getInstance(accountId);
 

@@ -25,6 +25,8 @@ public class AyuConfig {
 
     public static boolean sendReadPackets;
     public static boolean sendOnlinePackets;
+    public static boolean sendTypingPackets;
+    public static boolean sendStoryReadPackets;
     public static boolean sendOfflinePacketAfterOnline;
     public static boolean sendUploadProgress;
     public static boolean useScheduledMessages;
@@ -72,8 +74,26 @@ public class AyuConfig {
             // ~ Ghost essentials
             sendReadPackets = preferences.getBoolean("sendReadPackets", true);
             sendOnlinePackets = preferences.getBoolean("sendOnlinePackets", true);
+            sendTypingPackets = preferences.getBoolean("sendTypingPackets", true);
+            sendStoryReadPackets = preferences.getBoolean("sendStoryReadPackets", true);
             sendUploadProgress = preferences.getBoolean("sendUploadProgress", true);
             sendOfflinePacketAfterOnline = preferences.getBoolean("sendOfflinePacketAfterOnline", false);
+
+            // Migrate the former T7-only privacy toggles into AyuConfig once.
+            if (!preferences.getBoolean("t7GhostPreferencesMigrated", false)) {
+                SharedPreferences legacy = ApplicationLoader.applicationContext.getSharedPreferences("t7_privacy", Activity.MODE_PRIVATE);
+                if (legacy.getBoolean("ghost_mode_enabled", false)) {
+                    sendReadPackets = !legacy.getBoolean("ghost_hide_read_receipts", true);
+                    sendOnlinePackets = !legacy.getBoolean("ghost_hide_online_status", true);
+                    sendTypingPackets = !legacy.getBoolean("ghost_hide_typing", true);
+                    sendOfflinePacketAfterOnline = true;
+                    editor.putBoolean("sendReadPackets", sendReadPackets);
+                    editor.putBoolean("sendOnlinePackets", sendOnlinePackets);
+                    editor.putBoolean("sendTypingPackets", sendTypingPackets);
+                    editor.putBoolean("sendOfflinePacketAfterOnline", true);
+                }
+                editor.putBoolean("t7GhostPreferencesMigrated", true).apply();
+            }
 
             markReadAfterSend = preferences.getBoolean("markReadAfterSend", true);
             useScheduledMessages = preferences.getBoolean("useScheduledMessages", false);
@@ -123,17 +143,22 @@ public class AyuConfig {
     }
 
     public static boolean isGhostModeActive() {
-        return !sendReadPackets && !sendOnlinePackets && !sendUploadProgress && sendOfflinePacketAfterOnline;
+        return !sendReadPackets && !sendOnlinePackets && !sendTypingPackets
+                && !sendUploadProgress && !sendStoryReadPackets && sendOfflinePacketAfterOnline;
     }
 
     public static void setGhostMode(boolean enabled) {
         sendReadPackets = !enabled;
         sendOnlinePackets = !enabled;
+        sendTypingPackets = !enabled;
+        sendStoryReadPackets = !enabled;
         sendUploadProgress = !enabled;
         sendOfflinePacketAfterOnline = enabled;
 
         AyuConfig.editor.putBoolean("sendReadPackets", AyuConfig.sendReadPackets).apply();
         AyuConfig.editor.putBoolean("sendOnlinePackets", AyuConfig.sendOnlinePackets).apply();
+        AyuConfig.editor.putBoolean("sendTypingPackets", AyuConfig.sendTypingPackets).apply();
+        AyuConfig.editor.putBoolean("sendStoryReadPackets", AyuConfig.sendStoryReadPackets).apply();
         AyuConfig.editor.putBoolean("sendUploadProgress", AyuConfig.sendUploadProgress).apply();
         AyuConfig.editor.putBoolean("sendOfflinePacketAfterOnline", AyuConfig.sendOfflinePacketAfterOnline).apply();
     }

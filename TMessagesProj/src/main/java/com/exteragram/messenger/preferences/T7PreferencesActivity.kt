@@ -22,6 +22,7 @@ import android.view.View
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.widget.CompoundButton
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ImageView
@@ -33,7 +34,6 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.exteragram.messenger.*
-import com.exteragram.messenger.T7GhostMode
 import com.radolyn.ayugram.AyuConfig
 import com.radolyn.ayugram.messages.AyuMessagesController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
@@ -74,6 +74,7 @@ class T7PreferencesActivity : BaseFragment() {
     private var toolbarGlassBackground: BlurredBackgroundDrawable? = null
     private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
+    private var ghostOptionsExpanded = false
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
     private var lastCosmeticRefreshAt = 0L
@@ -375,29 +376,57 @@ class T7PreferencesActivity : BaseFragment() {
 
     private fun renderGhost(context: Context, content: LinearLayout) {
         content.addView(text(context, "Режим призрака", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Управляй тем, какие сигналы активности отправляет клиент.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Пять сетевых правил AyuGram. Настройки применяются к исходящим MTProto-запросам.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
-        val group = card(context, content)
-        switchRow(context, group, "Включить режим призрака", "Общий переключатель режима", T7GhostMode.isEnabled()) {
-            T7GhostMode.setEnabled(context, it)
-            buildScreen(context, screenRoot ?: return@switchRow)
+
+        val options = listOf(
+            !AyuConfig.sendReadPackets,
+            !AyuConfig.sendOnlinePackets,
+            !AyuConfig.sendTypingPackets,
+            !AyuConfig.sendUploadProgress,
+            !AyuConfig.sendStoryReadPackets
+        )
+        val selectedCount = options.count { it }
+
+        val master = card(context, content)
+        checkRow(context, master, "Включить режим призрака", "Включает все пять правил", AyuConfig.isGhostModeActive()) { enabled ->
+            AyuConfig.setGhostMode(enabled)
+            screenRoot?.let { buildScreen(context, it) }
         }
-        section(context, content, "КОНТРОЛЬ АКТИВНОСТИ")
-        val controls = card(context, content)
-        switchRow(context, controls, "Скрывать отметки о прочтении", "Не отправлять подтверждения прочтения", T7GhostMode.shouldHideReadReceipts()) {
-            T7GhostMode.setHideReadReceipts(context, it)
+        actionRow(
+            context,
+            master,
+            "Параметры режима · $selectedCount/5",
+            if (ghostOptionsExpanded) "Свернуть список сетевых правил" else "Раскрыть список сетевых правил"
+        ) {
+            ghostOptionsExpanded = !ghostOptionsExpanded
+            screenRoot?.let { buildScreen(context, it) }
         }
-        switchRow(context, controls, "Скрывать статус «В сети»", "Не показывать активность в сети", T7GhostMode.shouldHideOnlineStatus()) {
-            T7GhostMode.setHideOnlineStatus(context, it)
-        }
-        switchRow(context, controls, "Скрывать набор текста", "Не показывать собеседникам индикатор набора", T7GhostMode.shouldHideTyping()) {
-            T7GhostMode.setHideTyping(context, it)
-        }
-        if (!T7GhostMode.isEnabled()) {
-            content.addView(text(context, "Сначала включи режим призрака, чтобы активировать его поведение.", 12f, T7Theme.secondaryTextColor(context), false).apply {
-                setPadding(dp(3f), dp(10f), dp(3f), 0)
-            })
+
+        if (ghostOptionsExpanded) {
+            section(context, content, "СЕТЕВЫЕ ПРАВИЛА")
+            val controls = card(context, content)
+            checkRow(context, controls, "Не отправлять отметки о прочтении", "История, содержимое сообщений и обсуждения", !AyuConfig.sendReadPackets) {
+                AyuConfig.sendReadPackets = !it
+                AyuConfig.editor.putBoolean("sendReadPackets", AyuConfig.sendReadPackets).apply()
+            }
+            checkRow(context, controls, "Не отправлять статус «В сети»", "Блокирует online updateStatus, но пропускает offline=true", !AyuConfig.sendOnlinePackets) {
+                AyuConfig.sendOnlinePackets = !it
+                AyuConfig.editor.putBoolean("sendOnlinePackets", AyuConfig.sendOnlinePackets).apply()
+            }
+            checkRow(context, controls, "Не показывать набор текста", "Обычные и зашифрованные typing-запросы", !AyuConfig.sendTypingPackets) {
+                AyuConfig.sendTypingPackets = !it
+                AyuConfig.editor.putBoolean("sendTypingPackets", AyuConfig.sendTypingPackets).apply()
+            }
+            checkRow(context, controls, "Не показывать прогресс загрузки", "Фото, видео, документы, аудио и круглые видео", !AyuConfig.sendUploadProgress) {
+                AyuConfig.sendUploadProgress = !it
+                AyuConfig.editor.putBoolean("sendUploadProgress", AyuConfig.sendUploadProgress).apply()
+            }
+            checkRow(context, controls, "Не отправлять просмотры историй", "Блокирует stories.readStories", !AyuConfig.sendStoryReadPackets) {
+                AyuConfig.sendStoryReadPackets = !it
+                AyuConfig.editor.putBoolean("sendStoryReadPackets", AyuConfig.sendStoryReadPackets).apply()
+            }
         }
     }
 
@@ -1192,6 +1221,41 @@ class T7PreferencesActivity : BaseFragment() {
             bottomMargin = dp(T7DesignSystem.Space.sm)
         })
         return view
+    }
+
+    private fun checkRow(
+        context: Context,
+        parent: LinearLayout,
+        title: String,
+        subtitle: String,
+        checked: Boolean,
+        onChanged: (Boolean) -> Unit
+    ) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(11f), 0, dp(11f))
+            isClickable = true
+            isFocusable = true
+        }
+        val copy = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, dp(10f), 0)
+        }
+        copy.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
+        copy.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(4f), 0, 0)
+        })
+        val checkBox = CheckBox(context).apply {
+            buttonTintList = ColorStateList.valueOf(T7Theme.accentColor(context))
+            isChecked = checked
+            contentDescription = title
+            setOnCheckedChangeListener { _, value -> onChanged(value) }
+        }
+        row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(checkBox, LinearLayout.LayoutParams(dp(42f), dp(42f)))
+        row.setOnClickListener { checkBox.isChecked = !checkBox.isChecked }
+        parent.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun switchRow(

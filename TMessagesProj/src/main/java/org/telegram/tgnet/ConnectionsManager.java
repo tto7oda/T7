@@ -23,6 +23,7 @@ import com.exteragram.messenger.feed.FeedRequestNormalizer;
 import com.exteragram.messenger.security.SensitivePaymentForms;
 import com.exteragram.messenger.plugins.hooks.PluginsHooks;
 import com.exteragram.messenger.plugins.PluginsController;
+import com.radolyn.ayugram.utils.AyuGhostUtils;
 import com.google.android.gms.tasks.Task;
 import com.google.android.play.core.integrity.IntegrityManager;
 import com.google.android.play.core.integrity.IntegrityManagerFactory;
@@ -477,6 +478,9 @@ public class ConnectionsManager extends BaseController {
             String requestName = object.getClass().getSimpleName();
 
             TLObject modifiedRequest = hooks.executePreRequestHook(requestName, currentAccount, object);
+            if (modifiedRequest != null) {
+                modifiedRequest = AyuGhostUtils.executePreRequestHook(currentAccount, modifiedRequest);
+            }
             if (modifiedRequest == null) {
                 if (BuildVars.LOGS_ENABLED) {
                     FileLog.d("Request cancelled by pre-request hook: " + requestName);
