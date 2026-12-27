@@ -258,9 +258,9 @@ public class BlurredBackgroundProviderImpl {
                     final float alpha = 0.48f;
                     return Theme.multAlpha(colorBg, alpha);
                 })
-                .setStrokeColorTop(0x50FFFFFF, 0x45FFFFFF)
+                .setStrokeColorTop(0x58FFFFFF, 0x58FFFFFF)
                 .setStrokeColorBottom(0x25FFFFFF, 0x22FFFFFF)
-                .setStrokeColorFull((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, r), 0.12f))
+                .setStrokeColorFull((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, r), 0.16f))
                 .setShadowColor(0x20000000, 0x10000000)
                 .setShadowLayer(dpf2(10f), 0, dpf2(2f))
                 .setStrokeWidth(dpf2(0.45f), dpf2(0.45f))
@@ -276,15 +276,17 @@ public class BlurredBackgroundProviderImpl {
     public static BlurredBackgroundProvider simpleActionBar(Theme.ResourcesProvider resourcesProvider) {
         return new BlurredBackgroundProviderBuilder(resourcesProvider)
             .setBackgroundColor((r, isDark) -> {
-                final float alpha = 0.48f;
+                // Keep enough of the captured, moving content visible through the header glass.
+                final float alpha = 0.44f;
                 final int colorBg = Theme.getColor(Theme.key_windowBackgroundGray, r);
                 final int colorTarget = Theme.getColor(Theme.key_windowBackgroundWhite, r);
                 return solveSrcColor(colorBg, colorTarget, alpha);
             })
-            .setStrokeColorTop(0x50FFFFFF, 0x45FFFFFF)
+            .setStrokeColorTop(0x58FFFFFF, 0x58FFFFFF)
             .setStrokeColorBottom(0x25FFFFFF, 0x22FFFFFF)
-            .setShadowColor(0x20000000, 0x10000000)
-            .setShadowLayer(dpf2(12f), 0, dpf2(3f))
+            .setStrokeColorFull((r, isDark) -> Theme.multAlpha(Theme.getColor(Theme.key_glass_defaultIcon, r), 0.16f))
+            .setShadowColor(0x26000000, 0x14000000)
+            .setShadowLayer(dpf2(14f), 0, dpf2(3f))
             .setStrokeWidth(dpf2(0.45f), dpf2(0.45f))
             .build();
     }
