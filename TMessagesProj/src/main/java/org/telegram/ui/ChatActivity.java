@@ -28975,6 +28975,25 @@ public class ChatActivity extends BaseFragment implements
             } else if (PhotoViewer.isPlayingMessageInPip(obj)) {
                 PhotoViewer.getPipInstance().destroyPhotoViewer();
             }
+            if (obj != null && com.radolyn.ayugram.AyuConfig.saveDeletedMessageFor(currentAccount, dialog_id)) {
+                // Capture the exact in-memory payload before Telegram removes it from the chat lists.
+                com.radolyn.ayugram.messages.AyuHistoryHook.captureDeletedMessage(currentAccount, dialog_id, obj.messageOwner);
+                boolean savedInRoom = com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                        .hasSavedDeletedMessage(UserConfig.getInstance(currentAccount).clientUserId, dialog_id, mid);
+                int visibleIndex = chatAdapter != null && chatAdapter.isFiltered && filteredMessagesDict != null
+                        ? chatAdapter.filteredMessages.indexOf(filteredMessagesDict.get(mid))
+                        : messages.indexOf(obj);
+                if (savedInRoom && visibleIndex >= 0) {
+                    obj.t7Deleted = true;
+                    // Keep the original MessageObject, dictionary entry and ordering. The normal
+                    // deletion path remains untouched when Room has no saved payload.
+                    updated = true;
+                    if (chatAdapter != null && !chatAdapter.isFrozen) {
+                        chatAdapter.notifyDataSetChanged(true);
+                    }
+                    continue;
+                }
+            }
             if (loadIndex == 0) {
                 if (pinnedMessageObjects.containsKey(mid)) {
                     pinnedMessageObjects.remove(mid);

@@ -210,6 +210,13 @@ public class AyuMessagesController {
         return deletedMessageDao.getMessage(userId, dialogId, messageId);
     }
 
+    public boolean hasSavedDeletedMessage(long userId, long dialogId, int messageId) {
+        if (!AyuConfig.saveDeletedMessageFor(org.telegram.messenger.UserConfig.selectedAccount, dialogId)) {
+            return false;
+        }
+        return deletedMessageDao.getMessage(userId, dialogId, messageId) != null;
+    }
+
     public List<DeletedMessageFull> getMessages(long userId, long dialogId, long topicId, int startId, int endId, int limit) {
         return deletedMessageDao.getMessages(userId, dialogId, topicId, startId, endId, limit);
     }

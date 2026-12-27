@@ -233,6 +233,8 @@ public class MessageObject {
     public int dateKeyInt;
     public String monthKey;
     public boolean deleted;
+    /** T7 history flag: message was removed remotely but its original payload is retained locally. */
+    public boolean t7Deleted;
     public boolean deletedByThanos;
     public float audioProgress;
     public float forceSeekTo = -1;

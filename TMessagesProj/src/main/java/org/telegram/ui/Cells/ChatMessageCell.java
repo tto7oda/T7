@@ -23202,7 +23202,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private void drawTimeInternal(Canvas canvas, float alpha, boolean fromParent, float timeX, StaticLayout timeLayout, float timeWidth, boolean drawSelectionBackground) {
-        if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && currentPosition != null) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
+        if ((!drawTime || groupPhotoInvisible) && shouldDrawTimeOnMedia() || timeLayout == null || (currentMessageObject.deleted && !currentMessageObject.t7Deleted && currentPosition != null) || currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
             return;
         }
         if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
@@ -23559,6 +23559,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         canvas.restore();
+
+        if (currentMessageObject != null && currentMessageObject.t7Deleted && drawTimeX > 0 && timeLayout != null) {
+            String deletedMarker = com.radolyn.ayugram.AyuConfig.getDeletedMark();
+            if (deletedMarker == null || deletedMarker.trim().isEmpty()) {
+                deletedMarker = "×";
+            }
+            Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            markerPaint.setTextSize(dp(11));
+            markerPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            markerPaint.setColor(com.exteragram.messenger.preferences.T7Theme.INSTANCE.accentColor(getContext()));
+            markerPaint.setAlpha((int) (255 * Math.max(0f, Math.min(1f, alpha))));
+            canvas.drawText(deletedMarker, drawTimeX - dp(10), drawTimeY + timeLayout.getHeight() - dp(1), markerPaint);
+        }
 
         if (unlockLayout != null) {
             if (unlockX == 0 || unlockY == 0) {

@@ -19808,7 +19808,28 @@ public class MessagesController extends BaseController implements NotificationCe
                     message.attachPath = "";
                 }
 
-                com.radolyn.ayugram.messages.AyuHistoryHook.captureEditedMessage(currentAccount, message.dialog_id, message.id);
+                // The update object already contains the new version. Snapshot the cached
+                // pre-update MessageObject now, before the edit is applied to storage/UI.
+                MessageObject previousVersion = dialogMessagesByIds.get(message.id);
+                if (previousVersion == null || previousVersion.messageOwner == null
+                        || previousVersion.messageOwner.dialog_id != message.dialog_id) {
+                    ArrayList<MessageObject> dialogCachedMessages = dialogMessage.get(message.dialog_id);
+                    if (dialogCachedMessages != null) {
+                        for (int previousIndex = dialogCachedMessages.size() - 1; previousIndex >= 0; previousIndex--) {
+                            MessageObject candidate = dialogCachedMessages.get(previousIndex);
+                            if (candidate != null && candidate.getId() == message.id
+                                    && candidate.messageOwner != null
+                                    && candidate.messageOwner.dialog_id == message.dialog_id) {
+                                previousVersion = candidate;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (previousVersion != null && previousVersion.messageOwner != null) {
+                    com.radolyn.ayugram.messages.AyuHistoryHook.persistEditedSnapshot(
+                            currentAccount, message.dialog_id, previousVersion.messageOwner);
+                }
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
                     getSendMessagesHelper().onMessageEdited(message);
