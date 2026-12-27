@@ -8,7 +8,7 @@
       "title": "T7 · Obsidian Purple & Wine",
       "background": "@color/t7_icon_default",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -18,7 +18,7 @@
       "title": "T7 · Mint Jade & Ice",
       "background": "@color/t7_icon_mint_jade",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -28,7 +28,7 @@
       "title": "T7 · Deep Teal & Black",
       "background": "@color/t7_icon_deep_teal",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -38,7 +38,7 @@
       "title": "T7 · Carbon & Dark Graphite",
       "background": "@color/t7_icon_carbon",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -48,7 +48,7 @@
       "title": "T7 · Monochrome Platinum & Silver",
       "background": "@color/t7_icon_monochrome_platinum",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -58,7 +58,7 @@
       "title": "T7 · Midnight Violet & Black",
       "background": "@color/t7_icon_midnight_violet",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -68,7 +68,7 @@
       "title": "T7 · Cyberpunk Neon Cyan",
       "background": "@color/t7_icon_cyberpunk_cyan",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -78,7 +78,7 @@
       "title": "T7 · Sunset Amber & Bronze",
       "background": "@color/t7_icon_sunset_amber",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -88,7 +88,7 @@
       "title": "T7 · Ice Crystal & Aurora",
       "background": "@color/t7_icon_ice_aurora",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -98,7 +98,7 @@
       "title": "T7 · Oni Crimson & Ruby",
       "background": "@color/t7_icon_oni_crimson",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -108,7 +108,7 @@
       "title": "T7 · Emerald Forest & Gold",
       "background": "@color/t7_icon_emerald_gold",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     },
@@ -118,7 +118,7 @@
       "title": "T7 · Cosmic Blue & Indigo",
       "background": "@color/t7_icon_cosmic_blue",
       "foreground": "t7/foreground.svg",
-      "monochrome": "@drawable/t7_launcher_monochrome",
+      "monochrome": "t7/monochrome.svg",
       "round": true,
       "author": "T7"
     }
