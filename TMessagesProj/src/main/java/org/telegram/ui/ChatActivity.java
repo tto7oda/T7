@@ -46892,10 +46892,11 @@ public class ChatActivity extends BaseFragment implements
             com.radolyn.ayugram.messages.AyuMessagesController.HistoryEntry entry = entries.get(i);
             boolean edited = entry.eventType == 1;
             ActionBarMenuSubItem row = new ActionBarMenuSubItem(context, false, false, themeDelegate);
-            row.setTextAndIcon(edited ? "Изменённое сообщение" : "Удалённое сообщение",
+            row.setTextAndIcon(getT7HistoryDialogTitle(entry.message.dialog_id) + " · " + (edited ? "Изменено" : "Удалено"),
                     edited ? R.drawable.msg_edit : R.drawable.msg_delete);
-            row.setSubtext(getT7HistoryPreview(entry.message));
-            row.setItemHeight(60);
+            row.setSubtext(getT7HistoryDate(entry.eventDate) + " · " + getT7HistoryMediaLabel(entry.message) + " · " + getT7HistoryPreview(entry.message));
+            row.setMultiline(true);
+            row.setItemHeight(72);
             row.setOnClickListener(v -> openT7HistoryDetail(entries.get(entryIndex)));
             root.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         }
@@ -46914,13 +46915,83 @@ public class ChatActivity extends BaseFragment implements
         root.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         TextView body = new TextView(context);
-        body.setText(getT7HistoryPreview(entry.message));
+        StringBuilder details = new StringBuilder();
+        details.append(getT7HistoryDialogTitle(entry.message.dialog_id)).append("\n");
+        details.append(entry.eventType == 1 ? "ИЗМЕНЕНО" : "УДАЛЕНО").append(" · ").append(getT7HistoryDate(entry.eventDate)).append("\n");
+        details.append(getT7HistoryMediaLabel(entry.message)).append("\n\n");
+        details.append(getT7HistoryPreview(entry.message));
+        if (entry.message.media != null && !TextUtils.isEmpty(entry.message.attachPath)) {
+            details.append("\n\nФайл: ").append(entry.message.attachPath);
+        }
+        body.setText(details.toString());
         body.setTextSize(14);
         body.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
         body.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(20));
+        body.setTextIsSelectable(true);
         root.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        if (entry.eventType == 1) {
+            java.util.List<com.radolyn.ayugram.database.entities.EditedMessage> revisions =
+                    com.radolyn.ayugram.messages.AyuMessagesController.getInstance().getRevisions(
+                            UserConfig.getInstance(currentAccount).clientUserId,
+                            entry.message.dialog_id, entry.message.id);
+            if (revisions != null && !revisions.isEmpty()) {
+                TextView heading = new TextView(context);
+                heading.setText("Предыдущие версии");
+                heading.setTextSize(14);
+                heading.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+                heading.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(12), AndroidUtilities.dp(18), AndroidUtilities.dp(6));
+                root.addView(heading, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                for (int i = 0; i < revisions.size(); i++) {
+                    com.radolyn.ayugram.database.entities.EditedMessage revision = revisions.get(i);
+                    TextView previous = new TextView(context);
+                    previous.setText(getT7HistoryDate((int) revision.entityCreateDate) + "\n" + (TextUtils.isEmpty(revision.text) ? getT7HistoryMediaLabel(entry.message) : revision.text));
+                    previous.setTextSize(13);
+                    previous.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+                    previous.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(8));
+                    previous.setTextIsSelectable(true);
+                    root.addView(previous, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+                }
+            }
+        }
         int index = headerItem.getPopupLayout().addViewToSwipeBack(root);
         headerItem.getPopupLayout().getSwipeBack().openForeground(index);
+    }
+
+    private String getT7HistoryDialogTitle(long historyDialogId) {
+        org.telegram.messenger.MessagesController controller = org.telegram.messenger.MessagesController.getInstance(currentAccount);
+        if (historyDialogId < 0) {
+            TLRPC.Chat chat = controller.getChat(-historyDialogId);
+            return chat != null && !TextUtils.isEmpty(chat.title) ? chat.title : "Группа";
+        }
+        TLRPC.User user = controller.getUser(historyDialogId);
+        if (user != null) {
+            String name = ((user.first_name == null ? "" : user.first_name) + " " + (user.last_name == null ? "" : user.last_name)).trim();
+            return TextUtils.isEmpty(name) ? "Пользователь" : name;
+        }
+        return "Избранное";
+    }
+
+    private String getT7HistoryDate(int timestamp) {
+        return new java.text.SimpleDateFormat("dd.MM.yyyy, HH:mm", java.util.Locale.getDefault())
+                .format(new java.util.Date(timestamp * 1000L));
+    }
+
+    private String getT7HistoryMediaLabel(TLRPC.Message message) {
+        if (message == null || message.media == null) return "Текст";
+        if (message.media instanceof TLRPC.TL_messageMediaPhoto) return "Фото";
+        if (message.media instanceof TLRPC.TL_messageMediaDocument) {
+            TLRPC.Document document = message.media.document;
+            if (document != null && document.attributes != null) {
+                for (TLRPC.DocumentAttribute attribute : document.attributes) {
+                    if (attribute instanceof TLRPC.TL_documentAttributeSticker) return "Стикер";
+                    if (attribute instanceof TLRPC.TL_documentAttributeVideo) return "Видео";
+                }
+            }
+            return "Файл";
+        }
+        if (message.media instanceof TLRPC.TL_messageMediaWebPage) return "Ссылка";
+        return "Вложение";
     }
 
     private String getT7HistoryPreview(TLRPC.Message message) {
