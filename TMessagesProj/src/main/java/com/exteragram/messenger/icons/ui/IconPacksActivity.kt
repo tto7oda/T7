@@ -32,6 +32,7 @@ import com.exteragram.messenger.icons.ui.components.IconPackCell
 import com.exteragram.messenger.icons.ui.components.NewIconPackBottomSheet
 import com.exteragram.messenger.icons.ui.picker.IconPickerController
 import com.exteragram.messenger.preferences.BasePreferencesActivity
+import com.exteragram.messenger.preferences.T7DesignSystem
 import com.exteragram.messenger.icons.saveIconPacksLayout
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
@@ -78,6 +79,7 @@ class IconPacksActivity : BasePreferencesActivity(), NotificationCenter.Notifica
 
     override fun createView(context: Context): View {
         val view = super.createView(context)
+        view.background = T7DesignSystem.pageBackground(context)
 
         floatingButton = FragmentFloatingButton(context, resourceProvider)
         floatingButton.imageView.setImageResource(R.drawable.msg_add)

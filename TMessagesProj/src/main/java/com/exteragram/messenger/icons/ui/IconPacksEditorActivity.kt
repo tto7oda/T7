@@ -28,6 +28,7 @@ import com.exteragram.messenger.icons.IconPack
 import com.exteragram.messenger.icons.ui.components.NewIconPackBottomSheet
 import com.exteragram.messenger.icons.ui.picker.IconPickerController
 import com.exteragram.messenger.preferences.BasePreferencesActivity
+import com.exteragram.messenger.preferences.T7DesignSystem
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LocaleController.getString
@@ -79,6 +80,7 @@ open class IconPacksEditorActivity(private var iconPack: IconPack?) : BasePrefer
 
     override fun createView(context: Context): View {
         val view = super.createView(context)
+        view.background = T7DesignSystem.pageBackground(context)
 
         val menu = actionBar.createMenu()
         val searchItem = menu.addItem(0, R.drawable.outline_header_search)
