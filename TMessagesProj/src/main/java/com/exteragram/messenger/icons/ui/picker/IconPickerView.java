@@ -55,6 +55,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.icons.IconManager;
 import com.exteragram.messenger.icons.IconPack;
+import com.exteragram.messenger.preferences.T7DesignSystem;
 import com.exteragram.messenger.icons.ui.IconPacksEditorActivity;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -363,7 +364,7 @@ public class IconPickerView extends FrameLayout implements NotificationCenter.No
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
         if (child == bigLayout) {
-            canvas.drawColor(Color.argb((int)(0x7A * bigLayout.getAlpha()), 0, 0, 0));
+            // The T7 Aurora wallpaper is the panel background; no opaque black scrim.
         }
         return super.drawChild(canvas, child, drawingTime);
     }
@@ -412,7 +413,7 @@ public class IconPickerView extends FrameLayout implements NotificationCenter.No
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(Theme.getColor(Theme.key_dialogBackground));
         bg.setCornerRadius(dp(10));
-        bigLayout.setBackground(bg);
+        bigLayout.setBackground(T7DesignSystem.pageBackground(getContext()));
         bigLayout.setElevation(dp(4));
 
         if (actionIcon != null) {
@@ -420,7 +421,7 @@ public class IconPickerView extends FrameLayout implements NotificationCenter.No
         }
 
         if (actionBar != null) {
-            actionBar.setBackgroundColor(Theme.getColor(Theme.key_dialogBackground));
+            actionBar.setBackgroundColor(Color.TRANSPARENT);
             actionBar.setTitleColor(Theme.getColor(Theme.key_dialogTextBlack));
             actionBar.setItemsColor(Theme.getColor(Theme.key_dialogTextBlack), false);
             actionBar.setItemsBackgroundColor(Theme.getColor(Theme.key_dialogButtonSelector), false);

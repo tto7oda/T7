@@ -81,6 +81,7 @@ class IconPacksActivity : BasePreferencesActivity(), NotificationCenter.Notifica
 
         floatingButton = FragmentFloatingButton(context, resourceProvider)
         floatingButton.imageView.setImageResource(R.drawable.msg_add)
+        floatingButton.imageView.setColorFilter(android.graphics.Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN)
         floatingButton.contentDescription = getString(R.string.Add)
         floatingButton.setOnClickListener { NewIconPackBottomSheet(this, context).show() }
         (view as? FrameLayout)?.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParams())

@@ -193,20 +193,23 @@ class T7PreferencesActivity : BaseFragment() {
             titleColumn.addView(text(context, "Собственные настройки клиента", 12f, T7Theme.secondaryTextColor(context), false))
         }
         toolbar.addView(titleColumn, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(56f)))
-        applyToolbarGlass(context, toolbar)
 
         if (currentPage == "frames" || currentPage == "banners") {
+            root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(56f)))
+            applyToolbarGlass(context, toolbar)
             renderVirtualCosmeticLibrary(context, root, currentPage)
             animatePageIn(root)
             fragmentView = pageContainer ?: root
             return
         }
 
+        val pageLayer = FrameLayout(context)
+        root.addView(pageLayer, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(context).apply {
             clipToPadding = false
             isFillViewport = true
-            setPadding(dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xs), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
+            setPadding(dp(T7DesignSystem.Space.md), dp(76f), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
+            scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         scroll.setOnTouchListener { _, event ->
@@ -214,7 +217,19 @@ class T7PreferencesActivity : BaseFragment() {
             false
         }
         scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        pageLayer.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        pageLayer.addView(toolbar, FrameLayout.LayoutParams(-1, dp(56f), Gravity.TOP).apply {
+            leftMargin = dp(12f)
+            topMargin = dp(8f)
+            rightMargin = dp(12f)
+        })
+        applyToolbarGlass(context, toolbar)
+        var previousScrollY = 0
+        scroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            val delta = scrollY - previousScrollY
+            if (delta != 0) glassEngine.onScrolled(0, delta)
+            previousScrollY = scrollY
+        }
 
         when (currentPage) {
             "home" -> renderHome(context, content)
@@ -249,6 +264,14 @@ class T7PreferencesActivity : BaseFragment() {
             if (background != null) {
                 background.setBounds(0, 0, root.width, root.height)
                 background.draw(canvas)
+            }
+            val pageLayer = root.getChildAt(0) as? FrameLayout
+            val scroll = pageLayer?.getChildAt(0) as? ScrollView
+            if (scroll != null && scroll.visibility == View.VISIBLE) {
+                canvas.save()
+                canvas.translate(scroll.left.toFloat(), scroll.top.toFloat())
+                scroll.draw(canvas)
+                canvas.restore()
             }
             canvas.restore()
         }
@@ -1224,12 +1247,29 @@ class T7PreferencesActivity : BaseFragment() {
             title.contains("очист", true) || title.contains("сброс", true) -> T7ActionIcon.Kind.RESET
             else -> T7ActionIcon.Kind.GRID
         }
-        val icon = T7ActionIcon(
-            context,
-            iconKind,
-            if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
-            T7Theme.backgroundColor(context)
-        )
+        val icon: View = if (title == "Значок метки") {
+            val markerPreview = when (preferences.getInt("deleted_marker_icon", 1).coerceIn(0, 3)) {
+                0 -> "∅"
+                1 -> "🗑"
+                2 -> "✕"
+                else -> "👁"
+            }
+            TextView(context).apply {
+                text = markerPreview
+                gravity = Gravity.CENTER
+                textSize = 19f
+                setTextColor(T7Theme.accentColor(context))
+                background = T7DesignSystem.rounded(context, T7Theme.surfaceColor(context), 13f, T7Theme.strokeColor(context))
+                contentDescription = "Выбранный значок метки: $markerPreview"
+            }
+        } else {
+            T7ActionIcon(
+                context,
+                iconKind,
+                if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
+                T7Theme.backgroundColor(context)
+            )
+        }
         row.addView(icon, LinearLayout.LayoutParams(dp(42f), dp(42f)).apply { marginEnd = dp(12f) })
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
