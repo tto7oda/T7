@@ -27,7 +27,6 @@ public class AyuData {
     public static void create() {
         database = Room.databaseBuilder(ApplicationLoader.applicationContext, AyuDatabase.class, AyuConstants.AYU_DATABASE)
                 .allowMainThreadQueries()
-                .fallbackToDestructiveMigration()
                 .build();
 
         editedMessageDao = database.editedMessageDao();
