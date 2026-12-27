@@ -26,25 +26,18 @@ public class AyuGhostUtils {
      * Returning null cancels the request in ConnectionsManager's existing pre-request path.
      */
     public static TLObject executePreRequestHook(int accountId, TLObject request) {
-        if (request == null) {
-            return null;
+        if (request == null || org.telegram.messenger.ApplicationLoader.applicationContext == null) {
+            return request;
         }
 
         if (isReadRequest(request) && !AyuState.getAllowReadPacket()) {
             return null;
         }
 
-        if (request instanceof TLRPC.TL_messages_setTyping) {
-            TLRPC.SendMessageAction action = ((TLRPC.TL_messages_setTyping) request).action;
-            if (isUploadAction(action)) {
-                if (!AyuConfig.sendUploadProgress) {
-                    return null;
-                }
-            } else if (!AyuConfig.sendTypingPackets) {
-                return null;
-            }
-        } else if (request instanceof TLRPC.TL_messages_setEncryptedTyping) {
-            if (!AyuConfig.sendTypingPackets) {
+        // Typing indicators and upload progress are one user-facing privacy rule.
+        if (request instanceof TLRPC.TL_messages_setTyping
+                || request instanceof TLRPC.TL_messages_setEncryptedTyping) {
+            if (!AyuConfig.sendUploadProgress) {
                 return null;
             }
         }
@@ -58,7 +51,9 @@ public class AyuGhostUtils {
             }
         }
 
-        if (request instanceof TL_stories.TL_stories_readStories && !AyuConfig.sendStoryReadPackets) {
+        if (!AyuConfig.sendStoryReadPackets
+                && (request instanceof TL_stories.TL_stories_readStories
+                || request instanceof TL_stories.TL_stories_incrementStoryViews)) {
             return null;
         }
 

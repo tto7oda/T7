@@ -371,72 +371,67 @@ class T7PreferencesActivity : BaseFragment() {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
-        actionRow(context, group, "Режим призрака", "Сеть, прочтение, набор текста и другие сигналы активности", action = { navigate("ghost") })
+        actionRow(context, group, "Режим Призрака", "Сеть, прочтение, набор текста и другие сигналы активности", action = { navigate("ghost") })
     }
 
     private fun renderGhost(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Режим призрака", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Пять сетевых правил AyuGram. Настройки применяются к исходящим MTProto-запросам.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Режим Призрака", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Управление сетевыми сигналами активности. Правила применяются к исходящим запросам клиента.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
 
-        val options = listOf(
+        val enabledRules = listOf(
             !AyuConfig.sendReadPackets,
+            !AyuConfig.sendStoryReadPackets,
             !AyuConfig.sendOnlinePackets,
-            !AyuConfig.sendTypingPackets,
             !AyuConfig.sendUploadProgress,
-            !AyuConfig.sendStoryReadPackets
-        )
-        val selectedCount = options.count { it }
+            AyuConfig.sendOfflinePacketAfterOnline
+        ).count { it }
 
-        val master = card(context, content)
-        checkRow(context, master, "Включить режим призрака", "Включает все пять правил", AyuConfig.isGhostModeActive()) { enabled ->
-            AyuConfig.setGhostMode(enabled)
-            screenRoot?.let { buildScreen(context, it) }
-        }
+        val group = card(context, content)
         actionRow(
             context,
-            master,
-            "Параметры режима · $selectedCount/5",
-            if (ghostOptionsExpanded) "Свернуть список сетевых правил" else "Раскрыть список сетевых правил"
+            group,
+            "Сетевые правила · $enabledRules/5",
+            if (ghostOptionsExpanded) "Свернуть параметры" else "Показать пять параметров"
         ) {
             ghostOptionsExpanded = !ghostOptionsExpanded
             screenRoot?.let { buildScreen(context, it) }
         }
 
         if (ghostOptionsExpanded) {
-            section(context, content, "СЕТЕВЫЕ ПРАВИЛА")
-            val controls = card(context, content)
-            checkRow(context, controls, "Не отправлять отметки о прочтении", "История, содержимое сообщений и обсуждения", !AyuConfig.sendReadPackets) {
+            checkRow(context, group, "Не читать сообщения", "Не отправлять подтверждения прочтения и открытия содержимого", !AyuConfig.sendReadPackets) {
                 AyuConfig.sendReadPackets = !it
                 AyuConfig.editor.putBoolean("sendReadPackets", AyuConfig.sendReadPackets).apply()
             }
-            checkRow(context, controls, "Не отправлять статус «В сети»", "Блокирует online updateStatus, но пропускает offline=true", !AyuConfig.sendOnlinePackets) {
+            checkRow(context, group, "Не читать истории", "Не отправлять readStories и incrementStoryViews", !AyuConfig.sendStoryReadPackets) {
+                AyuConfig.sendStoryReadPackets = !it
+                AyuConfig.editor.putBoolean("sendStoryReadPackets", AyuConfig.sendStoryReadPackets).apply()
+            }
+            checkRow(context, group, "Не отправлять «онлайн»", "Блокирует updateStatus(offline=false), пропускает offline=true", !AyuConfig.sendOnlinePackets) {
                 AyuConfig.sendOnlinePackets = !it
                 AyuConfig.editor.putBoolean("sendOnlinePackets", AyuConfig.sendOnlinePackets).apply()
             }
-            checkRow(context, controls, "Не показывать набор текста", "Обычные и зашифрованные typing-запросы", !AyuConfig.sendTypingPackets) {
-                AyuConfig.sendTypingPackets = !it
-                AyuConfig.editor.putBoolean("sendTypingPackets", AyuConfig.sendTypingPackets).apply()
-            }
-            checkRow(context, controls, "Не показывать прогресс загрузки", "Фото, видео, документы, аудио и круглые видео", !AyuConfig.sendUploadProgress) {
+            checkRow(context, group, "Не отправлять «печатает» и upload progress", "Отключает typing и индикаторы загрузки файлов", !AyuConfig.sendUploadProgress) {
                 AyuConfig.sendUploadProgress = !it
-                AyuConfig.editor.putBoolean("sendUploadProgress", AyuConfig.sendUploadProgress).apply()
+                AyuConfig.sendTypingPackets = !it
+                AyuConfig.editor.putBoolean("sendUploadProgress", AyuConfig.sendUploadProgress)
+                    .putBoolean("sendTypingPackets", AyuConfig.sendTypingPackets).apply()
             }
-            checkRow(context, controls, "Не отправлять просмотры историй", "Блокирует stories.readStories", !AyuConfig.sendStoryReadPackets) {
-                AyuConfig.sendStoryReadPackets = !it
-                AyuConfig.editor.putBoolean("sendStoryReadPackets", AyuConfig.sendStoryReadPackets).apply()
+            checkRow(context, group, "Автоматический «офлайн»", "Повторно отправлять offline=true после сетевой активности", AyuConfig.sendOfflinePacketAfterOnline) {
+                AyuConfig.sendOfflinePacketAfterOnline = it
+                AyuConfig.editor.putBoolean("sendOfflinePacketAfterOnline", it).apply()
             }
         }
     }
 
     private fun renderHistory(context: Context, content: LinearLayout) {
-        content.addView(text(context, "История T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "История сообщений", 23f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Удалённые и изменённые сообщения, которые клиент успел сохранить.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
-        switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых сообщений в Ayu Room", AyuConfig.saveDeletedMessages) {
+        switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых сообщений в локальной истории", AyuConfig.saveDeletedMessages) {
             AyuConfig.saveDeletedMessages = it
             AyuConfig.editor.putBoolean("saveDeletedMessages", it).apply()
         }

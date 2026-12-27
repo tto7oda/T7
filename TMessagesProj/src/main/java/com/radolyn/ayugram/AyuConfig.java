@@ -143,8 +143,8 @@ public class AyuConfig {
     }
 
     public static boolean isGhostModeActive() {
-        return !sendReadPackets && !sendOnlinePackets && !sendTypingPackets
-                && !sendUploadProgress && !sendStoryReadPackets && sendOfflinePacketAfterOnline;
+        return !sendReadPackets && !sendStoryReadPackets && !sendOnlinePackets
+                && !sendUploadProgress && sendOfflinePacketAfterOnline;
     }
 
     public static void setGhostMode(boolean enabled) {
