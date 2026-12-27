@@ -22985,6 +22985,71 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private void restoreT7DeletedMessages(ArrayList<MessageObject> loadedMessages) {
+        if (chatMode != MODE_DEFAULT || isFeedSearch() || currentEncryptedChat != null
+                || !com.radolyn.ayugram.AyuConfig.saveDeletedMessageFor(currentAccount, dialog_id)) {
+            return;
+        }
+        java.util.List<com.radolyn.ayugram.database.entities.DeletedMessage> savedMessages =
+                com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                        .getAllDeletedMessagesForDialog(currentAccount, getUserConfig().getClientUserId(), dialog_id);
+        if (savedMessages == null || savedMessages.isEmpty()) return;
+
+        java.util.HashSet<Integer> presentIds = new java.util.HashSet<>();
+        int minLoadedId = Integer.MAX_VALUE;
+        int maxLoadedId = Integer.MIN_VALUE;
+        for (MessageObject loaded : loadedMessages) {
+            if (loaded == null || loaded.messageOwner == null || loaded.isDateObject) continue;
+            presentIds.add(loaded.getId());
+            if (loaded.getId() > 0) {
+                minLoadedId = Math.min(minLoadedId, loaded.getId());
+                maxLoadedId = Math.max(maxLoadedId, loaded.getId());
+            }
+        }
+        boolean hasRange = minLoadedId != Integer.MAX_VALUE;
+        boolean descending = loadedMessages.size() < 2
+                || loadedMessages.get(0).getId() >= loadedMessages.get(1).getId();
+
+        java.util.ArrayList<com.radolyn.ayugram.database.entities.DeletedMessage> restore = new java.util.ArrayList<>();
+        for (com.radolyn.ayugram.database.entities.DeletedMessage saved : savedMessages) {
+            if (saved == null || saved.messageId <= 0 || presentIds.contains(saved.messageId)) continue;
+            if (isTopic && saved.topicId != getTopicId()) continue;
+            if (hasRange && loadedMessages.size() > 1
+                    && (saved.messageId < minLoadedId || saved.messageId > maxLoadedId)) continue;
+            restore.add(saved);
+        }
+        restore.sort((a, b) -> descending
+                ? Integer.compare(b.messageId, a.messageId)
+                : Integer.compare(a.messageId, b.messageId));
+
+        for (com.radolyn.ayugram.database.entities.DeletedMessage saved : restore) {
+            TLRPC.Message message = new TLRPC.TL_message();
+            com.radolyn.ayugram.messages.AyuMessageUtils.map(saved, message, currentAccount);
+            com.radolyn.ayugram.messages.AyuMessageUtils.mapMedia(saved, message);
+            message.dialog_id = dialog_id;
+            message.id = saved.messageId;
+            message.date = saved.date;
+            MessageObject restored = new MessageObject(currentAccount, message, false, true);
+            restored.t7Deleted = true;
+            restored.deleted = false;
+
+            int insertAt = loadedMessages.size();
+            for (int i = 0; i < loadedMessages.size(); i++) {
+                MessageObject existing = loadedMessages.get(i);
+                if (existing == null || existing.messageOwner == null) continue;
+                boolean before = descending
+                        ? existing.getId() < restored.getId()
+                        : existing.getId() > restored.getId();
+                if (before) {
+                    insertAt = i;
+                    break;
+                }
+            }
+            loadedMessages.add(insertAt, restored);
+            presentIds.add(saved.messageId);
+        }
+    }
+
     private void didReceivedNotification_messagesDidLoad(int id, int account, final Object... args) {
         int guid = (Integer) args[10];
         if (guid != classGuid) {
@@ -23117,6 +23182,7 @@ public class ChatActivity extends BaseFragment implements
         } else if (chatMode == MODE_SCHEDULED && isTopic) {
             ForumUtilities.filterMessagesByTopic(threadMessageId, messArr);
         }
+        restoreT7DeletedMessages(messArr);
         boolean createUnreadLoading = false;
         boolean showDateAfter = waitingForReplyMessageLoad;
         SparseArray<MessageObject> oldMessagesDict = null;
