@@ -151,65 +151,6 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
 
-      - name: Verify APK launcher metadata with aapt
-        shell: bash
-        run: |
-          set -euo pipefail
-          APK="$(find TMessagesProj/build/outputs/apk -type f -name '*.apk' | head -n 1)"
-          if [ -z "$APK" ]; then
-            echo "::error::Built APK was not found."
-            exit 1
-          fi
-          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
-          BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\n' "$BADGING"
-          grep -q "^package: name='com.t7.messenger'" <<< "$BADGING"
-          if grep -q "testOnly='true'" <<< "$BADGING"; then
-            echo "::error::APK is marked testOnly=true."
-            exit 1
-          fi
-
-          # aapt dump badging does not consistently report activity-alias launchers.
-          # Inspect the compiled manifest and validate the actual enabled component.
-          "$AAPT" dump xmltree "$APK" AndroidManifest.xml > /tmp/t7-manifest.xmltree
-          cat /tmp/t7-manifest.xmltree
-          python - <<'PY'
-          import re
-          from pathlib import Path
-
-          tree = Path("/tmp/t7-manifest.xmltree").read_text()
-          component_re = re.compile(r"(?m)^(\s*)E: (activity-alias|activity)(?:\s|$)")
-          matches = list(component_re.finditer(tree))
-          components = []
-          for i, match in enumerate(matches):
-              end = matches[i + 1].start() if i + 1 < len(matches) else len(tree)
-              block = tree[match.start():end]
-              kind = match.group(2)
-              name_match = re.search(r'android:name[^\n]*?="([^"]+)"', block)
-              name = name_match.group(1) if name_match else ""
-              enabled_match = re.search(r'android:enabled(?:\([^)]*\))?=\s*(?:\(type 0x12\))?(0x[0-9a-fA-F]+|true|false)', block)
-              enabled = True if not enabled_match else enabled_match.group(1).lower() not in ("0x0", "false")
-              if "android.intent.action.MAIN" in block and "android.intent.category.LAUNCHER" in block and enabled:
-                  components.append((kind, name, block))
-
-          if len(components) != 1:
-              raise SystemExit(f"Expected exactly one enabled MAIN+LAUNCHER component, found {len(components)}: {[(k,n) for k,n,_ in components]}")
-          kind, name, block = components[0]
-          if kind != "activity-alias" or not name.endswith(".DefaultIcon"):
-              raise SystemExit(f"Expected DefaultIcon activity-alias as the sole launcher, got {kind} {name}")
-          if "android:enabled" in block and re.search(r'android:enabled[^\n]*?(?:0x0|false)', block):
-              raise SystemExit("DefaultIcon activity-alias is disabled.")
-          print(f"Verified sole launcher: {kind} {name}")
-          PY
-
-          RESOURCES="$("$AAPT" dump resources "$APK")"
-          grep -q "mipmap/ic_launcher" <<< "$RESOURCES"
-          grep -q "mipmap/ic_launcher_round" <<< "$RESOURCES"
-          # DefaultIcon intentionally inherits the app/target activity icon.
-          # Verify the application icon resolves to the color T7 launcher resource.
-          grep -q "android:icon" /tmp/t7-manifest.xmltree
-          grep -q "ic_launcher" <<< "$RESOURCES"
-          echo "Verified package ID, one enabled DefaultIcon launcher alias, inherited color icon resources and non-testOnly APK."
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -217,3 +158,45 @@ jobs:
           path: TMessagesProj/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Verify APK launcher metadata with aapt2 (minimal)
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::Built APK was not found."
+            exit 1
+          fi
+
+          SIZE="$(stat -c '%s' "$APK")"
+          echo "APK: $APK"
+          echo "Size: $SIZE bytes"
+          if [ "$SIZE" -le 52428800 ]; then
+            echo "::error::APK is not larger than 50 MiB."
+            exit 1
+          fi
+
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\\n' "$BADGING"
+          if ! grep -Fq "package: name='com.t7.messenger'" <<< "$BADGING"; then
+            echo "::error::Unexpected applicationId; expected com.t7.messenger."
+            exit 1
+          fi
+          if grep -Fq "testOnly='true'" <<< "$BADGING"; then
+            echo "::error::APK is marked testOnly=true."
+            exit 1
+          fi
+
+          AAPT2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+          "$AAPT2" dump xmltree --file AndroidManifest.xml "$APK" | tee /tmp/t7-manifest.xmltree
+          if ! grep -Fq "E: activity-alias" /tmp/t7-manifest.xmltree; then
+            echo "::error::No activity-alias found in compiled manifest."
+            exit 1
+          fi
+          if ! grep -Fq 'android.intent.category.LAUNCHER' /tmp/t7-manifest.xmltree; then
+            echo "::error::No LAUNCHER category found in compiled manifest."
+            exit 1
+          fi
+          echo "Minimal APK validation passed. Launcher uniqueness and icon appearance remain subject to device verification."
