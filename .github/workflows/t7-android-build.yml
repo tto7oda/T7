@@ -150,7 +150,6 @@ jobs:
 
           for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
               folder = Path(f"TMessagesProj/src/main/res/mipmap-{density}")
-              generated_folder = Path(f"TMessagesProj/src/main/res-appicons/mipmap-{density}")
               required = (
                   "ic_launcher_round.jpg",
                   "t7_launcher_composite.jpg",
@@ -159,18 +158,7 @@ jobs:
               for name in required:
                   if not (folder / name).is_file():
                       raise SystemExit(f"Launcher resource missing: {folder / name}")
-
-              # The generated app-icon source set owns these two resource names
-              # at xxhdpi/xxxhdpi. Accept its WebP files instead of requiring
-              # duplicate legacy JPGs in the main res source set.
-              for stem in ("ic_launcher", "ic_launcher_winter"):
-                  legacy = folder / f"{stem}.jpg"
-                  generated = generated_folder / f"{stem}.webp"
-                  if not legacy.is_file() and not generated.is_file():
-                      raise SystemExit(
-                          f"Launcher resource missing: expected {legacy} or {generated}"
-                      )
-          print("Validated six T7 launcher variants, private artwork and launcher resources across all densities.")
+          print("Validated six T7 launcher variants, private artwork and checked-in legacy resources across all densities. Generated resources are validated by the Gradle task.")
           PY
 
       - name: Generate legacy app icon registry and adaptive resources
