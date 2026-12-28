@@ -188,8 +188,12 @@ object T7AssetsApi {
             val result = try {
                 val parsed = fetchCatalog()
                 catalogCache = parsed
-                initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putString(CATALOG_KEY, catalogToJson(parsed).toString()).apply()
+                val prefs = initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                prefs.edit().putString(CATALOG_KEY, catalogToJson(parsed).toString())
+                    .also { editor ->
+                        if (lastCatalogWarning.isNullOrBlank()) editor.remove(KEEP_V5_WARNING_KEY)
+                        else editor.putString(KEEP_V5_WARNING_KEY, lastCatalogWarning)
+                    }.apply()
                 Result.success(parsed)
             } catch (error: Throwable) {
                 Result.failure(error)
@@ -231,8 +235,12 @@ object T7AssetsApi {
                 val fresh = fetchCatalog()
                 val old = catalogCache
                 catalogCache = fresh
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putString(CATALOG_KEY, catalogToJson(fresh).toString()).apply()
+                val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                prefs.edit().putString(CATALOG_KEY, catalogToJson(fresh).toString())
+                    .also { editor ->
+                        if (lastCatalogWarning.isNullOrBlank()) editor.remove(KEEP_V5_WARNING_KEY)
+                        else editor.putString(KEEP_V5_WARNING_KEY, lastCatalogWarning)
+                    }.apply()
                 if (old != null) {
                     val oldIds = old.map { it.id }.toSet()
                     val added = fresh.filter { it.id !in oldIds }
