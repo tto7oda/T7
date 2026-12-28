@@ -4970,6 +4970,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         floatingButton3 = new FragmentFloatingButton(context, resourceProvider);
         contentView.addView(floatingButton3, FragmentFloatingButton.createDefaultLayoutParamsBig());
+        contentView.post(this::checkUi_chatListViewPaddingsBottom);
         if (T7DesignSystem.isLiquidGlass(context)) {
             BlurredBackgroundDrawable fabGlass = iBlur3FactoryLiquidGlass.create(
                 floatingButton3, BlurredBackgroundProviderImpl.mainFloatingButton(resourceProvider));
@@ -14582,7 +14583,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (communityId != 0) {
             return navigationBarHeight + dp(12 + 48 + 12);
         } else {
-            return navigationBarHeight + additionNavigationBarHeight + getListViewFloatingTabsPadding();
+            int bottomPadding = navigationBarHeight + additionNavigationBarHeight + getListViewFloatingTabsPadding();
+            // The camera/story and primary compose FABs float above the dock. Keep the
+            // last dialog row scrollable clear of both controls instead of underneath them.
+            if (floatingButton3 != null && floatingButton3.getVisibility() == View.VISIBLE) {
+                bottomPadding += Math.max(dp(56), floatingButton3.getMeasuredHeight()) + dp(12);
+            }
+            if (floatingButtonStories != null && floatingButtonStories.getVisibility() == View.VISIBLE) {
+                bottomPadding += Math.max(dp(48), floatingButtonStories.getMeasuredHeight()) + dp(8);
+            }
+            return bottomPadding;
         }
     }
 
