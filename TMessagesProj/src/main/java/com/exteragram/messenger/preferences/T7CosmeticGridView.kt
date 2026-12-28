@@ -57,6 +57,7 @@ class T7CosmeticGridView(
             val cell = if (convertView == null || convertView.tag !is Holder) createCell() else convertView
             val holder = cell.tag as Holder
             holder.assetId = asset.id
+            (holder.preview.drawable as? android.graphics.drawable.Animatable)?.stop()
             holder.preview.setImageDrawable(null)
             holder.preview.setBackgroundColor(T7Theme.backgroundColor(context))
             holder.progress.visibility = View.VISIBLE
@@ -67,7 +68,7 @@ class T7CosmeticGridView(
                 if (asset.isAnimated) append("▶ ANIMATED") else append("STATIC")
                 if (isSelected) append(" · ✓ Выбрано")
                 else if (category == "frames") append(" · рамка")
-                else append(" · 9:16")
+                else append(" · 16:9")
             }
             holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
             cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
@@ -88,7 +89,24 @@ class T7CosmeticGridView(
                     }
                 }
             }
-            T7AssetsApi.loadPreview(context, asset, ::showPreview)
+            if (category == "frames" && asset.isAnimated) {
+                T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
+                    AndroidUtilities.runOnUIThread {
+                        if (holder.assetId == asset.id && drawable != null) {
+                            holder.progress.visibility = View.GONE
+                            holder.unavailable.visibility = View.GONE
+                            holder.preview.setImageDrawable(drawable)
+                            if (holder.preview.isAttachedToWindow) {
+                                (drawable as? android.graphics.drawable.Animatable)?.start()
+                            }
+                        } else if (holder.assetId == asset.id) {
+                            T7AssetsApi.loadPreview(context, asset, ::showPreview)
+                        }
+                    }
+                }
+            } else {
+                T7AssetsApi.loadPreview(context, asset, ::showPreview)
+            }
             // Network errors are not cached as successful previews. Tapping the
             // error state retries the request instead of leaving a dead catalogue tile.
             holder.unavailable.setOnClickListener {
@@ -119,8 +137,8 @@ class T7CosmeticGridView(
                 override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
                     val width = MeasureSpec.getSize(widthMeasureSpec)
                     val targetHeight = if (category == "banners") {
-                        // Banner artwork is portrait 9:16 on every screen width.
-                        (width * 16f / 9f).toInt()
+                        // Banner artwork is landscape 16:9 on every screen width.
+                        (width * 9f / 16f).toInt()
                     } else {
                         AndroidUtilities.dp(132f)
                     }
@@ -138,6 +156,14 @@ class T7CosmeticGridView(
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 setPadding(AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f), AndroidUtilities.dp(5f))
             }
+            preview.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) {
+                    (preview.drawable as? android.graphics.drawable.Animatable)?.start()
+                }
+                override fun onViewDetachedFromWindow(view: View) {
+                    (preview.drawable as? android.graphics.drawable.Animatable)?.stop()
+                }
+            })
             previewArea.addView(preview, FrameLayout.LayoutParams(-1, -1))
             val progress = ProgressBar(context).apply { isIndeterminate = true }
             previewArea.addView(progress, FrameLayout.LayoutParams(AndroidUtilities.dp(26f), AndroidUtilities.dp(26f), Gravity.CENTER))
@@ -149,7 +175,7 @@ class T7CosmeticGridView(
                 visibility = View.GONE
             }
             previewArea.addView(unavailable, FrameLayout.LayoutParams(-1, -1))
-            // Frames keep a compact preview. Banner cards measure themselves at portrait 9:16,
+            // Frames keep a compact preview. Banner cards measure themselves at landscape 16:9,
             // so the artwork is never squashed into the old horizontal strip.
             tile.addView(previewArea, LinearLayout.LayoutParams(-1, if (category == "frames") AndroidUtilities.dp(132f) else -2))
 
