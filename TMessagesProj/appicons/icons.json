@@ -5,8 +5,6 @@
       "id": "default",
       "resource": "ic_launcher",
       "component": "DefaultIcon",
-      "titleRes": "AppIconDefault",
-      "descriptionRes": "AppIconDefaultInfo",
       "background": "ic_launcher_background.svg",
       "round": false,
       "author": "T7",
@@ -26,8 +24,6 @@
     },
     {
       "id": "winter",
-      "titleRes": "AppIconWinter",
-      "descriptionRes": "AppIconWinterInfo",
       "foreground": "ic_launcher_foreground.svg",
       "availability": "winter",
       "author": "T7",
