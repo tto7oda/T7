@@ -205,6 +205,71 @@
       "title": "Google ’26",
       "background": "@color/white",
       "author": "Slucket"
+    },
+    {
+      "id": "midnight_violet",
+      "title": "Фиолетовая",
+      "description": "T7 · Полуночная фиалка",
+      "author": "T7",
+      "component": "MidnightVioletIcon",
+      "resource": "ic_launcher_midnight_violet",
+      "background": "@color/t7_icon_midnight_violet",
+      "foreground": "ic_launcher_foreground.svg",
+      "monochrome": "ic_launcher_monochrome.svg",
+      "round": false,
+      "legacy": true
+    },
+    {
+      "id": "mint_jade",
+      "title": "Мятная",
+      "description": "T7 · Мята и нефрит",
+      "author": "T7",
+      "component": "MintJadeIcon",
+      "resource": "ic_launcher_mint_jade",
+      "background": "@color/t7_icon_mint_jade",
+      "foreground": "ic_launcher_foreground.svg",
+      "monochrome": "ic_launcher_monochrome.svg",
+      "round": false,
+      "legacy": true
+    },
+    {
+      "id": "cosmic_blue",
+      "title": "Голубая",
+      "description": "T7 · Космический синий",
+      "author": "T7",
+      "component": "CosmicBlueIcon",
+      "resource": "ic_launcher_cosmic_blue",
+      "background": "@color/t7_icon_cosmic_blue",
+      "foreground": "ic_launcher_foreground.svg",
+      "monochrome": "ic_launcher_monochrome.svg",
+      "round": false,
+      "legacy": true
+    },
+    {
+      "id": "monochrome_platinum",
+      "title": "Монохром",
+      "description": "T7 · Платиновый монохром",
+      "author": "T7",
+      "component": "MonochromePlatinumIcon",
+      "resource": "ic_launcher_monochrome_platinum",
+      "background": "@color/t7_icon_monochrome_platinum",
+      "foreground": "ic_launcher_foreground.svg",
+      "monochrome": "ic_launcher_monochrome.svg",
+      "round": false,
+      "legacy": true
+    },
+    {
+      "id": "ice_aurora",
+      "title": "Зима · Лёд",
+      "description": "T7 · Ледяное сияние",
+      "author": "T7",
+      "component": "IceAuroraIcon",
+      "resource": "ic_launcher_ice_aurora",
+      "background": "@color/t7_icon_ice_aurora",
+      "foreground": "ic_launcher_foreground.svg",
+      "monochrome": "ic_launcher_monochrome.svg",
+      "round": false,
+      "legacy": true
     }
   ]
 }
