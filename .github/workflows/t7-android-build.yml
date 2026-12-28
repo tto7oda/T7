@@ -213,4 +213,26 @@ jobs:
             echo "::error::No LAUNCHER category found in compiled manifest."
             exit 1
           fi
-          echo "Minimal APK validation passed. Launcher uniqueness and icon appearance remain subject to device verification."
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          xml = Path("/tmp/t7-manifest.xmltree").read_text()
+          aliases = re.split(r"(?=E: activity-alias)", xml)
+          expected = ("DefaultIcon", "MintJadeIcon", "CosmicBlueIcon",
+                      "MonochromePlatinumIcon", "WinterIcon", "WinterSantaIcon")
+          for component in expected:
+              block = next((part for part in aliases if component in part), None)
+              if block is None:
+                  raise SystemExit(f"Compiled APK is missing launcher alias {component}.")
+              if "android:icon" not in block:
+                  raise SystemExit(f"{component} does not declare its own T7 icon.")
+              if "android.intent.category.LAUNCHER" not in block:
+                  raise SystemExit(f"{component} is missing MAIN+LAUNCHER.")
+          default = next(part for part in aliases if "DefaultIcon" in part)
+          enabled = next((line for line in default.splitlines() if "android:enabled" in line), "")
+          if not enabled or re.search(r"\(type 0x12\)0x0\s*$", enabled):
+              raise SystemExit("DefaultIcon must be explicitly enabled in the compiled manifest.")
+          print("Verified six T7 launcher aliases, explicit icon resources and enabled DefaultIcon.")
+          PY
+          echo "APK launcher metadata validation passed. Final icon appearance and switching remain subject to device verification."
