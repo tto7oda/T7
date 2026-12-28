@@ -25,8 +25,19 @@ data class T7RemoteAsset(
     val path: String,
     val size: Long,
     val mimeType: String,
-    val url: String
-)
+    val url: String,
+    val format: String = "",
+    val framesCount: Int? = null,
+    val durationMs: Long? = null,
+    val tier: String = "",
+    val heroOk: Boolean = false,
+    val previewUrl: String? = null
+) {
+    val isAnimated: Boolean
+        get() = format.equals("webp_anim", ignoreCase = true) ||
+            (framesCount ?: 0) > 1 || (durationMs ?: 0L) > 0L ||
+            mimeType.startsWith("video/", ignoreCase = true)
+}
 
 object T7AssetsApi {
     private const val PREFS = "t7_asset_cache"
@@ -273,11 +284,37 @@ object T7AssetsApi {
                     id = item.getString("id"), category = category,
                     name = item.getString("name"), path = item.getString("path"),
                     size = item.optLong("size"), mimeType = item.optString("mimeType"),
-                    url = item.getString("url")
+                    url = item.getString("url"),
+                    format = item.optString("format"),
+                    framesCount = if (item.has("frames_count") && !item.isNull("frames_count")) item.optInt("frames_count") else null,
+                    durationMs = if (item.has("duration_ms") && !item.isNull("duration_ms")) item.optLong("duration_ms") else null,
+                    tier = item.optString("tier"),
+                    heroOk = item.optBoolean("hero_ok", false),
+                    previewUrl = resolvePreviewUrl(
+                        item.optString("preview").ifBlank { item.optString("previewUrl") },
+                        item.getString("url"),
+                        item.optString("format").equals("webp_anim", ignoreCase = true) ||
+                            item.optInt("frames_count", 1) > 1 || item.optLong("duration_ms", 0L) > 0L ||
+                            item.optString("mimeType").startsWith("video/", ignoreCase = true)
+                    )
                 ))
             }
         }
         return assets.sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.name.lowercase() })
+    }
+
+    private fun resolvePreviewUrl(declaredPreview: String, assetUrl: String, animated: Boolean): String? {
+        if (declaredPreview.isNotBlank()) {
+            return if (declaredPreview.startsWith("http", ignoreCase = true)) declaredPreview
+            else BASE_URL.trimEnd('/') + "/" + declaredPreview.trimStart('/')
+        }
+        if (!animated) return assetUrl
+        val source = if (assetUrl.startsWith("http", ignoreCase = true)) assetUrl
+            else BASE_URL.trimEnd('/') + "/" + assetUrl.trimStart('/')
+        val fileName = source.substringAfterLast('/')
+        val stem = fileName.substringBeforeLast('.', fileName)
+        if (stem.isBlank()) return null
+        return source.substringBeforeLast('/') + "/" + stem + "_prev.webp"
     }
 
     private fun catalogToJson(assets: List<T7RemoteAsset>) = JSONObject().apply {
@@ -287,6 +324,9 @@ object T7AssetsApi {
                 items.forEach { asset -> put(JSONObject().apply {
                     put("id", asset.id); put("name", asset.name); put("path", asset.path)
                     put("size", asset.size); put("mimeType", asset.mimeType); put("url", asset.url)
+                    put("format", asset.format); asset.framesCount?.let { put("frames_count", it) }
+                    asset.durationMs?.let { put("duration_ms", it) }; put("tier", asset.tier)
+                    put("hero_ok", asset.heroOk); asset.previewUrl?.let { put("preview", it) }
                 }) }
             })
         }
@@ -296,7 +336,9 @@ object T7AssetsApi {
     fun loadPreview(context: android.content.Context, asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
         // Include the remote size in the key so replacing an asset at the same path
         // invalidates its old poster without requiring a full cache purge.
-        val key = "${asset.path}:${asset.size}:${asset.mimeType}"
+        val previewUrl = asset.previewUrl?.takeIf { it.isNotBlank() } ?: asset.url
+        val previewMime = if (previewUrl != asset.url) "image/webp" else asset.mimeType
+        val key = "${asset.path}:${asset.size}:${previewUrl}"
         previewCache.get(key)?.let { callback(it); return }
         synchronized(pending) {
             val callbacks = pending[key]
@@ -310,7 +352,7 @@ object T7AssetsApi {
             previewWorkers.execute {
             var bitmap: Bitmap? = null
             try {
-                val normalizedMime = asset.mimeType.lowercase(java.util.Locale.ROOT)
+                val normalizedMime = previewMime.lowercase(java.util.Locale.ROOT)
                 val preserveAlpha = asset.category.equals("frames", ignoreCase = true)
                     || normalizedMime == "image/png" || normalizedMime == "image/webp"
                 val isVideo = normalizedMime.startsWith("video/")
@@ -322,7 +364,7 @@ object T7AssetsApi {
                 }
 
                 if (bitmap == null && isVideo) {
-                    val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
+                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart("/")
 
                     // The asset API supports HTTP Range requests. Let the platform retriever
                     // seek remotely first, so opening a banner does not require downloading
@@ -358,7 +400,7 @@ object T7AssetsApi {
                     }
                     bitmap?.let { savePreview(it, posterFile, preserveAlpha) }
                 } else if (bitmap == null) {
-                    val url = if (asset.url.startsWith("http")) asset.url else BASE_URL + asset.url
+                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart("/")
                     val destination = posterFile
                     if (destination != null && downloadToFile(url, destination)) {
                         bitmap = decodeSampled(destination)

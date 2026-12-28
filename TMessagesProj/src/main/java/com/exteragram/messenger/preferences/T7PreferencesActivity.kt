@@ -90,6 +90,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var cosmeticsError: String? = null
+    private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
+    private val cosmeticTierFilters = mutableMapOf<String, Int>()
 
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
@@ -868,7 +870,26 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
 
-        val assets = catalog.filter { it.category == category }
+        val allAssets = catalog.filter { it.category == category }
+        val animatedCount = allAssets.count { it.isAnimated }
+        val staticCount = allAssets.size - animatedCount
+        val animationFilter = cosmeticAnimationFilters[category] ?: 0
+        val tierFilter = cosmeticTierFilters[category] ?: 0
+        val assets = allAssets.filter { asset ->
+            val matchesAnimation = when (animationFilter) {
+                1 -> asset.isAnimated
+                2 -> !asset.isAnimated
+                else -> true
+            }
+            val matchesTier = if (category != "frames") true else when (tierFilter) {
+                1 -> asset.tier.equals("free", ignoreCase = true)
+                2 -> asset.tier.equals("plus", ignoreCase = true)
+                3 -> asset.tier.equals("legendary", ignoreCase = true)
+                4 -> asset.heroOk
+                else -> true
+            }
+            matchesAnimation && matchesTier
+        }
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
         val header = LinearLayout(context).apply {
@@ -877,8 +898,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
         header.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров",
             23f, T7Theme.primaryTextColor(context), true))
-        header.addView(text(context, "${assets.size} предметов · ${if (category == "frames") "PNG" else "WEBM"} · весь каталог доступен сразу",
-            12f, T7Theme.secondaryTextColor(context), false).apply {
+        header.addView(text(
+            context,
+            "${allAssets.size} предметов · $animatedCount анимированных · $staticCount статичных",
+            12f, T7Theme.secondaryTextColor(context), false
+        ).apply {
             setPadding(0, dp(5f), 0, dp(9f))
         })
         val reset = card(context, header)
@@ -898,6 +922,27 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 screenRoot?.let { buildScreen(context, it) }
             })
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        val animationTabs = T7SegmentedControl(
+            context, listOf("Все", "Анимированные", "Статичные"), animationFilter
+        ) { index ->
+            cosmeticAnimationFilters[category] = index
+            screenRoot?.let { buildScreen(context, it) }
+        }
+        root.addView(animationTabs, LinearLayout.LayoutParams(-1, dp(42f)).apply {
+            leftMargin = dp(18f); rightMargin = dp(18f); bottomMargin = dp(8f)
+        })
+        if (category == "frames") {
+            val tierTabs = T7SegmentedControl(
+                context, listOf("Все", "Free", "Plus", "Legendary", "Hero OK"), tierFilter
+            ) { index ->
+                cosmeticTierFilters[category] = index
+                screenRoot?.let { buildScreen(context, it) }
+            }
+            root.addView(tierTabs, LinearLayout.LayoutParams(-1, dp(42f)).apply {
+                leftMargin = dp(18f); rightMargin = dp(18f); bottomMargin = dp(8f)
+            })
+        }
 
         if (assets.isEmpty()) {
             val empty = card(context, root)
@@ -1662,7 +1707,7 @@ private class T7ActionIcon(
 
 
 /** Compact segmented control with a single animated selection indicator. */
-private class T7SegmentedControl(
+class T7SegmentedControl(
     context: Context,
     private val labels: List<String>,
     selectedIndex: Int,

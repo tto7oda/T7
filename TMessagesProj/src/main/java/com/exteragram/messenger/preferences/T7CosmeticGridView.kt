@@ -63,7 +63,12 @@ class T7CosmeticGridView(
             holder.unavailable.visibility = View.GONE
             holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
-            holder.state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "${asset.mimeType.substringAfter('/', "MEDIA").uppercase()} · 9:16"
+            holder.state.text = buildString {
+                if (asset.isAnimated) append("▶ ANIMATED") else append("STATIC")
+                if (isSelected) append(" · ✓ Выбрано")
+                else if (category == "frames") append(" · рамка")
+                else append(" · 9:16")
+            }
             holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
             cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
             cell.elevation = AndroidUtilities.dp(if (isSelected) 4f else 1.5f).toFloat()
