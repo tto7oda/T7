@@ -119,7 +119,7 @@ public final class AppIcon {
 
     public int getForeground() {
         if (isDefault()) {
-            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.drawable.t7_launcher_foreground;
+            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.drawable.t7_launcher_foreground_static;
         }
         return foreground;
     }
