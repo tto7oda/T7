@@ -107,15 +107,21 @@ public final class AppIcon {
     }
 
     public int getBackground() {
-        return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : background;
+        if (isDefault()) {
+            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : R.color.t7_icon_default;
+        }
+        return background;
     }
 
     public boolean isBackgroundColor() {
-        return backgroundIsColor && !(isDefault() && BuildVars.isBetaApp());
+        return isDefault() ? !BuildVars.isBetaApp() : backgroundIsColor;
     }
 
     public int getForeground() {
-        return isDefault() && BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : foreground;
+        if (isDefault()) {
+            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.drawable.t7_launcher_foreground;
+        }
+        return foreground;
     }
 
     public CharSequence getTitle() {
