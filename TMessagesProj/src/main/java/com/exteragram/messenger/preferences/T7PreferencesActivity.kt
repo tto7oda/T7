@@ -92,6 +92,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
+    private val cosmeticSourceFilters = mutableMapOf<String, Int>()
 
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
@@ -678,14 +679,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 var shouldRebuild = false
                 result.onSuccess {
                     remoteCosmetics = it
-                    cosmeticsError = null
-                    shouldRebuild = previous != it
+                    cosmeticsError = T7AssetsApi.lastCatalogWarning
+                    shouldRebuild = previous != it || cosmeticsError != null
                 }.onFailure {
                     cosmeticsError = it.message ?: "Не удалось загрузить каталог"
-                    shouldRebuild = previous == null
+                    shouldRebuild = true
                 }
-                // A cached catalogue is delivered immediately and the network refresh
-                // follows. Rebuild the 600+ item screen only when its data actually changed.
+                // Cached data remains visible during a source outage; rebuild to show
+                // the warning and retry action instead of silently hiding the failure.
                 if (shouldRebuild) screenRoot?.let { root -> buildScreen(context, root) }
             }
         }, notifyRefresh = true)
@@ -870,7 +871,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
 
-        val allAssets = catalog.filter { it.category == category }
+        val categoryAssets = catalog.filter { it.category == category }
+        val keepV5Assets = categoryAssets.filter { it.source == "keep-v5" }
+        val legacyAssets = categoryAssets.filter { it.source != "keep-v5" }
+        val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
+        val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
+        val defaultSource = if (category == "frames" &&
+            legacyAssets.any { it.path == selectedPath }) 1 else 0
+        val sourceFilter = cosmeticSourceFilters.getOrPut(category) { defaultSource }
+        val allAssets = if (category == "frames") {
+            if (sourceFilter == 0) keepV5Assets else legacyAssets
+        } else categoryAssets
         val animatedCount = allAssets.count { it.isAnimated }
         val staticCount = allAssets.size - animatedCount
         val animationFilter = cosmeticAnimationFilters[category] ?: 0
@@ -890,14 +901,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
             }
             matchesAnimation && matchesTier
         }
-        val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
-        val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
         }
-        header.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров",
-            23f, T7Theme.primaryTextColor(context), true))
+        val collectionTitle = if (category == "frames") {
+            if (sourceFilter == 0) "Keep-v5" else "Старые рамки"
+        } else "Коллекция баннеров"
+        header.addView(text(context, collectionTitle, 23f, T7Theme.primaryTextColor(context), true))
         header.addView(text(
             context,
             "${allAssets.size} предметов · $animatedCount анимированных · $staticCount статичных",
@@ -922,6 +933,36 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 screenRoot?.let { buildScreen(context, it) }
             })
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
+
+        if (!T7AssetsApi.lastCatalogWarning.isNullOrBlank()) {
+            val warning = card(context, root)
+            warning.addView(text(
+                context,
+                T7AssetsApi.lastCatalogWarning ?: "",
+                12f,
+                T7Theme.secondaryTextColor(context),
+                false
+            ).apply { setPadding(dp(4f), dp(7f), dp(4f), dp(7f)) })
+            actionRow(context, warning, "Повторить подключение", "Проверить каталог Yandex и старые ресурсы", action = {
+                lastCosmeticRefreshAt = 0L
+                cosmeticsError = null
+                requestRemoteCosmetics()
+            })
+        }
+
+        if (category == "frames") {
+            val sourceTabs = T7SegmentedControl(
+                context,
+                listOf("Keep-v5 · ${keepV5Assets.size}", "Старые · ${legacyAssets.size}"),
+                sourceFilter
+            ) { index ->
+                cosmeticSourceFilters[category] = index
+                screenRoot?.let { buildScreen(context, it) }
+            }
+            root.addView(sourceTabs, LinearLayout.LayoutParams(-1, dp(42f)).apply {
+                leftMargin = dp(18f); rightMargin = dp(18f); bottomMargin = dp(8f)
+            })
+        }
 
         val animationTabs = T7SegmentedControl(
             context, listOf("Все", "Анимированные", "Статичные"), animationFilter
