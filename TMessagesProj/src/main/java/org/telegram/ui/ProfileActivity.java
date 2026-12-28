@@ -18446,13 +18446,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return Math.round(additionFloatingButtonOffset * animatorBottomTabsOffset.getFloatValue());
     }
 
+    private int getProfileBottomControlsOffset() {
+        return navigationBarHeight + getCurrentBottomTabsOffset()
+            + (hasMainTabs && BottomNavigationBar.visible() ? dp(12) : 0);
+    }
+
     private void applyBottomTabsOffset() {
+        final int bottomMargin = getProfileBottomControlsOffset();
         if (bottomButtonsContainer != null) {
             ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) bottomButtonsContainer.getLayoutParams();
-            final int bottomMargin = navigationBarHeight + getCurrentBottomTabsOffset();
             if (lp != null && lp.bottomMargin != bottomMargin) {
                 lp.bottomMargin = bottomMargin;
                 bottomButtonsContainer.setLayoutParams(lp);
+            }
+        }
+        if (bottomButton2Container != null) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) bottomButton2Container.getLayoutParams();
+            if (lp != null && lp.bottomMargin != bottomMargin) {
+                lp.bottomMargin = bottomMargin;
+                bottomButton2Container.setLayoutParams(lp);
             }
         }
 
@@ -18472,13 +18484,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         ViewGroup.MarginLayoutParams lp;
 
+        final int profileBottomMargin = getProfileBottomControlsOffset();
         if (bottomButtonsContainer != null) {
             lp = (ViewGroup.MarginLayoutParams) bottomButtonsContainer.getLayoutParams();
-
-            final int bottomMargin = navigationBarHeight + getCurrentBottomTabsOffset();
-            if (lp != null && lp.bottomMargin != bottomMargin) {
-                lp.bottomMargin = bottomMargin;
+            if (lp != null && lp.bottomMargin != profileBottomMargin) {
+                lp.bottomMargin = profileBottomMargin;
                 bottomButtonsContainer.setLayoutParams(lp);
+            }
+        }
+        if (bottomButton2Container != null) {
+            lp = (ViewGroup.MarginLayoutParams) bottomButton2Container.getLayoutParams();
+            if (lp != null && lp.bottomMargin != profileBottomMargin) {
+                lp.bottomMargin = profileBottomMargin;
+                bottomButton2Container.setLayoutParams(lp);
             }
         }
 
