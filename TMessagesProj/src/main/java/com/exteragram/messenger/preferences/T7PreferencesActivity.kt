@@ -185,7 +185,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "appearance" to "Внешний вид",
             "design" to "Дизайн",
             "themes" to "Темы T7",
-            "interface" to "Стиль интерфейса",
             "deleted" to "Кастомизация удалённых",
             "studio" to "T7 Profile Studio",
             "frames" to "Рамки профиля",
@@ -266,7 +265,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "appearance" -> renderAppearance(context, content)
             "design" -> renderDesign(context, content)
             "themes" -> renderThemeChoices(context, content)
-            "interface" -> renderInterfaceStyles(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
             "studio" -> renderStudio(context, content)
             "frames" -> renderCosmeticLibrary(context, content, "frames")
@@ -563,7 +561,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         val group = card(context, content)
         actionRow(context, group, "Дизайн", "Акцент, фон и отдельные цвета интерфейса", action = { navigate("design") })
-        actionRow(context, group, "Стиль интерфейса", "Liquid Glass, Material 3 или минимализм", action = { navigate("interface") })
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "Иконка приложения", "Выбрать значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
         actionRow(context, group, "Пакеты иконок", "Настройка иконок внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
@@ -577,7 +574,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         content.addView(text(context, "Настрой цвета отдельно от выбранной темы. Все изменения сохраняются и применяются сразу.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(15f))
         })
-        val tabs = listOf("Все", "Стиль", "Эффекты", "Палитра", "Прочее")
+        val tabs = listOf("Все", "Стиль", "Эффекты", "Палитра", "Ещё")
         val selectedTab = preferences.getInt("design_tab", 3).coerceIn(tabs.indices)
         content.addView(T7SegmentedControl(context, tabs, selectedTab) { index ->
             preferences.edit().putInt("design_tab", index).apply()
@@ -800,7 +797,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 contentDescription = label + (if (chosen) ", выбран" else "")
                 gravity = Gravity.CENTER
                 text = if (chosen) "✓" else ""
-                textSize = 12f
+                textSize = 11f
                 setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(color) > 0.55) Color.BLACK else Color.WHITE)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
@@ -2095,8 +2092,8 @@ class T7SegmentedControl(
                 textSize = 12f
                 includeFontPadding = false
                 maxLines = 1
-                minWidth = AndroidUtilities.dp(68f)
-                setPadding(AndroidUtilities.dp(8f), 0, AndroidUtilities.dp(8f), 0)
+                minWidth = AndroidUtilities.dp(58f)
+                setPadding(AndroidUtilities.dp(5f), 0, AndroidUtilities.dp(5f), 0)
                 setTextColor(if (index == selected) T7Theme.onAccentColor(context) else T7Theme.secondaryTextColor(context))
                 isClickable = true
                 isFocusable = true
@@ -2142,7 +2139,7 @@ class T7SegmentedControl(
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val targetWidth = (w / labels.size.coerceAtLeast(1)).coerceAtLeast(AndroidUtilities.dp(68f))
+        val targetWidth = (w / labels.size.coerceAtLeast(1)).coerceAtLeast(AndroidUtilities.dp(58f))
         for (i in 0 until row.childCount) {
             row.getChildAt(i).layoutParams = LinearLayout.LayoutParams(targetWidth, AndroidUtilities.dp(32f))
         }
