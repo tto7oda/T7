@@ -1,15 +1,15 @@
 /*
-
+ 
  This is the source code of exteraGram for Android.
-
+ 
  We do not and cannot prevent the use of our code,
  but be respectful and credit the original author.
-
+ 
  Copyright @exteraGram, 2022-2026
-
+ 
  Licensed under the GNU GPL v. 3 or later, with the additional terms
  in ADDITIONAL_TERMS.md at the root of the repository.
-
+ 
 */
 
 package com.exteragram.messenger.appicons;
@@ -119,7 +119,9 @@ public final class AppIcon {
 
     public int getForeground() {
         if (isDefault()) {
-            return R.mipmap.t7_launcher_composite;
+            // Keep the picker on the exact generated launcher asset used by the
+            // default alias and Android's splash screen, rather than a stale copy.
+            return R.mipmap.ic_launcher;
         }
         return foreground;
     }
