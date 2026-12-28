@@ -16,7 +16,7 @@
       "authorName": "T7",
       "title": "Основная",
       "availability": "always",
-      "lossless": true
+      "lossless": false
     },
     {
       "id": "beta",
@@ -39,7 +39,7 @@
       "component": "WinterIcon",
       "resource": "ic_launcher_winter",
       "round": false,
-      "lossless": true
+      "lossless": false
     },
     {
       "id": "monet",
@@ -230,7 +230,7 @@
       "legacy": true,
       "authorName": "T7",
       "availability": "always",
-      "lossless": true
+      "lossless": false
     },
     {
       "id": "cosmic_blue",
@@ -246,7 +246,7 @@
       "legacy": true,
       "authorName": "T7",
       "availability": "always",
-      "lossless": true
+      "lossless": false
     },
     {
       "id": "monochrome_platinum",
@@ -262,7 +262,7 @@
       "legacy": true,
       "authorName": "T7",
       "availability": "always",
-      "lossless": true
+      "lossless": false
     },
     {
       "author": "T7",
@@ -276,7 +276,7 @@
       "availability": "winter",
       "round": false,
       "legacy": true,
-      "lossless": true,
+      "lossless": false,
       "id": "winter_santa"
     }
   ]
