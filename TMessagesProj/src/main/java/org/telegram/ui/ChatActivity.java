@@ -46946,9 +46946,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void openT7HistorySwipeBack() {
-        if (headerItem == null || getContext() == null) return;
-        int index = headerItem.getPopupLayout().addViewToSwipeBack(createT7HistoryMenuView());
-        headerItem.getPopupLayout().getSwipeBack().openForeground(index);
+        if (getParentActivity() == null) return;
+        presentFragment(new com.exteragram.messenger.preferences.T7PreferencesActivity("history"));
     }
 
     private View createT7HistoryMenuView() {
