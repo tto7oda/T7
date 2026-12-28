@@ -58,7 +58,9 @@ import org.telegram.utils.glass.BaseFragmentSimpleGlass
 import org.telegram.utils.glass.GlassEngine
 import kotlin.math.abs
 
-class T7PreferencesActivity : BaseFragment() {
+class T7PreferencesActivity @JvmOverloads constructor(
+    private val initialPage: String = "home"
+) : BaseFragment() {
     companion object {
         private const val REQUEST_CUSTOM_BANNER = 7307
         private const val KEY_SELECTED_GRADIENT = "selected_gradient"
@@ -83,6 +85,7 @@ class T7PreferencesActivity : BaseFragment() {
     private var remoteCosmetics: List<T7RemoteAsset>? = null
     private var historyEntries: List<AyuMessagesController.HistoryEntry>? = null
     private var selectedHistoryEntry: AyuMessagesController.HistoryEntry? = null
+    private var historyLoadStarted = false
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var cosmeticsError: String? = null
@@ -95,6 +98,7 @@ class T7PreferencesActivity : BaseFragment() {
     override fun createView(context: Context): View {
         T7AssetsApi.initialize(context)
         T7Theme.apply(context)
+        currentPage = if (initialPage == "history") "history" else "home"
         swipeBackDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
                 if (e1 != null) {
@@ -121,6 +125,7 @@ class T7PreferencesActivity : BaseFragment() {
         pageContainer = container
         setupPageGlass(context, container, root)
         buildScreen(context, root)
+        if (currentPage == "history") showT7MessageHistory()
         fragmentView = container
         return container
     }
@@ -451,7 +456,10 @@ class T7PreferencesActivity : BaseFragment() {
             AyuConfig.saveMessagesHistory = it
             AyuConfig.editor.putBoolean("saveMessagesHistory", it).apply()
         }
-        actionRow(context, group, "Открыть историю", "Просмотреть сохранённые события и содержимое", action = { showT7MessageHistory() })
+        actionRow(context, group, if (historyEntries == null) "Открыть историю" else "Обновить историю", "Просмотреть сохранённые события и содержимое", action = {
+            historyLoadStarted = false
+            showT7MessageHistory()
+        })
         actionRow(context, group, "Очистить историю", "Удалить все сохранённые записи", danger = true, action = {
             AlertDialog.Builder(context, resourceProvider)
                 .setTitle("Очистить историю T7?")
@@ -1444,6 +1452,8 @@ class T7PreferencesActivity : BaseFragment() {
     }
 
     private fun showT7MessageHistory() {
+        if (historyLoadStarted) return
+        historyLoadStarted = true
         MessagesStorage.getInstance(currentAccount).migrateT7MessageHistoryToAyuRoom {
             val userId = UserConfig.getInstance(currentAccount).clientUserId
             val entries = AyuMessagesController.getInstance().getRecentHistory(userId, currentAccount, 100)
