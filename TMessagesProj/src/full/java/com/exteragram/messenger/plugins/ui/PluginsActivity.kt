@@ -83,8 +83,9 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     )
 
     override fun createView(context: Context): View {
-        T7Theme.apply(context)
         val contentView = super.createView(context)
+        // Apply after the base adapter/provider is created so its switch cells resolve T7 colors.
+        T7Theme.apply(context)
 
         searchItem = actionBar.menu
             .addItem(0, R.drawable.outline_header_search)
