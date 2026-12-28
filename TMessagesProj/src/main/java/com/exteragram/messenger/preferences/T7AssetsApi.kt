@@ -3,6 +3,9 @@ package com.exteragram.messenger.preferences
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.Drawable
+import android.os.Build
 import android.media.MediaMetadataRetriever
 import android.util.LruCache
 import org.json.JSONArray
@@ -597,6 +600,59 @@ object T7AssetsApi {
             // Never strand callbacks when the bounded queue is full.
             val listeners = synchronized(pending) { pending.remove(key)?.toList().orEmpty() }
             listeners.forEach { listener -> try { listener(null) } catch (_: Throwable) { } }
+        }
+    }
+
+    /**
+     * Decode the original animated WebP for live catalogue previews on API 28+.
+     * Older Android versions keep using the static poster returned by loadPreview().
+     */
+    fun loadAnimatedPreview(context: Context, asset: T7RemoteAsset, callback: (Drawable?) -> Unit) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
+            !asset.format.equals("webp_anim", ignoreCase = true)) {
+            callback(null)
+            return
+        }
+        val previewUrl = asset.previewUrl?.takeIf { it.isNotBlank() } ?: asset.url
+        val key = "${asset.source}:${asset.path}:${asset.size}:${previewUrl}"
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        val directory = File(context.cacheDir, "t7_asset_animations")
+        val file = File(directory, "$digest.webp")
+        try {
+            previewWorkers.execute {
+                var drawable: Drawable? = null
+                try {
+                    if (!directory.exists()) directory.mkdirs()
+                    val url = if (previewUrl.startsWith("http")) previewUrl
+                        else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
+                    if (!file.exists() || file.length() <= 0L) {
+                        downloadToFile(url, file)
+                    }
+                    if (file.exists() && file.length() > 0L) {
+                        file.setLastModified(System.currentTimeMillis())
+                        drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file))
+                        trimAnimatedPreviewCache(directory)
+                    }
+                } catch (_: Throwable) {
+                    drawable = null
+                }
+                val result = drawable
+                AndroidUtilities.runOnUIThread { callback(result) }
+            }
+        } catch (_: RejectedExecutionException) {
+            callback(null)
+        }
+    }
+
+    private fun trimAnimatedPreviewCache(directory: File) {
+        val files = directory.listFiles()?.filter { it.isFile && it.extension == "webp" }
+            ?.sortedBy { it.lastModified() } ?: return
+        var total = files.sumOf { it.length() }
+        for (file in files) {
+            if (total <= 64L * 1024L * 1024L) break
+            val length = file.length()
+            if (file.delete()) total -= length
         }
     }
 
