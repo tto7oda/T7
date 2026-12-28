@@ -364,7 +364,7 @@ object T7AssetsApi {
                 }
 
                 if (bitmap == null && isVideo) {
-                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart("/")
+                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
 
                     // The asset API supports HTTP Range requests. Let the platform retriever
                     // seek remotely first, so opening a banner does not require downloading
@@ -400,7 +400,7 @@ object T7AssetsApi {
                     }
                     bitmap?.let { savePreview(it, posterFile, preserveAlpha) }
                 } else if (bitmap == null) {
-                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart("/")
+                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
                     val destination = posterFile
                     if (destination != null && downloadToFile(url, destination)) {
                         bitmap = decodeSampled(destination)
