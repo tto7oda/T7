@@ -30,7 +30,7 @@ object T7SeasonalEffects {
     internal fun detach(view: SeasonalOverlay) { active.remove(view) }
 }
 
-private class SeasonalOverlay(context: Context, private val chat: Boolean) : View(context), Choreographer.FrameCallback {
+internal class SeasonalOverlay(context: Context, private val chat: Boolean) : View(context), Choreographer.FrameCallback {
     private val prefs = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     private val random = Random(74129L)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
