@@ -48,9 +48,6 @@ import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory
-import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed
-import org.telegram.utils.glass.source.GlassSourceColor
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
@@ -79,6 +76,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private val glassEngine = GlassEngine()
     private var pageGlass: BaseFragmentSimpleGlass? = null
     private var toolbarGlassBackground: BlurredBackgroundDrawable? = null
+    private val cardGlassEngine = GlassEngine()
+    private var cardGlass: BaseFragmentSimpleGlass? = null
+    private val cardGlassBackgrounds = mutableListOf<BlurredBackgroundDrawable>()
     private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
     private var ghostOptionsExpanded = false
@@ -170,6 +170,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
             glassEngine.unregisterDrawable(it)
             toolbarGlassBackground = null
         }
+        cardGlassBackgrounds.forEach { cardGlassEngine.unregisterDrawable(it) }
+        cardGlassBackgrounds.clear()
         root.removeAllViews()
         root.background = T7DesignSystem.pageBackground(context)
         val titles = mapOf(
@@ -294,6 +296,20 @@ class T7PreferencesActivity @JvmOverloads constructor(
             }
             canvas.restore()
         }
+
+        // Cards blur only the Aurora/page backdrop, never their own surfaces or list rows.
+        cardGlassEngine.setRoot(container)
+        cardGlass = BaseFragmentSimpleGlass(cardGlassEngine) { T7Theme.backgroundColor(context) }
+        cardGlass?.setViews(container, null, null)
+        cardGlass?.setCapture { canvas, position ->
+            canvas.save()
+            canvas.clipRect(position)
+            root.background?.let { background ->
+                background.setBounds(0, 0, root.width, root.height)
+                background.draw(canvas)
+            }
+            canvas.restore()
+        }
     }
 
     private fun applyToolbarGlass(context: Context, toolbar: View) {
@@ -307,6 +323,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
     override fun onFragmentDestroy() {
         toolbarGlassBackground?.let { glassEngine.unregisterDrawable(it) }
         toolbarGlassBackground = null
+        cardGlassBackgrounds.forEach { cardGlassEngine.unregisterDrawable(it) }
+        cardGlassBackgrounds.clear()
+        cardGlassEngine.setRoot(null)
+        cardGlass = null
         glassEngine.setRoot(null)
         pageGlass = null
         pageContainer = null
@@ -1280,15 +1300,20 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 dp(T7DesignSystem.Space.md),
                 dp(T7DesignSystem.Space.xs)
             )
-            background = if (T7DesignSystem.isLiquidGlass(context) && BlurredBackgroundProviderImpl.checkBlurEnabled(null)) {
-                val source = GlassSourceColor().apply { color = T7Theme.surfaceColor(context) }
-                BlurredBackgroundDrawableViewFactory(source)
-                    .create(this, BlurredBackgroundColorProviderThemed(resourceProvider, Theme.key_windowBackgroundWhite))
-                    .setPadding(dp(7f))
-                    .setRadius(dp(18f).toFloat())
+            val blur = if (T7DesignSystem.isLiquidGlass(context)) {
+                cardGlass?.createGlassBackground(
+                    this,
+                    BlurredBackgroundProviderImpl.frostedSheet(resourceProvider, Theme.key_windowBackgroundWhite)
+                )
             } else {
-                T7DesignSystem.glassCard(context)
+                null
             }
+            if (blur != null) {
+                blur.setPadding(dp(7f))
+                blur.setRadius(dp(18f).toFloat())
+                cardGlassBackgrounds.add(blur)
+            }
+            background = blur ?: T7DesignSystem.glassCard(context)
             elevation = dp(6f).toFloat()
         }
         parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
