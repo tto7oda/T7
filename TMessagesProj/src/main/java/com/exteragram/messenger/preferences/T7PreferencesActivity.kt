@@ -92,7 +92,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
-    private val cosmeticSourceFilters = mutableMapOf<String, Int>()
 
 
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
@@ -872,16 +871,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
 
         val categoryAssets = catalog.filter { it.category == category }
-        val keepV5Assets = categoryAssets.filter { it.source == "keep-v5" }
-        val legacyAssets = categoryAssets.filter { it.source != "keep-v5" }
+        // Vercel is intentionally not a frame source anymore. Its banner catalog
+        // remains available, while every frame shown here comes from Yandex.
+        val allAssets = if (category == "frames") {
+            categoryAssets.filter { it.source == "keep-v5" }
+        } else categoryAssets
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
-        val defaultSource = if (category == "frames" &&
-            legacyAssets.any { it.path == selectedPath }) 1 else 0
-        val sourceFilter = cosmeticSourceFilters.getOrPut(category) { defaultSource }
-        val allAssets = if (category == "frames") {
-            if (sourceFilter == 0) keepV5Assets else legacyAssets
-        } else categoryAssets
         val animatedCount = allAssets.count { it.isAnimated }
         val staticCount = allAssets.size - animatedCount
         val animationFilter = cosmeticAnimationFilters[category] ?: 0
@@ -905,9 +901,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
         }
-        val collectionTitle = if (category == "frames") {
-            if (sourceFilter == 0) "Keep-v5" else "Старые рамки"
-        } else "Коллекция баннеров"
+        val collectionTitle = if (category == "frames") "Keep-v5" else "Коллекция баннеров"
         header.addView(text(context, collectionTitle, 23f, T7Theme.primaryTextColor(context), true))
         header.addView(text(
             context,
@@ -947,20 +941,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 lastCosmeticRefreshAt = 0L
                 cosmeticsError = null
                 requestRemoteCosmetics()
-            })
-        }
-
-        if (category == "frames") {
-            val sourceTabs = T7SegmentedControl(
-                context,
-                listOf("Keep-v5 · ${keepV5Assets.size}", "Старые · ${legacyAssets.size}"),
-                sourceFilter
-            ) { index ->
-                cosmeticSourceFilters[category] = index
-                screenRoot?.let { buildScreen(context, it) }
-            }
-            root.addView(sourceTabs, LinearLayout.LayoutParams(-1, dp(42f)).apply {
-                leftMargin = dp(18f); rightMargin = dp(18f); bottomMargin = dp(8f)
             })
         }
 
