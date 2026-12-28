@@ -93,6 +93,7 @@ internal object T7Theme {
     fun dangerColor(context: Context): Int = 0xFFE35D5B.toInt()
 
     @JvmStatic
+    @JvmOverloads
     fun apply(context: Context, refreshBackground: Boolean = false) {
         // Publish the new immutable palette snapshot before Telegram rebuilds its color table.
         activeOverrides = buildOverrides(context)
