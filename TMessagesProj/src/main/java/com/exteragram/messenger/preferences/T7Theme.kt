@@ -30,7 +30,7 @@ internal object T7Theme {
         Palette("Мята и нефрит", 0xFFFFFFFF.toInt(), 0xFF1E5B57.toInt(), 0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
         Palette("Глубокий океан", 0xFF06282D.toInt(), 0xFF000000.toInt(), 0xFF13858B.toInt(), 0xFF10282A.toInt()),
         Palette("Уголь и графит", 0xFF000000.toInt(), 0xFF404040.toInt(), 0xFF8B959E.toInt(), 0xFF292D32.toInt()),
-        Palette("Платиновый монохром", 0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFC1C6CF.toInt(), 0xFF34373D.toInt()),
+        Palette("Платиновый монохром", 0xFF05070B.toInt(), 0xFF242A32.toInt(), 0xFFD7E0EA.toInt(), 0xFF151B23.toInt()),
         Palette("Полуночная фиалка", 0xFF322838.toInt(), 0xFF080609.toInt(), 0xFF8F70AC.toInt(), 0xFF28202F.toInt()),
         Palette("Неоновый циан", 0xFF06232B.toInt(), 0xFF11CCDE.toInt(), 0xFF11CCDE.toInt(), 0xFF112A3A.toInt()),
         Palette("Янтарный закат", 0xFF21150D.toInt(), 0xFFD99A47.toInt(), 0xFFD99A47.toInt(), 0xFF392819.toInt()),
