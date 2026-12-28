@@ -276,7 +276,8 @@
       "availability": "winter",
       "round": false,
       "legacy": true,
-      "lossless": true
+      "lossless": true,
+      "id": "winter_santa"
     }
   ]
 }
