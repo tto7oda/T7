@@ -211,10 +211,11 @@ abstract class GenerateAppIconsTask : DefaultTask() {
             builder.append("            android:name=\"$prefix.${icon.component}\"\n")
             builder.append("            android:enabled=\"${icon.id == DEFAULT_ID}\"\n")
             builder.append("            android:exported=\"true\"\n")
-            if (icon.id != DEFAULT_ID) {
-                builder.append("            android:icon=\"@mipmap/${icon.resource}\"\n")
-                builder.append("            android:roundIcon=\"@mipmap/${icon.resource}${if (icon.round) "_round" else ""}\"\n")
-            }
+            // Every alias declares its own icon explicitly. The default alias must
+            // not inherit Telegram's application icon, otherwise the picker can show
+            // T7 while the launcher still displays the stock Telegram artwork.
+            builder.append("            android:icon=\"@mipmap/${icon.resource}\"\\n")
+            builder.append("            android:roundIcon=\"@mipmap/${icon.resource}${if (icon.round) \"_round\" else \"\"}\"\\n")
             builder.append("            android:targetActivity=\"org.telegram.ui.LaunchActivity\">\n\n")
             builder.append("            <intent-filter>\n")
             builder.append("                <action android:name=\"android.intent.action.MAIN\" />\n\n")
