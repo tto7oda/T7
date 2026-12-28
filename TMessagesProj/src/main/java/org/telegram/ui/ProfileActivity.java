@@ -5698,8 +5698,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.setFocusable(false);
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
-            // T7 banner is a portrait 9:16 hero at the top of the profile, never a full-screen wallpaper.
-            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 16f / 9f);
+            // T7 banner is a landscape 16:9 hero at the top of the profile, never a full-screen wallpaper.
+            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
             t7BannerContainer = new FrameLayout(context);
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
@@ -10442,10 +10442,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
-        // Keep the 9:16 hero in its own clipped viewport. avatarContainer2 also
+        // Keep the 16:9 banner in its own clipped viewport. avatarContainer2 also
         // hosts the native profile header and intentionally disables child clipping
         // for avatar transitions, so banner media must never be its direct child.
-        int height = Math.round(width * 16f / 9f);
+        int height = Math.round(width * 9f / 16f);
         ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
         FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
             ? (FrameLayout.LayoutParams) raw
@@ -10471,37 +10471,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        // Fit the non-transparent artwork bounds to the avatar bounds. Work on a
-        // derived bitmap so the T7 asset/cache bitmap remains untouched.
-        android.graphics.drawable.Drawable currentDrawable = t7AssetFrameView.getDrawable();
-        if (currentDrawable instanceof android.graphics.drawable.BitmapDrawable) {
-            android.graphics.Bitmap source = ((android.graphics.drawable.BitmapDrawable) currentDrawable).getBitmap();
-            if (source != null && !source.isRecycled()) {
-                int bitmapWidth = source.getWidth();
-                int bitmapHeight = source.getHeight();
-                int[] pixels = new int[bitmapWidth * bitmapHeight];
-                source.getPixels(pixels, 0, bitmapWidth, 0, 0, bitmapWidth, bitmapHeight);
-                int minX = bitmapWidth, minY = bitmapHeight, maxX = -1, maxY = -1;
-                for (int y = 0; y < bitmapHeight; y++) {
-                    int offset = y * bitmapWidth;
-                    for (int x = 0; x < bitmapWidth; x++) {
-                        if ((pixels[offset + x] >>> 24) != 0) {
-                            if (x < minX) minX = x;
-                            if (x > maxX) maxX = x;
-                            if (y < minY) minY = y;
-                            if (y > maxY) maxY = y;
-                        }
-                    }
-                }
-                if (maxX >= minX && maxY >= minY
-                    && (minX != 0 || minY != 0 || maxX != bitmapWidth - 1 || maxY != bitmapHeight - 1)) {
-                    android.graphics.Bitmap cropped = android.graphics.Bitmap.createBitmap(
-                        source, minX, minY, maxX - minX + 1, maxY - minY + 1
-                    );
-                    t7AssetFrameView.setImageBitmap(cropped);
-                }
-            }
-        }
         android.view.ViewGroup.LayoutParams raw = t7AssetFrameView.getLayoutParams();
         if (raw != null && (raw.width != width || raw.height != height)) {
             raw.width = width;
