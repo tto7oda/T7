@@ -77,6 +77,8 @@ class T7PreferencesActivity : BaseFragment() {
     private var ghostOptionsExpanded = false
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
+    private var historyEntries: List<AyuMessagesController.HistoryEntry>? = null
+    private var selectedHistoryEntry: AyuMessagesController.HistoryEntry? = null
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var cosmeticsError: String? = null
@@ -456,6 +458,57 @@ class T7PreferencesActivity : BaseFragment() {
                 }
                 .show()
         })
+
+        val selectedEntry = selectedHistoryEntry
+        if (selectedEntry != null) {
+            actionRow(context, group, "← Назад к истории", "Вернуться к списку событий", action = {
+                selectedHistoryEntry = null
+                screenRoot?.let { buildScreen(context, it) }
+            })
+            content.addView(text(
+                context,
+                if (selectedEntry.eventType == 1) "Сообщение изменено" else "Сообщение удалено",
+                18f,
+                T7Theme.primaryTextColor(context),
+                true
+            ))
+            val detail = card(context, content)
+            content.addView(text(
+                context,
+                getT7HistoryPreview(selectedEntry.message),
+                14f,
+                T7Theme.primaryTextColor(context),
+                false
+            ).apply {
+                setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
+                background = T7DesignSystem.glassCard(context)
+            })
+        } else {
+            when (val entries = historyEntries) {
+                null -> content.addView(text(context, "Нажми «Открыть историю», чтобы загрузить сохранённые события.", 12f, T7Theme.secondaryTextColor(context), false))
+                else -> {
+                    section(context, content, "СОХРАНЁННЫЕ СОБЫТИЯ")
+                    if (entries.isEmpty()) {
+                        content.addView(text(context, "История пока пуста.", 13f, T7Theme.secondaryTextColor(context), false))
+                    } else {
+                        val historyCard = card(context, content)
+                        entries.forEach { entry ->
+                            val edited = entry.eventType == 1
+                            actionRow(
+                                context,
+                                historyCard,
+                                if (edited) "Сообщение изменено" else "Сообщение удалено",
+                                getT7HistoryPreview(entry.message).replace("\\n", " · "),
+                                action = {
+                                    selectedHistoryEntry = entry
+                                    screenRoot?.let { buildScreen(context, it) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
         content.addView(text(context, "Лимиты хранилища и резервное копирование базы будут добавлены после реализации безопасного управления файлом истории.", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(dp(3f), dp(12f), dp(3f), 0)
         })
@@ -1383,58 +1436,17 @@ class T7PreferencesActivity : BaseFragment() {
         MessagesStorage.getInstance(currentAccount).migrateT7MessageHistoryToAyuRoom {
             val userId = UserConfig.getInstance(currentAccount).clientUserId
             val entries = AyuMessagesController.getInstance().getRecentHistory(userId, currentAccount, 100)
-            showT7MessageHistoryEntries(entries)
+            AndroidUtilities.runOnUIThread {
+                showT7MessageHistoryEntries(entries)
+            }
         }
     }
 
     private fun showT7MessageHistoryEntries(entries: List<AyuMessagesController.HistoryEntry>) {
-        if (entries.isEmpty()) {
-            showDialog(T7DarkMenu.create(
-                context,
-                AlertDialog.Builder(context, resourceProvider),
-                "История T7",
-                listOf(T7DarkMenu.Row("empty", "empty", "История пока пуста")),
-                onAction = { }
-            ))
-            return
-        }
-        val rows = entries.mapIndexed { index, entry ->
-            val edited = entry.eventType == 1
-            T7DarkMenu.Row(
-                "entry:$index",
-                if (edited) "edited" else "deleted",
-                if (edited) "Сообщение изменено" else "Сообщение удалено",
-                getT7HistoryPreview(entry.message),
-                alertIcon = !edited
-            )
-        }
-        showDialog(T7DarkMenu.create(
-            context,
-            AlertDialog.Builder(context, resourceProvider),
-            "История T7",
-            rows,
-            onAction = { key ->
-                if (key.startsWith("entry:")) {
-                    val index = key.substringAfter(':').toIntOrNull()
-                    val entry = if (index == null) null else entries.getOrNull(index)
-                    if (entry != null) {
-                        val edited = entry.eventType == 1
-                        showDialog(T7DarkMenu.create(
-                            context,
-                            AlertDialog.Builder(context, resourceProvider),
-                            if (edited) "Изменённое сообщение" else "Удалённое сообщение",
-                            listOf(T7DarkMenu.Row(
-                                "details",
-                                if (edited) "edited" else "deleted",
-                                getT7HistoryPreview(entry.message),
-                                alertIcon = !edited
-                            )),
-                            onAction = { }
-                        ))
-                    }
-                }
-            }
-        ))
+        historyEntries = entries
+        selectedHistoryEntry = null
+        val currentContext = context ?: return
+        screenRoot?.let { buildScreen(currentContext, it) }
     }
 
 }
