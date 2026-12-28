@@ -1303,7 +1303,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             val blur = if (T7DesignSystem.isLiquidGlass(context)) {
                 cardGlass?.createGlassBackground(
                     this,
-                    BlurredBackgroundProviderImpl.frostedSheet(resourceProvider, Theme.key_windowBackgroundWhite)
+                    BlurredBackgroundProviderImpl.frostedSheet(resourceProvider, Theme.key_windowBackgroundWhite, 0)
                 )
             } else {
                 null
