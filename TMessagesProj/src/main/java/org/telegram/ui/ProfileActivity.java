@@ -467,6 +467,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private AvatarImageView avatarImage;
     // T7 cosmetic overlays are retained so profile resume can reflect Studio changes.
     private ImageView t7BannerPreviewView;
+    private View t7BannerFadeView;
     private ImageView t7AssetFrameView;
     private int t7CosmeticLoadGeneration;
     private TextureView t7BannerVideoView;
@@ -2655,6 +2656,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerAsset = null;
         t7BannerVideoView = null;
         t7BannerPreviewView = null;
+        t7BannerFadeView = null;
         t7AssetFrameView = null;
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();
@@ -5694,19 +5696,33 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.setFocusable(false);
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
-            // The profile banner is a full hero layer, not a 78dp strip. Keep the
-            // source artwork's portrait composition visible across the profile header.
-            avatarContainer2.addView(t7BannerPreviewView, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL
-            ));
+            // T7 banner is a portrait 9:16 hero at the top of the profile, never a full-screen wallpaper.
+            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 16f / 9f);
+            FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
+            );
+            avatarContainer2.addView(t7BannerPreviewView, heroParams);
             t7BannerVideoView = new TextureView(context);
             t7BannerVideoView.setOpaque(false);
             t7BannerVideoView.setVisibility(View.INVISIBLE);
             t7BannerVideoView.setClickable(false);
             t7BannerVideoView.setFocusable(false);
-            avatarContainer2.addView(t7BannerVideoView, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL
+            avatarContainer2.addView(t7BannerVideoView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             ));
+            t7BannerFadeView = new View(context);
+            int bannerBase = com.exteragram.messenger.preferences.T7Theme.INSTANCE.backgroundColor(context);
+            t7BannerFadeView.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00000000, ColorUtils.setAlphaComponent(bannerBase, 0xA8), bannerBase}
+            ));
+            t7BannerFadeView.setClickable(false);
+            t7BannerFadeView.setFocusable(false);
+            avatarContainer2.addView(t7BannerFadeView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
+            ));
+            avatarContainer2.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerBounds());
         }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
 
@@ -10396,6 +10412,28 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * fragment can remain alive underneath the settings screen, so createView alone
      * is not a reliable refresh point.
      */
+    private void updateT7BannerBounds() {
+        if (avatarContainer2 == null || t7BannerPreviewView == null) return;
+        int width = avatarContainer2.getWidth();
+        if (width <= 0) width = AndroidUtilities.displaySize.x;
+        if (width <= 0) return;
+        int height = Math.round(width * 16f / 9f);
+        View[] layers = new View[]{t7BannerPreviewView, t7BannerVideoView, t7BannerFadeView};
+        for (View layer : layers) {
+            if (layer == null || layer.getParent() != avatarContainer2) continue;
+            ViewGroup.LayoutParams raw = layer.getLayoutParams();
+            FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
+                ? (FrameLayout.LayoutParams) raw
+                : new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height);
+            if (lp.width != FrameLayout.LayoutParams.MATCH_PARENT || lp.height != height || lp.gravity != (Gravity.TOP | Gravity.FILL_HORIZONTAL)) {
+                lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+                lp.height = height;
+                lp.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
+                layer.setLayoutParams(lp);
+            }
+        }
+    }
+
     private void updateT7FrameGeometry() {
         if (avatarImage == null || t7AssetFrameView == null
             || t7AssetFrameView.getParent() == null) {
@@ -10406,14 +10444,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (width <= 0 || height <= 0) {
             return;
         }
-        final float inset = avatarImage.getT7OverlayInset();
-        final float contentWidth = Math.max(0f, width - inset * 2f);
-        final float contentHeight = Math.max(0f,
-            avatarImage.getT7OverlayContentHeight() - inset * 2f);
-        t7AssetFrameView.setScaleX(contentWidth / width);
-        t7AssetFrameView.setScaleY(contentHeight / height);
-        t7AssetFrameView.setTranslationX(inset);
-        t7AssetFrameView.setTranslationY(inset);
+        // The frame artwork is authored to the avatar's outer bounds. Applying the
+        // stories inset here shrinks it inside the photo and clips the decorative rim.
+        t7AssetFrameView.setScaleX(1f);
+        t7AssetFrameView.setScaleY(1f);
+        t7AssetFrameView.setTranslationX(0f);
+        t7AssetFrameView.setTranslationY(0f);
     }
 
     private void refreshT7ProfileCosmetics() {
