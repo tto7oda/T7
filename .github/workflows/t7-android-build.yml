@@ -105,34 +105,41 @@ jobs:
       - name: Install launcher icon tools
         run: sudo apt-get update && sudo apt-get install -y webp librsvg2-bin
 
-      - name: Validate default T7 launcher icon configuration
+      - name: Validate T7 launcher assets from private source
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
+
           manifest = json.loads(Path("TMessagesProj/appicons/icons.json").read_text())
-          expected = ["default", "mint_jade", "deep_teal", "carbon", "monochrome_platinum", "midnight_violet", "cyberpunk_cyan", "sunset_amber", "ice_aurora", "oni_crimson", "emerald_gold", "cosmic_blue"]
-          all_icons = manifest["icons"]
-          icons = [item for item in all_icons if not item.get("assetsOnly", False)]
-          if [item.get("id") for item in icons] != expected or any(item.get("author") != "T7" for item in icons):
-              raise SystemExit("Launcher picker must contain exactly the 12 branded T7 themes.")
-          if icons[0].get("component") != "DefaultIcon":
-              raise SystemExit("T7 Obsidian must own the default Android launcher component.")
-          if not Path("TMessagesProj/appicons/t7/foreground.svg").is_file():
-              raise SystemExit("T7 launcher foreground asset is missing.")
-          for item in icons:
-              if item.get("foreground") != "t7/foreground.svg" or not item.get("background", "").startswith("@color/t7_icon_"):
-                  raise SystemExit(f"Invalid T7 icon layers for {item['id']}.")
-          beta_assets = [item for item in all_icons if item.get("id") == "beta" and item.get("assetsOnly")]
-          if len(beta_assets) != 1 or beta_assets[0].get("author") != "exteragram":
-              raise SystemExit("Legacy ExteraGram beta icon assets must remain available outside the T7 picker.")
-          beta_dir = Path("TMessagesProj/appicons/exteragram/beta")
-          if not (beta_dir / "ic_launcher_background.webp").is_file() or not (beta_dir / "ic_launcher_foreground.webp").is_file():
-              raise SystemExit("Legacy ExteraGram beta icon source assets are missing.")
-          print("Validated 12 T7 launcher themes and preserved legacy beta icon assets outside the picker.")
+          default = next(item for item in manifest["icons"] if item.get("id") == "default")
+          if default.get("component") != "DefaultIcon":
+              raise SystemExit("Default launcher component must remain DefaultIcon.")
+          if default.get("foreground") != "@mipmap/t7_launcher_composite":
+              raise SystemExit("Default icon must use the private T7 composite asset.")
+          if default.get("background") != "@color/t7_icon_default":
+              raise SystemExit("Default icon background must use the T7 palette color.")
+          if default.get("monochrome") != "none" or default.get("legacy") is not False:
+              raise SystemExit("Default launcher must not use a monochrome layer or regenerate legacy artwork.")
+
+          assets = [
+              "t7_icon_primary.jpg", "t7_icon_mint.jpg", "t7_icon_cyan.jpg",
+              "t7_icon_silver.jpg", "t7_icon_winter_ice.jpg", "t7_icon_winter_festive.jpg"
+          ]
+          drawable = Path("TMessagesProj/src/main/res/drawable-nodpi")
+          for name in assets:
+              if not (drawable / name).is_file():
+                  raise SystemExit(f"Private T7 icon asset missing: {name}")
+
+          for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+              folder = Path(f"TMessagesProj/src/main/res/mipmap-{density}")
+              for name in ("ic_launcher.jpg", "ic_launcher_round.jpg", "t7_launcher_composite.jpg"):
+                  if not (folder / name).is_file():
+                      raise SystemExit(f"Launcher resource missing: {folder / name}")
+          print("Validated six private T7 icon assets, color launcher resources and all five densities.")
           PY
 
-      - name: Generate T7 launcher icon resources
+      - name: Generate legacy app icon registry and adaptive resources
         run: ./gradlew --no-daemon :TMessagesProj:generateAppIcons
 
       - name: Build T7
@@ -140,6 +147,30 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon :TMessagesProj:assembleFullArm64Debug
+
+      - name: Verify APK launcher metadata with aapt
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find TMessagesProj/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          if [ -z "$APK" ]; then
+            echo "::error::Built APK was not found."
+            exit 1
+          fi
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          BADGING="$("$AAPT" dump badging "$APK")"
+          printf '%s\\n' "$BADGING"
+          grep -q "^package: name='com.t7.messenger'" <<< "$BADGING"
+          grep -q "^launchable-activity:" <<< "$BADGING"
+          grep -q "^application-icon-" <<< "$BADGING"
+          if grep -q "testOnly='true'" <<< "$BADGING"; then
+            echo "::error::APK is marked testOnly=true."
+            exit 1
+          fi
+          RESOURCES="$("$AAPT" dump resources "$APK")"
+          grep -q "mipmap/ic_launcher" <<< "$RESOURCES"
+          grep -q "mipmap/ic_launcher_round" <<< "$RESOURCES"
+          echo "Verified package ID, launchable activity, launcher resources and non-testOnly APK."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
