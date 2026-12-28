@@ -175,16 +175,16 @@ object T7DesignSystem {
             else -> {
                 // A restrained palette-tinted glass fallback. The real backdrop blur
                 // remains owned by blur3; this drawable supplies only tint, highlight and rim.
-                val top = blend(base, Color.WHITE, if (elevated) 0.28f else 0.22f)
-                val bottom = blend(base, accent(context), if (elevated) 0.09f else 0.055f)
+                val top = blend(base, Color.WHITE, if (elevated) 0.40f else 0.32f)
+                val bottom = blend(base, accent(context), if (elevated) 0.13f else 0.085f)
                 GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(withAlpha(top, 0x8C), withAlpha(bottom, 0x80))
+                    intArrayOf(withAlpha(top, 0xA8), withAlpha(bottom, 0x90))
                 ).apply {
                     cornerRadius = AndroidUtilities.dp(if (elevated) Shape.panel else Shape.card).toFloat()
                     setStroke(
-                        AndroidUtilities.dp(1f),
-                        withAlpha(T7Theme.rimColor(context), if (elevated) 0x58 else 0x45)
+                        AndroidUtilities.dp(1.25f),
+                        withAlpha(T7Theme.rimColor(context), if (elevated) 0x82 else 0x68)
                     )
                 }
             }
