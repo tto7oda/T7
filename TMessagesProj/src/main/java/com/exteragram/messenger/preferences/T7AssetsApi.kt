@@ -161,7 +161,7 @@ object T7AssetsApi {
         val cached = cachedPrefs.getString(CATALOG_KEY, null)
         if (!cached.isNullOrBlank()) {
             try {
-                val parsed = parseCatalog(JSONObject(cached))
+                val parsed = filterVisibleAssets(parseCatalog(JSONObject(cached)))
                 catalogCache = parsed
                 callback(Result.success(parsed))
                 refreshCatalogInBackground(initializedContext) { refreshed ->
@@ -186,7 +186,7 @@ object T7AssetsApi {
 
         workers.execute {
             val result = try {
-                val parsed = fetchCatalog()
+                val parsed = filterVisibleAssets(fetchCatalog())
                 catalogCache = parsed
                 val prefs = initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 prefs.edit().putString(CATALOG_KEY, catalogToJson(parsed).toString())
@@ -232,7 +232,7 @@ object T7AssetsApi {
         workers.execute {
             var result: Result<List<T7RemoteAsset>>
             try {
-                val fresh = fetchCatalog()
+                val fresh = filterVisibleAssets(fetchCatalog())
                 val old = catalogCache
                 catalogCache = fresh
                 val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -270,10 +270,12 @@ object T7AssetsApi {
     }
 
     /**
-     * Keep-v5 is served only by Yandex Object Storage. Vercel remains the legacy
-     * source for the previous 637 frames and profile banners; it is never used as
-     * a fallback for Keep-v5 objects.
+     * All frame cosmetics are sourced exclusively from Yandex Keep-v5.
+     * Vercel remains enabled for profile banners only. Legacy Vercel frames
+     * are deliberately filtered out, including from the persisted cache.
      */
+    private fun filterVisibleAssets(assets: List<T7RemoteAsset>): List<T7RemoteAsset> =
+        assets.filterNot { it.category == "frames" && it.source != "keep-v5" }
     private fun fetchCatalog(): List<T7RemoteAsset> {
         val context = appContext
         val prefs = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -319,7 +321,8 @@ object T7AssetsApi {
         if (legacy.isEmpty() && keepV5.isEmpty() && lastCatalogWarning != null) {
             throw IllegalStateException(lastCatalogWarning)
         }
-        return (keepV5 + legacy.filter { it.source != "keep-v5" })
+        // Never expose or use legacy Vercel frames. Keep banners on Vercel.
+        return (keepV5 + legacy.filter { it.category != "frames" })
             .sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.source }.thenBy { it.name.lowercase() })
     }
 
