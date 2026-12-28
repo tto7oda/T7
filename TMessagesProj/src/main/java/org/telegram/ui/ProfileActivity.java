@@ -466,6 +466,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private AnimatedStatusView animatedStatusView;
     private AvatarImageView avatarImage;
     // T7 cosmetic overlays are retained so profile resume can reflect Studio changes.
+    private FrameLayout t7BannerContainer;
     private ImageView t7BannerPreviewView;
     private View t7BannerFadeView;
     private ImageView t7AssetFrameView;
@@ -2655,6 +2656,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         releaseT7BannerPlayer();
         t7BannerAsset = null;
         t7BannerVideoView = null;
+        t7BannerContainer = null;
         t7BannerPreviewView = null;
         t7BannerFadeView = null;
         t7AssetFrameView = null;
@@ -5698,17 +5700,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             // T7 banner is a portrait 9:16 hero at the top of the profile, never a full-screen wallpaper.
             int heroHeight = Math.round(AndroidUtilities.displaySize.x * 16f / 9f);
+            t7BannerContainer = new FrameLayout(context);
+            t7BannerContainer.setClipChildren(true);
+            t7BannerContainer.setClipToPadding(true);
+            t7BannerContainer.setClickable(false);
+            t7BannerContainer.setFocusable(false);
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            avatarContainer2.addView(t7BannerPreviewView, heroParams);
+            avatarContainer2.addView(t7BannerContainer, heroParams);
+            t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+            ));
             t7BannerVideoView = new TextureView(context);
             t7BannerVideoView.setOpaque(false);
             t7BannerVideoView.setVisibility(View.INVISIBLE);
             t7BannerVideoView.setClickable(false);
             t7BannerVideoView.setFocusable(false);
-            avatarContainer2.addView(t7BannerVideoView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
+            t7BannerContainer.addView(t7BannerVideoView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
             t7BannerFadeView = new View(context);
             int bannerBase = com.exteragram.messenger.preferences.T7Theme.INSTANCE.backgroundColor(context);
@@ -5718,8 +5728,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ));
             t7BannerFadeView.setClickable(false);
             t7BannerFadeView.setFocusable(false);
-            avatarContainer2.addView(t7BannerFadeView, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
+            t7BannerContainer.addView(t7BannerFadeView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
             avatarContainer2.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerBounds());
@@ -10413,24 +10423,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * is not a reliable refresh point.
      */
     private void updateT7BannerBounds() {
-        if (avatarContainer2 == null || t7BannerPreviewView == null) return;
+        if (avatarContainer2 == null || t7BannerContainer == null) return;
         int width = avatarContainer2.getWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
+
+        // Keep the 9:16 hero in its own clipped viewport. avatarContainer2 also
+        // hosts the native profile header and intentionally disables child clipping
+        // for avatar transitions, so banner media must never be its direct child.
         int height = Math.round(width * 16f / 9f);
-        View[] layers = new View[]{t7BannerPreviewView, t7BannerVideoView, t7BannerFadeView};
-        for (View layer : layers) {
-            if (layer == null || layer.getParent() != avatarContainer2) continue;
-            ViewGroup.LayoutParams raw = layer.getLayoutParams();
-            FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
-                ? (FrameLayout.LayoutParams) raw
-                : new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height);
-            if (lp.width != FrameLayout.LayoutParams.MATCH_PARENT || lp.height != height || lp.gravity != (Gravity.TOP | Gravity.FILL_HORIZONTAL)) {
-                lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
-                lp.height = height;
-                lp.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
-                layer.setLayoutParams(lp);
-            }
+        ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
+        FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
+            ? (FrameLayout.LayoutParams) raw
+            : new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height);
+        if (lp.width != FrameLayout.LayoutParams.MATCH_PARENT
+            || lp.height != height
+            || lp.gravity != (Gravity.TOP | Gravity.FILL_HORIZONTAL)) {
+            lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            lp.height = height;
+            lp.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
+            t7BannerContainer.setLayoutParams(lp);
         }
     }
 
