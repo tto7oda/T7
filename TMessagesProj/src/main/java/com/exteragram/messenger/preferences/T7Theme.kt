@@ -46,8 +46,11 @@ internal object T7Theme {
         val selected = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
             .getInt(SELECTED_GRADIENT, 0)
         val palette = palettes.getOrNull(selected) ?: palettes[0]
-        val customAccent = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getInt(CUSTOM_ACCENT, 0)
-        return if (customAccent != 0) palette.copy(accent = customAccent) else palette
+        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val customAccent = prefs.getInt(CUSTOM_ACCENT, 0)
+        val legacyPalette = if (customAccent != 0) palette.copy(accent = customAccent) else palette
+        val accentOverride = prefs.getInt("t7_accent_color", 0)
+        return if (accentOverride != 0) legacyPalette.copy(accent = accentOverride) else legacyPalette
     }
 
     // Semantic colors are derived from the active palette, including custom HEX accents.
@@ -60,6 +63,10 @@ internal object T7Theme {
     fun highlightColor(context: Context): Int = withAlpha(if (isLightPalette(selectedPalette(context))) 0xFFFFFFFF.toInt() else mix(accentColor(context), 0xFFFFFFFF.toInt(), 0.55f), 0x55)
     fun backgroundGradientColors(context: Context): IntArray {
         val palette = selectedPalette(context)
+        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val categoryBackground = prefs.getInt("t7_palette_app_bg", 0)
+        val backgroundOverride = if (categoryBackground != 0) categoryBackground else prefs.getInt("t7_bg_color", 0)
+        if (backgroundOverride != 0) return intArrayOf(backgroundOverride, backgroundOverride, backgroundOverride)
         return if (isLightPalette(palette)) intArrayOf(
             mix(palette.start, palette.end, 0.12f),
             mix(palette.end, 0xFFFFFFFF.toInt(), 0.78f),
@@ -71,6 +78,11 @@ internal object T7Theme {
         )
     }
     fun backgroundColor(context: Context): Int = backgroundGradientColors(context)[1]
+    private fun defaultChatBackgroundColor(context: Context): Int {
+        val palette = selectedPalette(context)
+        return if (isLightPalette(palette)) mix(palette.start, palette.end, 0.12f)
+        else mix(palette.start, 0xFF000000.toInt(), 0.68f)
+    }
     fun surfaceColor(context: Context): Int {
         val palette = selectedPalette(context)
         return if (isLightPalette(palette)) mix(palette.surface, 0xFFFFFFFF.toInt(), 0.88f) else palette.surface
@@ -97,9 +109,23 @@ internal object T7Theme {
         val surface = surfaceColor(context)
         val backgroundGradient = backgroundGradientColors(context)
         val background = backgroundGradient[0]
-        val elevatedSurface = mix(surface, 0xFFFFFFFF.toInt(), 0.075f)
         val primaryText = primaryTextColor(context)
         val secondaryText = secondaryTextColor(context)
+        val t7Prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        fun paletteOverride(key: String, fallback: Int): Int =
+            if (t7Prefs.contains(key)) t7Prefs.getInt(key, fallback) else fallback
+        val myBubble = paletteOverride("t7_palette_my_msg", accent)
+        val peerBubble = paletteOverride("t7_palette_peer_msg", mix(surface, 0xFFFFFFFF.toInt(), 0.075f))
+        val myMessageText = paletteOverride("t7_palette_text_my", if (isLight(myBubble)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt())
+        val peerMessageText = paletteOverride("t7_palette_text_peer", primaryText)
+        val messageLinks = paletteOverride("t7_palette_links", accent)
+        val sendButtons = paletteOverride("t7_palette_send_buttons", accent)
+        val unreadBadges = paletteOverride("t7_palette_unread", accent)
+        val chatNames = paletteOverride("t7_palette_chat_names", primaryText)
+        val chatListText = paletteOverride("t7_palette_chat_text", secondaryText)
+        val chatBackground = paletteOverride("t7_palette_chat_bg", defaultChatBackgroundColor(context))
+        val appBackground = paletteOverride("t7_palette_app_bg", background)
+        val elevatedSurface = mix(surface, 0xFFFFFFFF.toInt(), 0.075f)
         val outgoingText = if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
         val outgoingSecondary = if (isLight(accent)) 0xFF49434A.toInt() else 0xFFE9E2EA.toInt()
         val pressed = withAlpha(accent, 0x35)
@@ -107,12 +133,12 @@ internal object T7Theme {
 
         // One coordinated surface system: chat, composer, emoji panel, tabs and top bars
         // use the same selected palette instead of retaining unrelated Telegram defaults.
-        overrides.put(Theme.key_windowBackgroundGray, background)
+        overrides.put(Theme.key_windowBackgroundGray, appBackground)
         overrides.put(Theme.key_windowBackgroundWhite, surface)
         // Keep checked controls in the selected T7 accent instead of Telegram's stock blue.
         overrides.put(Theme.key_windowBackgroundChecked, mix(surface, accent, 0.26f))
         overrides.put(Theme.key_windowBackgroundUnchecked, surface)
-        overrides.put(Theme.key_actionBarDefault, background)
+        overrides.put(Theme.key_actionBarDefault, appBackground)
         overrides.put(Theme.key_actionBarDefaultTitle, primaryText)
         overrides.put(Theme.key_actionBarDefaultIcon, accent)
         overrides.put(Theme.key_actionBarDefaultSelector, selector)
@@ -124,8 +150,8 @@ internal object T7Theme {
         overrides.put(Theme.key_windowBackgroundWhiteBlueIcon, accent)
         overrides.put(Theme.key_windowBackgroundWhiteLinkText, accent)
         overrides.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
-        overrides.put(Theme.key_chats_name, primaryText)
-        overrides.put(Theme.key_chats_message, secondaryText)
+        overrides.put(Theme.key_chats_name, chatNames)
+        overrides.put(Theme.key_chats_message, chatListText)
         overrides.put(Theme.key_chats_tabletSelectedOverlay, withAlpha(accent, 0x28))
         overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
@@ -166,18 +192,18 @@ internal object T7Theme {
 
         // Chat canvas and message bubbles. The drawable renderer reads the gradient keys,
         // not only key_chat_outBubble, so all of them must be updated together.
-        overrides.put(Theme.key_chat_wallpaper, background)
-        overrides.put(Theme.key_chat_wallpaper_gradient_to1, backgroundGradient[1])
-        overrides.put(Theme.key_chat_wallpaper_gradient_to2, backgroundGradient[2])
-        overrides.put(Theme.key_chat_wallpaper_gradient_to3, backgroundGradient[0])
-        overrides.put(Theme.key_chat_inBubble, elevatedSurface)
-        overrides.put(Theme.key_chat_inBubbleSelected, mix(elevatedSurface, accent, 0.16f))
-        overrides.put(Theme.key_chat_outBubble, accent)
-        overrides.put(Theme.key_chat_outBubbleGradient1, accent)
-        overrides.put(Theme.key_chat_outBubbleGradient2, mix(accent, 0xFFFFFFFF.toInt(), 0.13f))
-        overrides.put(Theme.key_chat_outBubbleGradient3, accent)
-        overrides.put(Theme.key_chat_messageTextIn, primaryText)
-        overrides.put(Theme.key_chat_messageTextOut, outgoingText)
+        overrides.put(Theme.key_chat_wallpaper, chatBackground)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to1, chatBackground)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to2, chatBackground)
+        overrides.put(Theme.key_chat_wallpaper_gradient_to3, chatBackground)
+        overrides.put(Theme.key_chat_inBubble, peerBubble)
+        overrides.put(Theme.key_chat_inBubbleSelected, mix(peerBubble, accent, 0.16f))
+        overrides.put(Theme.key_chat_outBubble, myBubble)
+        overrides.put(Theme.key_chat_outBubbleGradient1, myBubble)
+        overrides.put(Theme.key_chat_outBubbleGradient2, mix(myBubble, 0xFFFFFFFF.toInt(), 0.13f))
+        overrides.put(Theme.key_chat_outBubbleGradient3, myBubble)
+        overrides.put(Theme.key_chat_messageTextIn, peerMessageText)
+        overrides.put(Theme.key_chat_messageTextOut, myMessageText)
         overrides.put(Theme.key_chat_outTimeText, outgoingSecondary)
         overrides.put(Theme.key_chat_outSentCheck, outgoingSecondary)
         overrides.put(Theme.key_chat_outSentCheckRead, outgoingSecondary)
@@ -202,12 +228,12 @@ internal object T7Theme {
         overrides.put(Theme.key_chat_messagePanelShadow, background)
         overrides.put(Theme.key_chat_messagePanelText, primaryText)
         overrides.put(Theme.key_chat_messagePanelHint, secondaryText)
-        overrides.put(Theme.key_chat_messagePanelIcons, accent)
+        overrides.put(Theme.key_chat_messagePanelIcons, sendButtons)
         overrides.put(Theme.key_chat_messagePanelCursor, accent)
-        overrides.put(Theme.key_chat_messagePanelSend, accent)
+        overrides.put(Theme.key_chat_messagePanelSend, sendButtons)
         overrides.put(Theme.key_chat_messagePanelVoiceLock, accent)
         overrides.put(Theme.key_chat_messagePanelVoiceLockBackground, elevatedSurface)
-        overrides.put(Theme.key_chat_messagePanelVoicePressed, accent)
+        overrides.put(Theme.key_chat_messagePanelVoicePressed, sendButtons)
         overrides.put(Theme.key_chat_messagePanelVoiceBackground, elevatedSurface)
         overrides.put(Theme.key_chat_messagePanelVoiceDelete, 0xFFE35D5B.toInt())
         overrides.put(Theme.key_chat_messagePanelVoiceDuration, primaryText)
@@ -358,8 +384,8 @@ internal object T7Theme {
         overrides.put(Theme.key_actionBarDefaultArchivedTitle, primaryText)
         overrides.put(Theme.key_actionBarDefaultArchivedSearch, primaryText)
         overrides.put(Theme.key_actionBarDefaultArchivedSearchPlaceholder, secondaryText)
-        overrides.put(Theme.key_chats_unreadCounter, accent)
-        overrides.put(Theme.key_chats_unreadCounterMuted, withAlpha(accent, 0x80))
+        overrides.put(Theme.key_chats_unreadCounter, unreadBadges)
+        overrides.put(Theme.key_chats_unreadCounterMuted, withAlpha(unreadBadges, 0x80))
         overrides.put(Theme.key_chats_unreadCounterText, onAccent)
         overrides.put(Theme.key_chats_nameArchived, primaryText)
         overrides.put(Theme.key_chats_archiveBackground, withAlpha(accent, 0x30))
@@ -391,9 +417,9 @@ internal object T7Theme {
         overrides.put(Theme.key_chat_outSentCheckReadSelected, outgoingSecondary)
         overrides.put(Theme.key_chat_outSentClock, outgoingSecondary)
         overrides.put(Theme.key_chat_outSentClockSelected, outgoingSecondary)
-        overrides.put(Theme.key_chat_messageLinkIn, accent)
-        overrides.put(Theme.key_chat_messageLinkOut, outgoingSecondary)
-        overrides.put(Theme.key_chat_serviceLink, accent)
+        overrides.put(Theme.key_chat_messageLinkIn, messageLinks)
+        overrides.put(Theme.key_chat_messageLinkOut, messageLinks)
+        overrides.put(Theme.key_chat_serviceLink, messageLinks)
         overrides.put(Theme.key_chat_attachPermissionText, accent)
         overrides.put(Theme.key_chat_attachContactText, accent)
         overrides.put(Theme.key_chat_inGreenCall, accent)
@@ -593,10 +619,10 @@ internal object T7Theme {
         overrides.put(Theme.key_calls_callReceivedRedIcon, dangerColor(context))
 
         // T7 palette also owns outgoing message gradient accents and call-to-action chips.
-        overrides.put(Theme.key_chat_outBubbleGradient1, accent)
-        overrides.put(Theme.key_chat_outBubbleGradient2, accentSoft)
-        overrides.put(Theme.key_chat_outBubbleGradient3, accentDeep)
-        overrides.put(Theme.key_chat_outBubbleGradientAnimated, accent)
+        overrides.put(Theme.key_chat_outBubbleGradient1, myBubble)
+        overrides.put(Theme.key_chat_outBubbleGradient2, mix(myBubble, 0xFFFFFFFF.toInt(), 0.13f))
+        overrides.put(Theme.key_chat_outBubbleGradient3, myBubble)
+        overrides.put(Theme.key_chat_outBubbleGradientAnimated, myBubble)
         overrides.put(Theme.key_chat_outBubbleGradientSelectedOverlay, withAlpha(onAccent, 0x20))
         overrides.put(Theme.key_chat_outMediaIcon, outgoingText)
         overrides.put(Theme.key_chat_outLocationIcon, outgoingText)

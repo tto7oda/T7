@@ -182,6 +182,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "ghost" to "Режим призрака",
             "history" to "История сообщений",
             "appearance" to "Внешний вид",
+            "design" to "Дизайн",
             "themes" to "Темы T7",
             "interface" to "Стиль интерфейса",
             "deleted" to "Кастомизация удалённых",
@@ -262,6 +263,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "ghost" -> renderGhost(context, content)
             "history" -> renderHistory(context, content)
             "appearance" -> renderAppearance(context, content)
+            "design" -> renderDesign(context, content)
             "themes" -> renderThemeChoices(context, content)
             "interface" -> renderInterfaceStyles(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
@@ -554,12 +556,195 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
+        actionRow(context, group, "Дизайн", "Акцент, фон и отдельные цвета интерфейса", action = { navigate("design") })
         actionRow(context, group, "Стиль интерфейса", "Liquid Glass, Material 3 или минимализм", action = { navigate("interface") })
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "Иконка приложения", "Выбрать значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
         actionRow(context, group, "Пакеты иконок", "Настройка иконок внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
         actionRow(context, group, "T7 Profile Studio", "Коллекция рамок и анимированных баннеров профиля.", action = { navigate("studio") })
+    }
+
+
+    private fun renderDesign(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Дизайн T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Настрой цвета отдельно от выбранной темы. Все изменения сохраняются и применяются сразу.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(5f), 0, dp(15f))
+        })
+        val tabs = listOf("Все", "Стиль", "Эффекты", "Палитра", "Прочее")
+        val selectedTab = preferences.getInt("design_tab", 3).coerceIn(tabs.indices)
+        content.addView(T7SegmentedControl(context, tabs, selectedTab) { index ->
+            preferences.edit().putInt("design_tab", index).apply()
+            screenRoot?.let { buildScreen(context, it) }
+        }, LinearLayout.LayoutParams(-1, dp(42f)))
+        if (selectedTab != 3) {
+            val soon = card(context, content)
+            soon.addView(text(context, "Этот раздел появится в следующих фазах.", 15f, T7Theme.primaryTextColor(context), true).apply {
+                setPadding(0, dp(10f), 0, dp(10f))
+            })
+            soon.addView(text(context, "Сейчас доступна настройка палитры, акцента и фона. Стиль, эффекты и дополнительные параметры пока не меняются.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+                setPadding(0, 0, 0, dp(10f))
+            })
+            return
+        }
+        val accents = listOf(
+            "Ультрафиолет" to 0xFF7C4DFF.toInt(), "Мята" to 0xFF00BFA5.toInt(),
+            "Океан" to 0xFF03A9F4.toInt(), "Закат" to 0xFFFF7043.toInt(),
+            "Лайм" to 0xFFCDDC39.toInt(), "Роза" to 0xFFFF80AB.toInt(),
+            "Золото" to 0xFFFFC107.toInt(), "Графит" to 0xFF607D8B.toInt(),
+            "Белый" to 0xFFFFFFFF.toInt(), "Малина" to 0xFFE91E63.toInt(),
+            "Лаванда" to 0xFFB39DDB.toInt(), "Изумруд" to 0xFF00E676.toInt()
+        )
+        val backgrounds = listOf(
+            "Чёрный" to 0xFF000000.toInt(), "Графит" to 0xFF212121.toInt(),
+            "Полночь" to 0xFF0D1B2A.toInt(), "Бордо" to 0xFF3E0A14.toInt(),
+            "Хвоя" to 0xFF0E2018.toInt(), "Индиго" to 0xFF1A1A5E.toInt(),
+            "Океан" to 0xFF0A2540.toInt(), "Мокко" to 0xFF3E2723.toInt()
+        )
+        section(context, content, "ЦВЕТ АКЦЕНТА")
+        renderColorPills(context, content, accents, "t7_accent_color", T7Theme.accentColor(context))
+        section(context, content, "ФОН ПРИЛОЖЕНИЯ")
+        renderColorPills(context, content, backgrounds, "t7_bg_color", T7Theme.backgroundGradientColors(context)[0])
+        val swatches = listOf(
+            "Белый" to 0xFFFFFFFF.toInt(), "Чёрный" to 0xFF000000.toInt(),
+            "Тёмно-серый" to 0xFF424242.toInt(), "Светло-фиолетовый" to 0xFFD1C4E9.toInt(),
+            "Фиолетовый" to 0xFF7C4DFF.toInt(), "Голубой" to 0xFF42A5F5.toInt()
+        )
+        val categories = listOf(
+            "Мои сообщения" to "t7_palette_my_msg",
+            "Сообщения собеседника" to "t7_palette_peer_msg",
+            "Текст моих сообщений" to "t7_palette_text_my",
+            "Текст собеседника" to "t7_palette_text_peer",
+            "Ссылки в сообщениях" to "t7_palette_links",
+            "Кнопки отправки и микрофона" to "t7_palette_send_buttons",
+            "Значки непрочитанных" to "t7_palette_unread",
+            "Имена в списке чатов" to "t7_palette_chat_names",
+            "Текст в списке чатов" to "t7_palette_chat_text",
+            "Фон чата" to "t7_palette_chat_bg",
+            "Фон приложения" to "t7_palette_app_bg"
+        )
+        section(context, content, "ПАЛИТРА")
+        categories.forEach { (title, key) ->
+            val categoryCard = card(context, content)
+            categoryCard.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true).apply {
+                setPadding(0, dp(8f), 0, dp(7f))
+            })
+            renderPaletteSwatches(context, categoryCard, key, swatches)
+        }
+        val reset = t7DialogButton(context, "Сбросить все свои цвета", true) {
+            val editor = preferences.edit().remove("t7_accent_color").remove("t7_bg_color").remove("custom_accent_color")
+            categories.forEach { (_, key) -> editor.remove(key) }
+            editor.apply()
+            T7Theme.apply(context)
+            screenRoot?.let { buildScreen(context, it) }
+        }
+        content.addView(reset, LinearLayout.LayoutParams(-1, dp(46f)).apply {
+            topMargin = dp(12f)
+            bottomMargin = dp(24f)
+        })
+    }
+
+    private fun renderColorPills(context: Context, parent: LinearLayout, options: List<Pair<String, Int>>, preferenceKey: String, fallbackColor: Int) {
+        val selected = if (preferences.contains(preferenceKey)) preferences.getInt(preferenceKey, 0) else fallbackColor
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, dp(2f), 0, dp(4f))
+        }
+        val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        options.forEachIndexed { index, pair ->
+            val label = pair.first
+            val color = pair.second
+            val chosen = selected == color
+            val chip = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(11f), dp(8f), dp(13f), dp(8f))
+                background = T7DesignSystem.rounded(context,
+                    if (chosen) T7Theme.accentPressedColor(context) else T7Theme.surfaceColor(context),
+                    999f, if (chosen) T7Theme.accentColor(context) else T7Theme.strokeColor(context))
+                isClickable = true
+                isFocusable = true
+                contentDescription = label + ", " + (if (chosen) "выбран" else "выбрать")
+                setOnClickListener {
+                    preferences.edit().putInt(preferenceKey, color).apply()
+                    T7Theme.apply(context)
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+            }
+            chip.addView(View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(dp(1f), if (color == Color.WHITE) 0xFF777777.toInt() else 0x55808080)
+                }
+            }, LinearLayout.LayoutParams(dp(14f), dp(14f)))
+            chip.addView(text(context, label, 11f, T7Theme.primaryTextColor(context), chosen).apply {
+                setPadding(dp(6f), 0, 0, 0)
+            })
+            row.addView(chip, LinearLayout.LayoutParams(-2, dp(38f)).apply {
+                if (index > 0) marginStart = dp(7f)
+            })
+        }
+        scroll.addView(row)
+        parent.addView(scroll, LinearLayout.LayoutParams(-1, dp(44f)))
+    }
+
+    private fun renderPaletteSwatches(context: Context, parent: LinearLayout, preferenceKey: String, swatches: List<Pair<String, Int>>) {
+        val hasSelection = preferences.contains(preferenceKey)
+        val selected = preferences.getInt(preferenceKey, 0)
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(8f))
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val auto = text(context, "Авто", 11f, if (!hasSelection) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
+            background = T7DesignSystem.rounded(context,
+                if (!hasSelection) T7Theme.accentColor(context) else T7Theme.surfaceColor(context),
+                999f, T7Theme.strokeColor(context))
+            contentDescription = "Автоматический цвет из активной темы"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                preferences.edit().remove(preferenceKey).apply()
+                T7Theme.apply(context)
+                screenRoot?.let { buildScreen(context, it) }
+            }
+        }
+        row.addView(auto, LinearLayout.LayoutParams(-2, dp(34f)).apply { marginEnd = dp(9f) })
+        swatches.forEach { pair ->
+            val label = pair.first
+            val color = pair.second
+            val chosen = hasSelection && selected == color
+            val dot = TextView(context).apply {
+                contentDescription = label + (if (chosen) ", выбран" else "")
+                gravity = Gravity.CENTER
+                text = if (chosen) "✓" else ""
+                textSize = 12f
+                setTextColor(if (androidx.core.graphics.ColorUtils.calculateLuminance(color) > 0.55) Color.BLACK else Color.WHITE)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(color)
+                    setStroke(dp(if (chosen) 3f else 1f), if (chosen) T7Theme.accentColor(context) else 0x66777777)
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    preferences.edit().putInt(preferenceKey, color).apply()
+                    T7Theme.apply(context)
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+            }
+            row.addView(dot, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(9f) })
+        }
+        scroll.addView(row)
+        parent.addView(scroll, LinearLayout.LayoutParams(-1, dp(44f)))
     }
 
     private fun renderInterfaceStyles(context: Context, content: LinearLayout) {
