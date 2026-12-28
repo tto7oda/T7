@@ -31,7 +31,10 @@ data class T7RemoteAsset @JvmOverloads constructor(
     val durationMs: Long? = null,
     val tier: String = "",
     val heroOk: Boolean = false,
-    val previewUrl: String? = null
+    val previewUrl: String? = null,
+    val staticUrl: String? = null,
+    val collectionId: String? = null,
+    val source: String = "vercel"
 ) {
     val isAnimated: Boolean
         get() = format.equals("webp_anim", ignoreCase = true) ||
@@ -42,6 +45,10 @@ data class T7RemoteAsset @JvmOverloads constructor(
 object T7AssetsApi {
     private const val PREFS = "t7_asset_cache"
     private const val CATALOG_KEY = "catalog_json"
+    private const val KEEP_V5_CATALOG_KEY = "keep_v5_catalog_json"
+    private const val KEEP_V5_WARNING_KEY = "keep_v5_catalog_warning"
+    private const val KEEP_V5_BASE_URL = "https://storage.yandexcloud.net/t7-frames/Keep-v5/"
+    private const val KEEP_V5_CATALOG_URL = KEEP_V5_BASE_URL + "catalog.json"
     private const val PREVIEW_CACHE_LIMIT_BYTES = 120L * 1024L * 1024L
     private val workers = Executors.newFixedThreadPool(4)
     // Preview decoding/downloading is isolated from catalog requests and has a hard
@@ -56,6 +63,8 @@ object T7AssetsApi {
     private val pending = ConcurrentHashMap<String, MutableList<(Bitmap?) -> Unit>>()
     @Volatile private var appContext: Context? = null
     @Volatile private var catalogCache: List<T7RemoteAsset>? = null
+    @Volatile var lastCatalogWarning: String? = null
+        private set
     private val catalogRefreshLock = Any()
     private var catalogLoadInFlight = false
     private val catalogLoadCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
@@ -147,8 +156,9 @@ object T7AssetsApi {
             return
         }
 
-        val cached = initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(CATALOG_KEY, null)
+        val cachedPrefs = initializedContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        lastCatalogWarning = cachedPrefs.getString(KEEP_V5_WARNING_KEY, null)
+        val cached = cachedPrefs.getString(CATALOG_KEY, null)
         if (!cached.isNullOrBlank()) {
             try {
                 val parsed = parseCatalog(JSONObject(cached))
@@ -251,23 +261,161 @@ object T7AssetsApi {
         }
     }
 
+    /**
+     * Keep-v5 is served only by Yandex Object Storage. Vercel remains the legacy
+     * source for the previous 637 frames and profile banners; it is never used as
+     * a fallback for Keep-v5 objects.
+     */
     private fun fetchCatalog(): List<T7RemoteAsset> {
-        val connection = (URL("$BASE_URL/api/catalog").openConnection() as HttpURLConnection).apply {
+        val context = appContext
+        val prefs = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        var legacyError: String? = null
+        val legacy = try {
+            fetchLegacyCatalog()
+        } catch (error: Throwable) {
+            legacyError = error.message ?: "Vercel catalog request failed"
+            emptyList()
+        }
+
+        val keepV5 = try {
+            val json = fetchJson(KEEP_V5_CATALOG_URL, "Keep-v5")
+            val parsed = parseKeepV5Catalog(json)
+            prefs?.edit()?.putString(KEEP_V5_CATALOG_KEY, json.toString())?.apply()
+            lastCatalogWarning = legacyError?.let {
+                "Старый каталог Vercel недоступен; баннеры и старые рамки не обновлены: $it"
+            }
+            parsed
+        } catch (error: Throwable) {
+            val reason = error.message ?: "неизвестная ошибка сети"
+            val cachedJson = prefs?.getString(KEEP_V5_CATALOG_KEY, null)
+            val cachedKeepV5 = try {
+                if (cachedJson.isNullOrBlank()) emptyList()
+                else parseKeepV5Catalog(JSONObject(cachedJson))
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            lastCatalogWarning = when {
+                cachedKeepV5.isNotEmpty() ->
+                    "Yandex Keep-v5 временно недоступен. Показана последняя сохранённая версия каталога. $reason"
+                legacyError != null ->
+                    "Yandex Keep-v5 недоступен: $reason. Старый каталог Vercel также недоступен: $legacyError"
+                else ->
+                    "Yandex Keep-v5 недоступен; коллекция временно не обновлена: $reason"
+            }
+            cachedKeepV5
+        }
+
+        if (legacyError != null && lastCatalogWarning == null) {
+            lastCatalogWarning = "Старый каталог Vercel недоступен; баннеры и старые рамки не обновлены: $legacyError"
+        }
+        if (legacy.isEmpty() && keepV5.isEmpty() && lastCatalogWarning != null) {
+            throw IllegalStateException(lastCatalogWarning)
+        }
+        return (keepV5 + legacy.filter { it.source != "keep-v5" })
+            .sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.source }.thenBy { it.name.lowercase() })
+    }
+
+    private fun fetchLegacyCatalog(): List<T7RemoteAsset> =
+        parseCatalog(fetchJson("$BASE_URL/api/catalog", "Legacy assets"))
+
+    private fun fetchJson(url: String, label: String): JSONObject {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 12000
-            readTimeout = 20000
+            readTimeout = 25000
+            instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "T7-Android/13.2.2")
         }
         try {
-            if (connection.responseCode !in 200..299) {
-                val status = connection.responseCode
+            val status = connection.responseCode
+            if (status !in 200..299) {
                 val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(240)
-                throw IllegalStateException("Assets API: HTTP $status${detail?.let { ": $it" } ?: ""}")
+                throw IllegalStateException("$label: HTTP $status${detail?.let { ": $it" } ?: ""}")
             }
-            return parseCatalog(JSONObject(connection.inputStream.bufferedReader().use { it.readText() }))
+            return JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
+        }
+    }
+
+    private fun parseKeepV5Catalog(json: JSONObject): List<T7RemoteAsset> {
+        val collections = json.optJSONArray("collections")
+            ?: throw IllegalStateException("Keep-v5 catalog has no collections array")
+        val assets = ArrayList<T7RemoteAsset>()
+        for (collectionIndex in 0 until collections.length()) {
+            val collection = collections.optJSONObject(collectionIndex) ?: continue
+            val collectionTitle = collection.optString("title").ifBlank { collection.optString("name") }
+            val collectionId = collection.optString("id")
+                .ifBlank { collection.optString("slug").ifBlank { collectionTitle } }
+            val items = collection.optJSONArray("items") ?: continue
+            for (itemIndex in 0 until items.length()) {
+                val item = items.optJSONObject(itemIndex) ?: continue
+                val assetPath = item.optString("asset")
+                if (assetPath.isBlank()) continue
+                val resolvedAsset = resolveKeepV5Url(assetPath) ?: continue
+                val normalizedPath = normalizeKeepV5Path(assetPath)
+                val id = item.optString("id").ifBlank { normalizedPath }
+                val format = item.optString("format")
+                val framesCount = if (item.has("frames_count") && !item.isNull("frames_count"))
+                    item.optInt("frames_count") else null
+                val durationMs = if (item.has("duration_ms") && !item.isNull("duration_ms"))
+                    item.optLong("duration_ms") else null
+                val previewPath = item.optString("preview")
+                val staticPath = item.optString("static_fallback")
+                val sizeBytes = when {
+                    item.has("size_bytes") -> item.optLong("size_bytes")
+                    item.has("size_kb") -> item.optLong("size_kb") * 1024L
+                    else -> 0L
+                }
+                assets.add(T7RemoteAsset(
+                    id = "keep-v5:$collectionId:$id",
+                    category = "frames",
+                    name = item.optString("title").ifBlank { id },
+                    path = normalizedPath,
+                    size = sizeBytes,
+                    mimeType = mimeTypeFor(assetPath),
+                    url = resolvedAsset,
+                    format = format,
+                    framesCount = framesCount,
+                    durationMs = durationMs,
+                    tier = item.optString("tier"),
+                    heroOk = item.optBoolean("hero_ok", false),
+                    previewUrl = resolveKeepV5Url(previewPath),
+                    staticUrl = resolveKeepV5Url(staticPath),
+                    collectionId = collectionId,
+                    source = "keep-v5"
+                ))
+            }
+        }
+        if (assets.isEmpty()) throw IllegalStateException("Keep-v5 catalog contains no frame items")
+        return assets
+    }
+
+    private fun normalizeKeepV5Path(path: String): String {
+        val clean = path.trimStart('/')
+        return if (clean.startsWith("Keep-v5/", ignoreCase = true)) clean else "Keep-v5/$clean"
+    }
+
+    private fun resolveKeepV5Url(path: String): String? {
+        if (path.isBlank()) return null
+        if (path.startsWith("https://", ignoreCase = true) || path.startsWith("http://", ignoreCase = true)) {
+            return path
+        }
+        val clean = path.trimStart('/').removePrefix("Keep-v5/").removePrefix("keep-v5/")
+        return KEEP_V5_BASE_URL + clean
+    }
+
+    private fun mimeTypeFor(path: String): String {
+        val clean = path.substringBefore('?').lowercase(java.util.Locale.ROOT)
+        return when {
+            clean.endsWith(".webp") -> "image/webp"
+            clean.endsWith(".png") -> "image/png"
+            clean.endsWith(".jpg") || clean.endsWith(".jpeg") -> "image/jpeg"
+            clean.endsWith(".gif") -> "image/gif"
+            clean.endsWith(".webm") -> "video/webm"
+            clean.endsWith(".mp4") -> "video/mp4"
+            else -> "application/octet-stream"
         }
     }
 
@@ -296,7 +444,10 @@ object T7AssetsApi {
                         item.optString("format").equals("webp_anim", ignoreCase = true) ||
                             item.optInt("frames_count", 1) > 1 || item.optLong("duration_ms", 0L) > 0L ||
                             item.optString("mimeType").startsWith("video/", ignoreCase = true)
-                    )
+                    ),
+                    staticUrl = item.optString("static_url").takeIf { it.isNotBlank() },
+                    collectionId = item.optString("collection_id").takeIf { it.isNotBlank() },
+                    source = item.optString("source").ifBlank { "vercel" }
                 ))
             }
         }
@@ -327,6 +478,9 @@ object T7AssetsApi {
                     put("format", asset.format); asset.framesCount?.let { put("frames_count", it) }
                     asset.durationMs?.let { put("duration_ms", it) }; put("tier", asset.tier)
                     put("hero_ok", asset.heroOk); asset.previewUrl?.let { put("preview", it) }
+                    asset.staticUrl?.let { put("static_url", it) }
+                    asset.collectionId?.let { put("collection_id", it) }
+                    put("source", asset.source)
                 }) }
             })
         }
@@ -337,8 +491,8 @@ object T7AssetsApi {
         // Include the remote size in the key so replacing an asset at the same path
         // invalidates its old poster without requiring a full cache purge.
         val previewUrl = asset.previewUrl?.takeIf { it.isNotBlank() } ?: asset.url
-        val previewMime = if (previewUrl != asset.url) "image/webp" else asset.mimeType
-        val key = "${asset.path}:${asset.size}:${previewUrl}"
+        val previewMime = if (previewUrl != asset.url) mimeTypeFor(previewUrl) else asset.mimeType
+        val key = "${asset.source}:${asset.path}:${asset.size}:${previewUrl}"
         previewCache.get(key)?.let { callback(it); return }
         synchronized(pending) {
             val callbacks = pending[key]
