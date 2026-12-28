@@ -252,7 +252,9 @@ public final class AppIconPreviewLoader {
             } else {
                 draw(canvas, icon.getBackground(), bounds);
             }
-            draw(canvas, icon.getForeground(), bounds);
+            Rect foregroundBounds = icon.isDefault() && icon.getBackground() == 0
+                    ? new Rect(0, 0, size, size) : bounds;
+            draw(canvas, icon.getForeground(), foregroundBounds);
             return result;
         } catch (Throwable e) {
             FileLog.e(e);
