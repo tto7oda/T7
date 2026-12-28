@@ -78,7 +78,12 @@ public final class AppIcon {
 
     public ComponentName getComponentName(Context context) {
         if (componentName == null) {
-            componentName = new ComponentName(context.getPackageName(), component);
+            // The manifest merger rewrites ExteraGram's legacy alias package to the
+            // actual applicationId (com.t7.messenger). Keep the generated alias
+            // suffix, but always address the installed component in our own package.
+            String aliasName = component.substring(component.lastIndexOf('.') + 1);
+            componentName = new ComponentName(context.getPackageName(),
+                    context.getPackageName() + "." + aliasName);
         }
         return componentName;
     }
