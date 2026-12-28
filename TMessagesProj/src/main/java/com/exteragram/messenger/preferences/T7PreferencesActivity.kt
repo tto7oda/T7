@@ -204,10 +204,14 @@ class T7PreferencesActivity : BaseFragment() {
             return
         }
 
-        val pageLayer = FrameLayout(context)
+        val pageLayer = FrameLayout(context).apply {
+            clipChildren = true
+            clipToPadding = true
+        }
         root.addView(pageLayer, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(context).apply {
-            clipToPadding = false
+            // Keep scrolling cards below the fixed glass toolbar instead of drawing through its top padding.
+            clipToPadding = true
             isFillViewport = true
             setPadding(dp(T7DesignSystem.Space.md), dp(76f), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
@@ -219,6 +223,8 @@ class T7PreferencesActivity : BaseFragment() {
         }
         scroll.addView(content)
         pageLayer.addView(scroll, FrameLayout.LayoutParams(-1, -1))
+        toolbar.elevation = dp(14f).toFloat()
+        toolbar.clipToOutline = true
         pageLayer.addView(toolbar, FrameLayout.LayoutParams(-1, dp(56f), Gravity.TOP).apply {
             leftMargin = dp(12f)
             topMargin = dp(8f)
