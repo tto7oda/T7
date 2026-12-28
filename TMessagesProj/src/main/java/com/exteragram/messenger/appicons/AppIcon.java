@@ -108,7 +108,7 @@ public final class AppIcon {
 
     public int getBackground() {
         if (isDefault()) {
-            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : 0;
+            return 0;
         }
         return background;
     }
@@ -119,7 +119,7 @@ public final class AppIcon {
 
     public int getForeground() {
         if (isDefault()) {
-            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.mipmap.t7_launcher_composite;
+            return R.mipmap.t7_launcher_composite;
         }
         return foreground;
     }
