@@ -17,7 +17,10 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
+import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.TextView
 import org.telegram.messenger.AndroidUtilities
 
@@ -191,24 +194,112 @@ object T7DesignSystem {
         }
     }
 
+    fun animationsEnabled(context: Context): Boolean {
+        return try {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) > 0f
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    fun isLowRam(context: Context): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        return manager?.isLowRamDevice == true
+    }
+
     /** Animate feedback without making navigation wait for the animation to finish. */
     fun animatePress(view: View, action: () -> Unit) {
-        val activityManager = view.context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        if (activityManager?.isLowRamDevice == true) {
+        val context = view.context
+        if (!animationsEnabled(context)) {
             action()
             return
         }
+        val lowRam = isLowRam(context)
         view.animate().cancel()
+        val detachListener = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                v.animate().cancel()
+                v.scaleX = 1f
+                v.scaleY = 1f
+                v.alpha = 1f
+                v.removeOnAttachStateChangeListener(this)
+            }
+        }
+        view.addOnAttachStateChangeListener(detachListener)
         view.animate()
-            .scaleX(0.96f).scaleY(0.96f).alpha(0.94f)
-            .setDuration(Motion.fast)
+            .scaleX(0.96f).scaleY(0.96f).alpha(if (lowRam) 1f else 0.94f)
+            .setDuration(if (lowRam) 45L else 60L)
             .withEndAction {
-                view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                    .setDuration(Motion.standard)
-                    .start()
+                if (view.isAttachedToWindow) {
+                    view.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .setDuration(if (lowRam) 45L else 80L)
+                        .withEndAction {
+                            view.removeOnAttachStateChangeListener(detachListener)
+                            action()
+                        }
+                        .start()
+                } else {
+                    view.removeOnAttachStateChangeListener(detachListener)
+                }
             }
             .start()
-        action()
+    }
+
+    /** Shared sliding indicator motion for tabs and segmented controls. */
+    fun animateIndicator(view: View, targetX: Float, duration: Long = Motion.emphasized) {
+        view.animate().cancel()
+        if (!animationsEnabled(view.context)) {
+            view.translationX = targetX
+            return
+        }
+        view.animate().translationX(targetX)
+            .setDuration(if (isLowRam(view.context)) 160L else duration)
+            .setInterpolator(if (isLowRam(view.context)) {
+                android.view.animation.DecelerateInterpolator()
+            } else {
+                OvershootInterpolator(1.05f)
+            })
+            .start()
+    }
+
+    /** Stagger only visible, direct settings rows; never walks large cosmetic grids. */
+    fun animateVisibleChildren(container: ViewGroup) {
+        val context = container.context
+        if (!animationsEnabled(context) || isLowRam(context)) return
+        container.post {
+            for (index in 0 until container.childCount) {
+                val child = container.getChildAt(index)
+                if (child.visibility != View.VISIBLE) continue
+                child.animate().cancel()
+                child.alpha = 0f
+                child.translationY = AndroidUtilities.dp(14f).toFloat()
+                child.scaleX = 0.98f
+                child.scaleY = 0.98f
+                val detachListener = object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) = Unit
+                    override fun onViewDetachedFromWindow(v: View) {
+                        v.animate().cancel()
+                        v.alpha = 1f
+                        v.translationY = 0f
+                        v.scaleX = 1f
+                        v.scaleY = 1f
+                        v.removeOnAttachStateChangeListener(this)
+                    }
+                }
+                child.addOnAttachStateChangeListener(detachListener)
+                child.animate()
+                    .alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                    .setStartDelay((index * 18L).coerceAtMost(180L))
+                    .setDuration(210L)
+                    .withEndAction { child.removeOnAttachStateChangeListener(detachListener) }
+                    .start()
+            }
+        }
     }
 
     fun interactive(

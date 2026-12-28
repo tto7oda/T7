@@ -61,13 +61,8 @@ internal object T7Theme {
     fun glassTintColor(context: Context): Int = withAlpha(selectedPalette(context).surface, if (isLightPalette(selectedPalette(context))) 0x8C else 0x80)
     fun rimColor(context: Context): Int = withAlpha(accentColor(context), 0x72)
     fun highlightColor(context: Context): Int = withAlpha(if (isLightPalette(selectedPalette(context))) 0xFFFFFFFF.toInt() else mix(accentColor(context), 0xFFFFFFFF.toInt(), 0.55f), 0x55)
-    fun backgroundGradientColors(context: Context): IntArray {
-        val palette = selectedPalette(context)
-        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-        val categoryBackground = prefs.getInt("t7_palette_app_bg", 0)
-        val backgroundOverride = if (categoryBackground != 0) categoryBackground else prefs.getInt("t7_bg_color", 0)
-        if (backgroundOverride != 0) return intArrayOf(backgroundOverride, backgroundOverride, backgroundOverride)
-        return if (isLightPalette(palette)) intArrayOf(
+    private fun defaultBackgroundGradientColors(palette: Palette): IntArray =
+        if (isLightPalette(palette)) intArrayOf(
             mix(palette.start, palette.end, 0.12f),
             mix(palette.end, 0xFFFFFFFF.toInt(), 0.78f),
             0xFFF4F8F7.toInt()
@@ -76,12 +71,48 @@ internal object T7Theme {
             mix(palette.end, 0xFF000000.toInt(), 0.78f),
             0xFF050507.toInt()
         )
+
+    fun backgroundGradientColors(context: Context): IntArray {
+        val prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+        val categoryBackground = prefs.getInt("t7_palette_app_bg", 0)
+        val backgroundOverride = if (categoryBackground != 0) categoryBackground else prefs.getInt("t7_bg_color", 0)
+        if (backgroundOverride != 0) return intArrayOf(backgroundOverride, backgroundOverride, backgroundOverride)
+        return defaultBackgroundGradientColors(selectedPalette(context))
     }
     fun backgroundColor(context: Context): Int = backgroundGradientColors(context)[1]
     private fun defaultChatBackgroundColor(context: Context): Int {
         val palette = selectedPalette(context)
         return if (isLightPalette(palette)) mix(palette.start, palette.end, 0.12f)
         else mix(palette.start, 0xFF000000.toInt(), 0.68f)
+    }
+
+    /**
+     * Resolve Auto from the active T7 theme (including global accent/background choices).
+     * This is the single source used by both palette previews and Telegram's color table.
+     */
+    fun autoColorForCategory(context: Context, key: String): Int {
+        val palette = selectedPalette(context)
+        val accent = palette.accent
+        val surface = surfaceColor(context)
+        return when (key) {
+            "t7_palette_my_msg",
+            "t7_palette_links",
+            "t7_palette_send_buttons",
+            "t7_palette_unread" -> accent
+            "t7_palette_peer_msg" -> mix(surface, 0xFFFFFFFF.toInt(), 0.075f)
+            "t7_palette_text_my" -> if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
+            "t7_palette_text_peer",
+            "t7_palette_chat_names" -> primaryTextColor(context)
+            "t7_palette_chat_text" -> secondaryTextColor(context)
+            "t7_palette_chat_bg" -> defaultChatBackgroundColor(context)
+            "t7_palette_app_bg" -> {
+                val globalBackground = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                    .getInt("t7_bg_color", 0)
+                if (globalBackground != 0) globalBackground
+                else defaultBackgroundGradientColors(palette)[0]
+            }
+            else -> accent
+        }
     }
     fun surfaceColor(context: Context): Int {
         val palette = selectedPalette(context)
@@ -113,22 +144,24 @@ internal object T7Theme {
         val primaryText = primaryTextColor(context)
         val secondaryText = secondaryTextColor(context)
         val t7Prefs = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-        fun paletteOverride(key: String, fallback: Int): Int =
-            if (t7Prefs.contains(key)) t7Prefs.getInt(key, fallback) else fallback
-        val myBubble = paletteOverride("t7_palette_my_msg", accent)
-        val peerBubble = paletteOverride("t7_palette_peer_msg", mix(surface, 0xFFFFFFFF.toInt(), 0.075f))
-        val myMessageText = paletteOverride("t7_palette_text_my", if (isLight(myBubble)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt())
-        val peerMessageText = paletteOverride("t7_palette_text_peer", primaryText)
-        val messageLinks = paletteOverride("t7_palette_links", accent)
-        val sendButtons = paletteOverride("t7_palette_send_buttons", accent)
-        val unreadBadges = paletteOverride("t7_palette_unread", accent)
-        val chatNames = paletteOverride("t7_palette_chat_names", primaryText)
-        val chatListText = paletteOverride("t7_palette_chat_text", secondaryText)
-        val chatBackground = paletteOverride("t7_palette_chat_bg", defaultChatBackgroundColor(context))
-        val appBackground = paletteOverride("t7_palette_app_bg", background)
+        fun paletteOverride(key: String): Int {
+            val value = if (t7Prefs.contains(key)) t7Prefs.getInt(key, 0) else 0
+            return if (value != 0) value else autoColorForCategory(context, key)
+        }
+        val myBubble = paletteOverride("t7_palette_my_msg")
+        val peerBubble = paletteOverride("t7_palette_peer_msg")
+        val myMessageText = paletteOverride("t7_palette_text_my")
+        val peerMessageText = paletteOverride("t7_palette_text_peer")
+        val messageLinks = paletteOverride("t7_palette_links")
+        val sendButtons = paletteOverride("t7_palette_send_buttons")
+        val unreadBadges = paletteOverride("t7_palette_unread")
+        val chatNames = paletteOverride("t7_palette_chat_names")
+        val chatListText = paletteOverride("t7_palette_chat_text")
+        val chatBackground = paletteOverride("t7_palette_chat_bg")
+        val appBackground = paletteOverride("t7_palette_app_bg")
         val elevatedSurface = mix(surface, 0xFFFFFFFF.toInt(), 0.075f)
-        val outgoingText = if (isLight(accent)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
-        val outgoingSecondary = if (isLight(accent)) 0xFF49434A.toInt() else 0xFFE9E2EA.toInt()
+        val outgoingText = if (isLight(myBubble)) 0xFF17131A.toInt() else 0xFFFFFFFF.toInt()
+        val outgoingSecondary = if (isLight(myBubble)) 0xFF49434A.toInt() else 0xFFE9E2EA.toInt()
         val pressed = withAlpha(accent, 0x35)
         val selector = withAlpha(accent, 0x2E)
 

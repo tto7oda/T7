@@ -338,11 +338,19 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun animatePageIn(view: View) {
+        if (!T7DesignSystem.animationsEnabled(view.context)) {
+            view.alpha = 1f
+            view.translationX = 0f
+            return
+        }
         view.animate().cancel()
         view.alpha = 0.96f
         view.translationX = dp(10f).toFloat()
         view.animate().alpha(1f).translationX(0f)
             .setDuration(T7DesignSystem.Motion.standard).start()
+        val scroll = (view.getChildAt(0) as? FrameLayout)?.getChildAt(0) as? ScrollView
+        val content = scroll?.getChildAt(0) as? LinearLayout
+        content?.let(T7DesignSystem::animateVisibleChildren)
     }
 
     private fun renderHome(context: Context, content: LinearLayout) {
@@ -579,10 +587,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }, LinearLayout.LayoutParams(-1, dp(42f)))
         if (selectedTab != 3) {
             val soon = card(context, content)
-            soon.addView(text(context, "Этот раздел появится в следующих фазах.", 15f, T7Theme.primaryTextColor(context), true).apply {
+            val phaseLabel = when (selectedTab) {
+                1 -> "Стиль · отдельная Фаза 2"
+                2 -> "Эффекты · Фаза 3"
+                else -> "Прочее · Фаза 4"
+            }
+            soon.addView(text(context, "Скоро · $phaseLabel", 15f, T7Theme.primaryTextColor(context), true).apply {
                 setPadding(0, dp(10f), 0, dp(10f))
             })
-            soon.addView(text(context, "Сейчас доступна настройка палитры, акцента и фона. Стиль, эффекты и дополнительные параметры пока не меняются.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+            soon.addView(text(context, "Этот раздел пока не содержит активных настроек. Здесь нет переключателей-заглушек.", 12f, T7Theme.secondaryTextColor(context), false).apply {
                 setPadding(0, 0, 0, dp(10f))
             })
             return
@@ -604,7 +617,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         section(context, content, "ЦВЕТ АКЦЕНТА")
         renderColorPills(context, content, accents, "t7_accent_color", T7Theme.accentColor(context))
         section(context, content, "ФОН ПРИЛОЖЕНИЯ")
-        renderColorPills(context, content, backgrounds, "t7_bg_color", T7Theme.backgroundGradientColors(context)[0])
+        renderColorPills(context, content, backgrounds, "t7_bg_color", T7Theme.autoColorForCategory(context, "t7_palette_app_bg"))
         val swatches = listOf(
             "Белый" to 0xFFFFFFFF.toInt(), "Чёрный" to 0xFF000000.toInt(),
             "Тёмно-серый" to 0xFF424242.toInt(), "Светло-фиолетовый" to 0xFFD1C4E9.toInt(),
@@ -631,31 +644,70 @@ class T7PreferencesActivity @JvmOverloads constructor(
             })
             renderPaletteSwatches(context, categoryCard, key, swatches)
         }
-        val reset = t7DialogButton(context, "Сбросить все свои цвета", true) {
-            val editor = preferences.edit().remove("t7_accent_color").remove("t7_bg_color").remove("custom_accent_color")
-            categories.forEach { (_, key) -> editor.remove(key) }
-            editor.apply()
-            T7Theme.apply(context, true)
-            screenRoot?.let { buildScreen(context, it) }
+        val reset = t7DialogButton(context, "↺  Сбросить все свои цвета", false) {
+            AlertDialog.Builder(context, resourceProvider)
+                .setTitle("Сбросить свои цвета?")
+                .setMessage("Все индивидуальные цвета будут удалены. Категории вернутся в «Авто» и возьмут палитру активной темы T7.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сбросить") { _, _ ->
+                    val editor = preferences.edit()
+                        .remove("t7_accent_color")
+                        .remove("t7_bg_color")
+                        .remove("custom_accent_color")
+                    categories.forEach { (_, key) -> editor.remove(key) }
+                    editor.apply()
+                    T7Theme.apply(context, true)
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                .show()
+        }.apply {
+            setPadding(dp(18f), dp(9f), dp(18f), dp(9f))
         }
-        content.addView(reset, LinearLayout.LayoutParams(-1, dp(46f)).apply {
+        content.addView(reset, LinearLayout.LayoutParams(-2, dp(42f)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(12f)
             bottomMargin = dp(24f)
         })
     }
 
     private fun renderColorPills(context: Context, parent: LinearLayout, options: List<Pair<String, Int>>, preferenceKey: String, fallbackColor: Int) {
-        val selected = if (preferences.contains(preferenceKey)) preferences.getInt(preferenceKey, 0) else fallbackColor
+        val hasSelection = preferences.getInt(preferenceKey, 0) != 0
+        val selected = if (hasSelection) preferences.getInt(preferenceKey, 0) else fallbackColor
         val scroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
             setPadding(0, dp(2f), 0, dp(4f))
         }
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val auto = TextView(context).apply {
+            text = "Авто"
+            textSize = 11f
+            gravity = Gravity.CENTER
+            setTextColor(if (!hasSelection) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context))
+            setPadding(dp(13f), dp(7f), dp(13f), dp(7f))
+            background = T7DesignSystem.interactive(context, T7DesignSystem.rounded(
+                context,
+                if (!hasSelection) T7Theme.accentColor(context) else T7Theme.surfaceColor(context),
+                T7DesignSystem.Shape.pill,
+                T7Theme.strokeColor(context)
+            ))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Автоматический цвет из активной темы"
+            setOnClickListener {
+                T7DesignSystem.animatePress(this) {
+                    preferences.edit().remove(preferenceKey).apply()
+                    T7Theme.apply(context, preferenceKey == "t7_bg_color")
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+        }
+        row.addView(auto, LinearLayout.LayoutParams(-2, dp(38f)).apply { marginEnd = dp(7f) })
         options.forEachIndexed { index, pair ->
             val label = pair.first
             val color = pair.second
-            val chosen = selected == color
+            val chosen = hasSelection && selected == color
             val chip = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -667,9 +719,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 isFocusable = true
                 contentDescription = label + ", " + (if (chosen) "выбран" else "выбрать")
                 setOnClickListener {
-                    preferences.edit().putInt(preferenceKey, color).apply()
-                    T7Theme.apply(context, preferenceKey == "t7_bg_color")
-                    screenRoot?.let { buildScreen(context, it) }
+                    T7DesignSystem.animatePress(this) {
+                        preferences.edit().putInt(preferenceKey, color).apply()
+                        T7Theme.apply(context, preferenceKey == "t7_bg_color")
+                        screenRoot?.let { buildScreen(context, it) }
+                    }
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 }
             }
             chip.addView(View(context).apply {
@@ -702,22 +757,38 @@ class T7PreferencesActivity @JvmOverloads constructor(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val auto = text(context, "Авто", 11f, if (!hasSelection) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context), true).apply {
+        val auto = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(14f), dp(7f), dp(14f), dp(7f))
-            background = T7DesignSystem.rounded(context,
+            setPadding(dp(10f), 0, dp(12f), 0)
+            background = T7DesignSystem.interactive(context, T7DesignSystem.rounded(
+                context,
                 if (!hasSelection) T7Theme.accentColor(context) else T7Theme.surfaceColor(context),
-                999f, T7Theme.strokeColor(context))
-            contentDescription = "Автоматический цвет из активной темы"
+                T7DesignSystem.Shape.pill,
+                T7Theme.strokeColor(context)
+            ))
             isClickable = true
             isFocusable = true
+            contentDescription = "Автоматический цвет из активной темы"
+            addView(View(context).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(T7Theme.autoColorForCategory(context, preferenceKey))
+                    setStroke(dp(1f), 0x66777777)
+                }
+            }, LinearLayout.LayoutParams(dp(14f), dp(14f)).apply { marginEnd = dp(6f) })
+            addView(text(context, "Авто", 11f,
+                if (!hasSelection) T7Theme.onAccentColor(context) else T7Theme.primaryTextColor(context), true))
             setOnClickListener {
-                preferences.edit().remove(preferenceKey).apply()
-                T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
-                screenRoot?.let { buildScreen(context, it) }
+                T7DesignSystem.animatePress(this) {
+                    preferences.edit().remove(preferenceKey).apply()
+                    T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             }
         }
-        row.addView(auto, LinearLayout.LayoutParams(-2, dp(34f)).apply { marginEnd = dp(9f) })
+        row.addView(auto, LinearLayout.LayoutParams(-2, dp(36f)).apply { marginEnd = dp(9f) })
         swatches.forEach { pair ->
             val label = pair.first
             val color = pair.second
@@ -736,9 +807,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 isClickable = true
                 isFocusable = true
                 setOnClickListener {
-                    preferences.edit().putInt(preferenceKey, color).apply()
-                    T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
-                    screenRoot?.let { buildScreen(context, it) }
+                    T7DesignSystem.animatePress(this) {
+                        preferences.edit().putInt(preferenceKey, color).apply()
+                        T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
+                        screenRoot?.let { buildScreen(context, it) }
+                    }
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 }
             }
             row.addView(dot, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply { marginEnd = dp(9f) })
@@ -803,9 +877,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     setPadding(0, dp(5f), 0, 0)
                 })
                 setOnClickListener {
-                    preferences.edit().putString(T7DesignSystem.STYLE_KEY, style).apply()
-                    T7Theme.apply(context)
-                    screenRoot?.let { root -> buildScreen(context, root) }
+                    T7DesignSystem.animatePress(this) {
+                        preferences.edit().putString(T7DesignSystem.STYLE_KEY, style).apply()
+                        T7Theme.apply(context)
+                        screenRoot?.let { root -> buildScreen(context, root) }
+                    }
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 }
             }
             content.addView(tile, LinearLayout.LayoutParams(-1, -2).apply {
@@ -1326,14 +1403,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     elevation = dp(if (chosen) 4f else 1f).toFloat()
                     setOnClickListener {
                         if (selected == index) return@setOnClickListener
-                        preferences.edit().putInt(KEY_SELECTED_GRADIENT, index).apply()
-                        T7Theme.apply(context)
-                        animate().scaleX(0.98f).scaleY(0.98f).setDuration(80).withEndAction {
-                            animate().scaleX(1f).scaleY(1f).setDuration(130).withEndAction {
-                                buildScreen(context, screenRoot ?: return@withEndAction)
-                            }.start()
-                        }.start()
-                        performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                        T7DesignSystem.animatePress(this) {
+                            preferences.edit().putInt(KEY_SELECTED_GRADIENT, index).apply()
+                            // A theme switch refreshes both semantic colors and chat/app wallpaper.
+                            T7Theme.apply(context, true)
+                            screenRoot?.let { root -> buildScreen(context, root) }
+                        }
+                        performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                     }
                 }
                 val sample = LinearLayout(context).apply {
@@ -1526,7 +1602,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     12f))
             isClickable = true
             isFocusable = true
-            setOnClickListener { action() }
+            setOnClickListener {
+                T7DesignSystem.animatePress(this, action)
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
         }
 
     private fun showT7Dialog(dialog: AlertDialog) {
@@ -1536,7 +1615,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun section(context: Context, parent: LinearLayout, title: String) {
-        parent.addView(text(context, title, 11f, T7Theme.secondaryTextColor(context), true).apply {
+        parent.addView(text(context, title, 11f, T7Theme.accentColor(context), true).apply {
             letterSpacing = 0.12f
             setPadding(dp(2f), dp(19f), 0, dp(9f))
         })
@@ -1584,7 +1663,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(11f), 0, dp(11f))
+            setPadding(0, dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.sm))
             isClickable = true
             isFocusable = true
         }
@@ -1604,7 +1683,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
         row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(checkBox, LinearLayout.LayoutParams(dp(42f), dp(42f)))
-        row.setOnClickListener { checkBox.isChecked = !checkBox.isChecked }
+        row.setOnClickListener {
+            T7DesignSystem.animatePress(row) { checkBox.isChecked = !checkBox.isChecked }
+            row.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        }
         parent.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
@@ -1618,7 +1700,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     ) {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(12f), 0, dp(12f))
+            setPadding(0, dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.sm))
         }
         row.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
         row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
@@ -1642,7 +1724,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 rounded(Color.TRANSPARENT, T7DesignSystem.Shape.control)
             )
             setOnClickListener {
-                performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
                 T7DesignSystem.animatePress(this, action)
             }
         }
@@ -1684,7 +1766,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 T7Theme.backgroundColor(context)
             )
         }
-        row.addView(icon, LinearLayout.LayoutParams(dp(42f), dp(42f)).apply { marginEnd = dp(12f) })
+        row.addView(icon, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(10f) })
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         labels.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
         labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
@@ -1951,8 +2033,8 @@ class T7SegmentedControl(
                 textSize = 12f
                 includeFontPadding = false
                 maxLines = 1
-                minWidth = AndroidUtilities.dp(84f)
-                setPadding(AndroidUtilities.dp(12f), 0, AndroidUtilities.dp(12f), 0)
+                minWidth = AndroidUtilities.dp(68f)
+                setPadding(AndroidUtilities.dp(8f), 0, AndroidUtilities.dp(8f), 0)
                 setTextColor(if (index == selected) T7Theme.onAccentColor(context) else T7Theme.secondaryTextColor(context))
                 isClickable = true
                 isFocusable = true
@@ -1973,8 +2055,9 @@ class T7SegmentedControl(
         }
         layoutIndicator(true)
         if (notify) {
-            performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
-            onSelected(index)
+            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            postDelayed({ onSelected(index) },
+                if (T7DesignSystem.animationsEnabled(context)) 220L else 0L)
         }
     }
 
@@ -1987,18 +2070,17 @@ class T7SegmentedControl(
             indicator.layoutParams = lp
         }
         val target = child.left.toFloat()
-        indicator.animate().cancel()
         if (animate) {
-            indicator.animate().translationX(target).setDuration(220)
-                .setInterpolator(android.view.animation.PathInterpolator(0.4f, 0f, 0.2f, 1f)).start()
+            T7DesignSystem.animateIndicator(indicator, target, T7DesignSystem.Motion.emphasized)
         } else {
+            indicator.animate().cancel()
             indicator.translationX = target
         }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        val targetWidth = (w / labels.size.coerceAtLeast(1)).coerceAtLeast(AndroidUtilities.dp(84f))
+        val targetWidth = (w / labels.size.coerceAtLeast(1)).coerceAtLeast(AndroidUtilities.dp(68f))
         for (i in 0 until row.childCount) {
             row.getChildAt(i).layoutParams = LinearLayout.LayoutParams(targetWidth, AndroidUtilities.dp(32f))
         }
