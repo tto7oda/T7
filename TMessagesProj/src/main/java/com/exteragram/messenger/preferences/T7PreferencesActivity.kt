@@ -47,6 +47,10 @@ import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory
+import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed
+import org.telegram.utils.glass.source.GlassSourceColor
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
@@ -1267,8 +1271,16 @@ class T7PreferencesActivity : BaseFragment() {
                 dp(T7DesignSystem.Space.md),
                 dp(T7DesignSystem.Space.xs)
             )
-            background = T7DesignSystem.glassCard(context)
-            elevation = dp(2f).toFloat()
+            background = if (T7DesignSystem.isLiquidGlass(context) && BlurredBackgroundProviderImpl.checkBlurEnabled(null)) {
+                val source = GlassSourceColor().apply { color = T7Theme.surfaceColor(context) }
+                BlurredBackgroundDrawableViewFactory(source)
+                    .create(this, BlurredBackgroundColorProviderThemed(resourceProvider, Theme.key_windowBackgroundWhite))
+                    .setPadding(dp(7f))
+                    .setRadius(dp(18f).toFloat())
+            } else {
+                T7DesignSystem.glassCard(context)
+            }
+            elevation = dp(6f).toFloat()
         }
         parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(T7DesignSystem.Space.sm)
