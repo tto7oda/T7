@@ -24,9 +24,12 @@
       "id": "winter",
       "titleRes": "AppIconWinter",
       "descriptionRes": "AppIconWinterInfo",
-      "foreground": "@mipmap/ic_launcher_foreground",
+      "foreground": "@mipmap/t7_launcher_winter",
       "availability": "winter",
-      "author": "exteragram"
+      "author": "T7",
+      "background": "@color/t7_icon_ice_aurora",
+      "monochrome": "none",
+      "legacy": false
     },
     {
       "id": "monet",

@@ -121,6 +121,9 @@ jobs:
               raise SystemExit("Default icon background must use the T7 palette color.")
           if default.get("monochrome") != "none" or default.get("legacy") is not False:
               raise SystemExit("Default launcher must not use a monochrome layer or regenerate legacy artwork.")
+          winter = next(item for item in manifest["icons"] if item.get("id") == "winter")
+          if winter.get("foreground") != "@mipmap/t7_launcher_winter" or winter.get("legacy") is not False:
+              raise SystemExit("Winter icon must use the private T7 winter asset without generator rendering.")
 
           assets = [
               "t7_icon_primary.jpg", "t7_icon_mint.jpg", "t7_icon_cyan.jpg",
@@ -133,7 +136,7 @@ jobs:
 
           for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
               folder = Path(f"TMessagesProj/src/main/res/mipmap-{density}")
-              for name in ("ic_launcher.jpg", "ic_launcher_round.jpg", "t7_launcher_composite.jpg"):
+              for name in ("ic_launcher.jpg", "ic_launcher_round.jpg", "t7_launcher_composite.jpg", "ic_launcher_winter.jpg", "t7_launcher_winter.jpg"):
                   if not (folder / name).is_file():
                       raise SystemExit(f"Launcher resource missing: {folder / name}")
           print("Validated six private T7 icon assets, color launcher resources and all five densities.")
