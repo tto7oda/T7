@@ -108,18 +108,18 @@ public final class AppIcon {
 
     public int getBackground() {
         if (isDefault()) {
-            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : R.color.t7_icon_default;
+            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_background : 0;
         }
         return background;
     }
 
     public boolean isBackgroundColor() {
-        return isDefault() ? !BuildVars.isBetaApp() : backgroundIsColor;
+        return isDefault() ? false : backgroundIsColor;
     }
 
     public int getForeground() {
         if (isDefault()) {
-            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.drawable.t7_launcher_foreground_static;
+            return BuildVars.isBetaApp() ? R.mipmap.ic_launcher_beta_foreground : R.mipmap.t7_launcher_composite;
         }
         return foreground;
     }
