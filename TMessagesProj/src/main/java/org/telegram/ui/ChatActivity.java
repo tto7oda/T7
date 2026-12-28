@@ -136,6 +136,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.preferences.T7Theme;
+import com.exteragram.messenger.preferences.T7SeasonalEffects;
 import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportActivity;
 import com.exteragram.messenger.player.PlayerLauncher;
@@ -5044,6 +5045,7 @@ public class ChatActivity extends BaseFragment implements
         }
         removingFromParent = false;
         fragmentView = contentView = new ChatActivityFragmentView(context, parentLayout);
+        T7SeasonalEffects.attach(contentView, true);
 
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();

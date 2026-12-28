@@ -101,6 +101,7 @@ import com.exteragram.messenger.AvatarCornerType;
 import com.exteragram.messenger.ExteraConfig;
 import com.exteragram.messenger.preferences.T7DesignSystem;
 import com.exteragram.messenger.preferences.T7Theme;
+import com.exteragram.messenger.preferences.T7SeasonalEffects;
 import com.exteragram.messenger.T7GhostMode;
 import com.exteragram.messenger.export.ui.ExportPanelCell;
 import com.exteragram.messenger.export.ui.ExportUiHelper;
@@ -4243,6 +4244,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         T7Theme.apply(context);
         ContentView contentView = new ContentView(context);
         fragmentView = contentView;
+        T7SeasonalEffects.attach(contentView, false);
 
         final Drawable auroraDrawable = T7DesignSystem.isLiquidGlass(context) ? T7DesignSystem.auroraOverlay(context) : null;
         if (auroraDrawable != null) {

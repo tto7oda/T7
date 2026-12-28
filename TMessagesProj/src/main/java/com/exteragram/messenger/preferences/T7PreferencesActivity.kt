@@ -32,6 +32,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.BaseAdapter
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import com.exteragram.messenger.*
@@ -585,17 +586,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             renderDesignStyleOptions(context, content)
             return
         }
+        if (selectedTab == 2) {
+            renderSeasonalEffects(context, content)
+            return
+        }
         if (selectedTab != 3) {
             val soon = card(context, content)
-            val phaseLabel = when (selectedTab) {
-                0 -> "Все"
-                2 -> "Эффекты · Фаза 3"
-                else -> "Прочее · Фаза 4"
-            }
+            val phaseLabel = if (selectedTab == 0) "Все" else "Прочее · Фаза 4"
             soon.addView(text(context, "Скоро · $phaseLabel", 15f, T7Theme.primaryTextColor(context), true).apply {
                 setPadding(0, dp(10f), 0, dp(10f))
             })
-            soon.addView(text(context, "В этом разделе пока нет активных настроек. Переключатели не добавляются, пока для них нет реального обработчика.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+            soon.addView(text(context, "Этот раздел будет заполнен после реализации соответствующих функций.", 12f, T7Theme.secondaryTextColor(context), false).apply {
                 setPadding(0, 0, 0, dp(10f))
             })
             return
@@ -668,6 +669,63 @@ class T7PreferencesActivity @JvmOverloads constructor(
             topMargin = dp(12f)
             bottomMargin = dp(24f)
         })
+    }
+
+    private fun renderSeasonalEffects(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Эффекты", 22f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Снег и новогодняя гирлянда поверх списка чатов и переписки.", 12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(4f), 0, dp(14f)) })
+        section(context, content, "СНЕГ")
+        val snow = card(context, content)
+        switchRow(context, snow, "Показывать снег", "Лёгкие частицы поверх интерфейса", preferences.getBoolean("fx_snow_enabled", false)) {
+            preferences.edit().putBoolean("fx_snow_enabled", it).apply(); T7SeasonalEffects.refresh(context)
+        }
+        switchRow(context, snow, "Снег на чатах", "Показывать частицы внутри переписки", preferences.getBoolean("fx_snow_chats", true)) {
+            preferences.edit().putBoolean("fx_snow_chats", it).apply(); T7SeasonalEffects.refresh(context)
+        }
+        effectSegments(context, snow, "FPS снега", listOf("30", "60", "90", "120", "144"), listOf(30,60,90,120,144).indexOf(preferences.getInt("fx_snow_fps",60)).coerceAtLeast(0), "fx_snow_fps", listOf(30,60,90,120,144))
+        effectSlider(context, snow, "Скорость снега", "0,5× – 2×", "fx_snow_speed", 50, 200, 100, true)
+        effectSlider(context, snow, "Размер снежинок", "0,5× – 2×", "fx_snow_size", 50, 200, 100, true)
+        effectSlider(context, snow, "Интенсивность снега", "0 – 100", "fx_snow_intensity", 0, 100, 55, false)
+        section(context, content, "ГИРЛЯНДА")
+        val garland = card(context, content)
+        switchRow(context, garland, "Показывать гирлянду", "Лампочки вдоль верхнего края экрана", preferences.getBoolean("fx_garland_enabled", false)) {
+            preferences.edit().putBoolean("fx_garland_enabled", it).apply(); T7SeasonalEffects.refresh(context)
+        }
+        effectSegments(context, garland, "Цвета лампочек", listOf("Динамика", "Тёплая", "Холодная", "Разноцветная"), preferences.getInt("fx_garland_colors",0), "fx_garland_colors", listOf(0,1,2,3))
+        effectSegments(context, garland, "Анимация гирлянды", listOf("Дыхание", "Мигание", "Волна", "Статичная"), preferences.getInt("fx_garland_animation",0), "fx_garland_animation", listOf(0,1,2,3))
+    }
+    private fun effectSegments(context: Context, parent: LinearLayout, title: String, labels: List<String>, selected: Int, key: String, values: List<Int>) {
+        val row = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8f), 0, dp(8f)) }
+        row.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true))
+        row.addView(T7SegmentedControl(context, labels, selected.coerceIn(labels.indices)) { index ->
+            preferences.edit().putInt(key, values[index]).apply(); T7SeasonalEffects.refresh(context)
+        }, LinearLayout.LayoutParams(-1, dp(38f)))
+        parent.addView(row)
+    }
+    private fun effectSlider(context: Context, parent: LinearLayout, title: String, range: String, key: String, min: Int, max: Int, default: Int, multiplier: Boolean) {
+        val row = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8f), 0, dp(8f)) }
+        val value = text(context, "", 12f, T7Theme.secondaryTextColor(context), false)
+        fun display(v: Int): String = if (multiplier) String.format(java.util.Locale.US, "%.1f×", v / 100f) else v.toString()
+        val current = preferences.getInt(key, default).coerceIn(min, max)
+        row.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true))
+        row.addView(value)
+        value.text = range + " · " + display(current)
+        row.addView(SeekBar(context).apply {
+            this.max = max - min
+            progress = current - min
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) {
+                        val v = min + progress
+                        value.text = range + " · " + display(v)
+                        preferences.edit().putInt(key, v).apply(); T7SeasonalEffects.refresh(context)
+                    }
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams(-1, dp(38f)))
+        parent.addView(row)
     }
 
     private fun renderColorPills(context: Context, parent: LinearLayout, options: List<Pair<String, Int>>, preferenceKey: String, fallbackColor: Int) {
