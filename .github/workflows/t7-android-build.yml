@@ -187,7 +187,7 @@ jobs:
               kind = match.group(2)
               name_match = re.search(r'android:name[^\n]*?="([^"]+)"', block)
               name = name_match.group(1) if name_match else ""
-              enabled_match = re.search(r'android:enabled[^\n]*?=(?:\\(type 0x12\\))?(0x[0-9a-fA-F]+|true|false)', block)
+              enabled_match = re.search(r'android:enabled(?:\([^)]*\))?=\s*(?:\(type 0x12\))?(0x[0-9a-fA-F]+|true|false)', block)
               enabled = True if not enabled_match else enabled_match.group(1).lower() not in ("0x0", "false")
               if "android.intent.action.MAIN" in block and "android.intent.category.LAUNCHER" in block and enabled:
                   components.append((kind, name, block))
