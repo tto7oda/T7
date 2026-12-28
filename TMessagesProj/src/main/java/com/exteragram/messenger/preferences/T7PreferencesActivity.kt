@@ -473,7 +473,7 @@ class T7PreferencesActivity : BaseFragment() {
                 true
             ))
             val detail = card(context, content)
-            content.addView(text(
+            detail.addView(text(
                 context,
                 getT7HistoryPreview(selectedEntry.message),
                 14f,
@@ -481,7 +481,6 @@ class T7PreferencesActivity : BaseFragment() {
                 false
             ).apply {
                 setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
-                background = T7DesignSystem.glassCard(context)
             })
         } else {
             when (val entries = historyEntries) {
