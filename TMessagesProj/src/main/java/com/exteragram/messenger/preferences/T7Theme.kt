@@ -126,6 +126,11 @@ internal object T7Theme {
         overrides.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
         overrides.put(Theme.key_chats_name, primaryText)
         overrides.put(Theme.key_chats_message, secondaryText)
+        overrides.put(Theme.key_chats_actionIcon, accent)
+        // blur3 consumes these targets for the real dock and top-panel glass layers.
+        overrides.put(Theme.key_glass_targetMainTabs, mix(surface, accent, 0.24f))
+        overrides.put(Theme.key_glass_targetMainTopPanel, mix(surface, accent, 0.18f))
+        overrides.put(Theme.key_glass_tabSelected, accent)
         overrides.put(Theme.key_chats_tabletSelectedOverlay, withAlpha(accent, 0x28))
         overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
