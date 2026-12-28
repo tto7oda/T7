@@ -5699,7 +5699,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             // T7 banner is a portrait 9:16 hero at the top of the profile, never a full-screen wallpaper.
-            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 16f / 9f);
+            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
             t7BannerContainer = new FrameLayout(context);
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
@@ -10428,10 +10428,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
-        // Keep the 9:16 hero in its own clipped viewport. avatarContainer2 also
+        // Keep the 16:9 banner in its own clipped viewport. avatarContainer2 also
         // hosts the native profile header and intentionally disables child clipping
         // for avatar transitions, so banner media must never be its direct child.
-        int height = Math.round(width * 16f / 9f);
+        int height = Math.round(width * 9f / 16f);
         ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
         FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
             ? (FrameLayout.LayoutParams) raw
