@@ -19,6 +19,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.widget.CompoundButton
