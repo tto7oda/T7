@@ -51641,7 +51641,11 @@ public class ChatActivity extends BaseFragment implements
                 } else if (child instanceof ChatActionCell) {
                     ((ChatActionCell) child).setInvalidateColors(true);
                 }
+                // Message cells keep drawable/paint state; force the visible rows to redraw
+                // against the freshly published Theme color table.
+                child.invalidate();
             }
+            chatListView.invalidate();
         }
         // scrimPopupWindowItems (ActionBarMenuSubItem) recolor themselves as Theme.Colorable
         if (scrimPopupWindow != null && scrimPopupWindow.getContentView() != null && !GlassMenuHelper.isEnabled(currentAccount, themeDelegate)) {

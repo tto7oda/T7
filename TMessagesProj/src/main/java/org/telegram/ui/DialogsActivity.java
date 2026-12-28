@@ -14974,6 +14974,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
 
                     updateSearchActionBarItemsColors();
+                    // DialogCell instances cache text paint references; invalidate every
+                    // live dialogs list after Theme.applyDialogsTheme recolors the shared paints.
+                    if (viewPages != null) {
+                        for (ViewPage viewPage : viewPages) {
+                            if (viewPage != null && viewPage.listView != null) {
+                                viewPage.listView.invalidate();
+                            }
+                        }
+                    }
                     if (fragmentView != null) {
                         fragmentView.invalidate();
                     }

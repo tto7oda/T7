@@ -635,7 +635,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             val editor = preferences.edit().remove("t7_accent_color").remove("t7_bg_color").remove("custom_accent_color")
             categories.forEach { (_, key) -> editor.remove(key) }
             editor.apply()
-            T7Theme.apply(context)
+            T7Theme.apply(context, true)
             screenRoot?.let { buildScreen(context, it) }
         }
         content.addView(reset, LinearLayout.LayoutParams(-1, dp(46f)).apply {
@@ -668,7 +668,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 contentDescription = label + ", " + (if (chosen) "выбран" else "выбрать")
                 setOnClickListener {
                     preferences.edit().putInt(preferenceKey, color).apply()
-                    T7Theme.apply(context)
+                    T7Theme.apply(context, preferenceKey == "t7_bg_color")
                     screenRoot?.let { buildScreen(context, it) }
                 }
             }
@@ -713,7 +713,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             isFocusable = true
             setOnClickListener {
                 preferences.edit().remove(preferenceKey).apply()
-                T7Theme.apply(context)
+                T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
                 screenRoot?.let { buildScreen(context, it) }
             }
         }
@@ -737,7 +737,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 isFocusable = true
                 setOnClickListener {
                     preferences.edit().putInt(preferenceKey, color).apply()
-                    T7Theme.apply(context)
+                    T7Theme.apply(context, preferenceKey == "t7_palette_chat_bg" || preferenceKey == "t7_palette_app_bg")
                     screenRoot?.let { buildScreen(context, it) }
                 }
             }

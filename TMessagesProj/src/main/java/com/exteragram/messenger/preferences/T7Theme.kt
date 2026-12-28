@@ -93,13 +93,13 @@ internal object T7Theme {
     fun dangerColor(context: Context): Int = 0xFFE35D5B.toInt()
 
     @JvmStatic
-    fun apply(context: Context) {
-        // Publish the immutable palette snapshot before Telegram rebuilds its table.
+    fun apply(context: Context, refreshBackground: Boolean = false) {
+        // Publish the new immutable palette snapshot before Telegram rebuilds its color table.
         activeOverrides = buildOverrides(context)
-        // Palette changes do not replace the user's wallpaper. Skip the expensive
-        // wallpaper reload here; refreshThemeColors posts didSetNewTheme itself,
-        // which already notifies every fragment once on the UI thread.
-        Theme.refreshThemeColors(false, true)
+        // Theme.refreshThemeColors publishes the table, updates shared paints/drawables,
+        // and posts didSetNewTheme so every live fragment refreshes its ThemeBind bindings.
+        // Reload the wallpaper only when an application/chat background preference changed.
+        Theme.refreshThemeColors(false, !refreshBackground)
     }
 
     private fun buildOverrides(context: Context): SparseIntArray {
