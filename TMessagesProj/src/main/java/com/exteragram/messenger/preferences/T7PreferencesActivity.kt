@@ -348,9 +348,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         view.translationX = dp(10f).toFloat()
         view.animate().alpha(1f).translationX(0f)
             .setDuration(T7DesignSystem.Motion.standard).start()
-        val scroll = (view.getChildAt(0) as? FrameLayout)?.getChildAt(0) as? ScrollView
+        val root = view as? ViewGroup ?: return
+        val pageLayer = root.getChildAt(1) as? FrameLayout
+        val scroll = pageLayer?.getChildAt(0) as? ScrollView
         val content = scroll?.getChildAt(0) as? LinearLayout
-        content?.let(T7DesignSystem::animateVisibleChildren)
+        content?.let { T7DesignSystem.animateVisibleChildren(it) }
     }
 
     private fun renderHome(context: Context, content: LinearLayout) {

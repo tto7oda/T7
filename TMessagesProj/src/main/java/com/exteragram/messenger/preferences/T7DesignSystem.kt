@@ -272,9 +272,13 @@ object T7DesignSystem {
         val context = container.context
         if (!animationsEnabled(context) || isLowRam(context)) return
         container.post {
+            val scroll = container.parent as? android.widget.ScrollView
+            val visibleTop = scroll?.scrollY ?: 0
+            val visibleBottom = visibleTop + (scroll?.height ?: container.height)
             for (index in 0 until container.childCount) {
                 val child = container.getChildAt(index)
                 if (child.visibility != View.VISIBLE) continue
+                if (scroll != null && (child.bottom < visibleTop || child.top > visibleBottom)) continue
                 child.animate().cancel()
                 child.alpha = 0f
                 child.translationY = AndroidUtilities.dp(14f).toFloat()
