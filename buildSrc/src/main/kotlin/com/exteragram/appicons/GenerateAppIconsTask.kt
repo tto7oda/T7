@@ -215,7 +215,8 @@ abstract class GenerateAppIconsTask : DefaultTask() {
             // not inherit Telegram's application icon, otherwise the picker can show
             // T7 while the launcher still displays the stock Telegram artwork.
             builder.append("            android:icon=\"@mipmap/${icon.resource}\"\n")
-            builder.append("            android:roundIcon=\"@mipmap/${icon.resource}${if (icon.round) \"_round\" else \"\"}\"\n")
+            val roundResource = if (icon.round) "${icon.resource}_round" else icon.resource
+            builder.append("            android:roundIcon=\"@mipmap/$roundResource\"\n")
             builder.append("            android:targetActivity=\"org.telegram.ui.LaunchActivity\">\n\n")
             builder.append("            <intent-filter>\n")
             builder.append("                <action android:name=\"android.intent.action.MAIN\" />\n\n")
