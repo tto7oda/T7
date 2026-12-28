@@ -5694,8 +5694,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.setFocusable(false);
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
+            // The profile banner is a full hero layer, not a 78dp strip. Keep the
+            // source artwork's portrait composition visible across the profile header.
             avatarContainer2.addView(t7BannerPreviewView, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
+                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL
             ));
             t7BannerVideoView = new TextureView(context);
             t7BannerVideoView.setOpaque(false);
@@ -5703,7 +5705,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerVideoView.setClickable(false);
             t7BannerVideoView.setFocusable(false);
             avatarContainer2.addView(t7BannerVideoView, LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, 78, Gravity.TOP | Gravity.LEFT
+                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL
             ));
         }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
