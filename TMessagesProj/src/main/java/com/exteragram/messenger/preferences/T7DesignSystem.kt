@@ -154,7 +154,9 @@ object T7DesignSystem {
     }
 
     @JvmStatic
-    fun isLiquidGlass(context: Context): Boolean = selectedStyle(context) == STYLE_LIQUID_GLASS
+    fun isLiquidGlass(context: Context): Boolean =
+        selectedStyle(context) == STYLE_LIQUID_GLASS &&
+            context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getBoolean("style_glass_cards", true)
 
     /** A selectable T7 surface: Liquid Glass, Material 3, or restrained minimal. */
     fun glassCard(
@@ -163,6 +165,10 @@ object T7DesignSystem {
         styleOverride: String? = null
     ): GradientDrawable {
         val base = if (elevated) elevatedSurface(context) else surface(context)
+        if (styleOverride == null &&
+            !context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE).getBoolean("style_glass_cards", true)) {
+            return rounded(context, base, if (elevated) Shape.panel else Shape.card, outline(context))
+        }
         return when (styleOverride ?: selectedStyle(context)) {
             STYLE_MATERIAL -> rounded(
                 context,

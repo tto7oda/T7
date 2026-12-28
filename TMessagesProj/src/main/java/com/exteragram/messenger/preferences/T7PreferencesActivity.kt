@@ -381,11 +381,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
         switchRow(context, general, "Не округлять большие числа", "Показывать точное значение вместо 1,2K", disableNumberRounding) {
             disableNumberRounding = it
         }
-        switchRow(context, general, "Показывать секунды", "Формат времени, например 12:34:56", formatTimeWithSeconds) {
-            formatTimeWithSeconds = it
-            LocaleController.getInstance().recreateFormatters()
-            parentLayout?.rebuildFragments(0)
-        }
         switchRow(context, general, "Вибрация внутри приложения", "Включить тактильный отклик интерфейса", inAppVibration) {
             inAppVibration = it
         }
@@ -588,17 +583,22 @@ class T7PreferencesActivity @JvmOverloads constructor(
             preferences.edit().putInt("design_tab", index).apply()
             screenRoot?.let { buildScreen(context, it) }
         }, LinearLayout.LayoutParams(-1, dp(42f)))
+        if (selectedTab == 1) {
+            renderInterfaceStyles(context, content)
+            renderDesignStyleOptions(context, content)
+            return
+        }
         if (selectedTab != 3) {
             val soon = card(context, content)
             val phaseLabel = when (selectedTab) {
-                1 -> "Стиль · отдельная Фаза 2"
+                0 -> "Все"
                 2 -> "Эффекты · Фаза 3"
                 else -> "Прочее · Фаза 4"
             }
             soon.addView(text(context, "Скоро · $phaseLabel", 15f, T7Theme.primaryTextColor(context), true).apply {
                 setPadding(0, dp(10f), 0, dp(10f))
             })
-            soon.addView(text(context, "Этот раздел пока не содержит активных настроек. Здесь нет переключателей-заглушек.", 12f, T7Theme.secondaryTextColor(context), false).apply {
+            soon.addView(text(context, "В этом разделе пока нет активных настроек. Переключатели не добавляются, пока для них нет реального обработчика.", 12f, T7Theme.secondaryTextColor(context), false).apply {
                 setPadding(0, 0, 0, dp(10f))
             })
             return
@@ -824,6 +824,59 @@ class T7PreferencesActivity @JvmOverloads constructor(
         parent.addView(scroll, LinearLayout.LayoutParams(-1, dp(44f)))
     }
 
+    private fun renderDesignStyleOptions(context: Context, content: LinearLayout) {
+        section(context, content, "КОМПОНЕНТЫ TELEGRAM")
+        val components = card(context, content)
+        val m3Enabled = newLoadingStyle && newSliderStyle && newSwitchStyle
+        switchRow(context, components, "Material 3 в компонентах Telegram",
+            "Новые стили загрузки, ползунков и переключателей", m3Enabled) { enabled ->
+            newLoadingStyle = enabled
+            newSliderStyle = enabled
+            newSwitchStyle = enabled
+            preferences.edit().putBoolean("style_m3_windows", enabled).apply()
+            T7Theme.apply(context)
+            parentLayout?.rebuildFragments(0)
+        }
+
+        section(context, content, "СТЕКЛО И ПОВЕРХНОСТИ")
+        val surfaces = card(context, content)
+        switchRow(context, surfaces, "Стеклянные карточки", "Blur, tint и rim на карточках настроек T7", preferences.getBoolean("style_glass_cards", true)) { enabled ->
+            preferences.edit().putBoolean("style_glass_cards", enabled).apply()
+            T7Theme.apply(context)
+            screenRoot?.let { buildScreen(context, it) }
+        }
+        switchRow(context, surfaces, "Стекло в меню T7", "Стеклянные поверхности в собственных диалогах и меню мода", preferences.getBoolean("style_glass_menu", true)) { enabled ->
+            preferences.edit().putBoolean("style_glass_menu", enabled).apply()
+            T7Theme.apply(context)
+            screenRoot?.let { buildScreen(context, it) }
+        }
+
+        section(context, content, "УПРАВЛЕНИЕ")
+        val controls = card(context, content)
+        switchRow(context, controls, "Сегменты Material 3", "Скользящий акцентный индикатор и pill-геометрия", preferences.getBoolean("style_m3_segments", true)) { enabled ->
+            preferences.edit().putBoolean("style_m3_segments", enabled).apply()
+            screenRoot?.let { buildScreen(context, it) }
+        }
+        switchRow(context, controls, "Секунды везде", "Показывать время в формате 12:34:56", formatTimeWithSeconds) { enabled ->
+            formatTimeWithSeconds = enabled
+            preferences.edit().putBoolean("style_seconds", enabled).apply()
+            LocaleController.getInstance().recreateFormatters()
+            parentLayout?.rebuildFragments(0)
+            screenRoot?.let { buildScreen(context, it) }
+        }
+
+        section(context, content, "ДРУГИЕ ВОЗМОЖНОСТИ")
+        val deferred = card(context, content)
+        deferred.addView(text(context, "Отложено, без фальшивых переключателей", 14f, T7Theme.primaryTextColor(context), true).apply {
+            setPadding(0, dp(8f), 0, dp(6f))
+        })
+        deferred.addView(text(context,
+            "Системная тема и Material You требуют отдельной синхронизации с Android night mode и dynamic colors. Позиция уведомлений, размер системной панели, кнопки вместо слайдера и даты в профилях пока не имеют безопасного общего обработчика. Загрузка TTF/OTF/TTC и переход к нативному каталогу тем Telegram требуют отдельного файлового/навигационного потока.",
+            12f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, 0, 0, dp(10f))
+        })
+    }
+
     private fun renderInterfaceStyles(context: Context, content: LinearLayout) {
         content.addView(text(context, "Выбери визуальный язык T7", 23f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Стиль меняет поверхности, карточки и панели настроек. Цветовая тема остаётся отдельной настройкой.", 13f, T7Theme.secondaryTextColor(context), false).apply {
@@ -832,7 +885,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val selected = T7DesignSystem.selectedStyle(context)
         val styles = listOf(
             Triple(T7DesignSystem.STYLE_LIQUID_GLASS, "Liquid Glass", "Полупрозрачные слои, блики и мягкие контуры"),
-            Triple(T7DesignSystem.STYLE_MATERIAL, "Material 3", "Чёткие поверхности и выразительные акценты"),
+            Triple(T7DesignSystem.STYLE_MATERIAL, "Material 3 Expressive", "Пузыри, тональные поверхности и выразительные акценты"),
             Triple(T7DesignSystem.STYLE_MINIMAL, "Минимализм", "Спокойные плоские панели без лишних эффектов")
         )
         styles.forEach { (style, title, subtitle) ->
@@ -1586,7 +1639,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18f), dp(17f), dp(18f), dp(15f))
-            background = T7DesignSystem.glassCard(context, elevated = true)
+            background = if (preferences.getBoolean("style_glass_menu", true)) {
+                T7DesignSystem.glassCard(context, elevated = true)
+            } else {
+                T7DesignSystem.rounded(context, T7Theme.surfaceColor(context), T7DesignSystem.Shape.panel, T7Theme.strokeColor(context))
+            }
             elevation = dp(12f).toFloat()
             clipToOutline = true
             addView(text(context, title, 18f, T7Theme.primaryTextColor(context), true).apply {
@@ -1633,7 +1690,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 dp(T7DesignSystem.Space.md),
                 dp(T7DesignSystem.Space.xs)
             )
-            val blur = if (T7DesignSystem.isLiquidGlass(context)) {
+            val blur = if (T7DesignSystem.isLiquidGlass(context) && preferences.getBoolean("style_glass_cards", true)) {
                 cardGlass?.createGlassBackground(
                     this,
                     BlurredBackgroundProviderImpl.frostedSheet(resourceProvider, Theme.key_windowBackgroundWhite, 0)
@@ -2005,10 +2062,12 @@ class T7SegmentedControl(
     private val onSelected: (Int) -> Unit
 ) : HorizontalScrollView(context) {
     private val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+    private val materialSegments = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        .getBoolean("style_m3_segments", true)
     private val indicator = View(context).apply {
         background = GradientDrawable().apply {
             setColor(T7Theme.accentColor(context))
-            cornerRadius = AndroidUtilities.dp(999f).toFloat()
+            cornerRadius = AndroidUtilities.dp(if (materialSegments) 999f else 7f).toFloat()
         }
         elevation = 0f
         isClickable = false
@@ -2021,7 +2080,7 @@ class T7SegmentedControl(
         val track = FrameLayout(context).apply {
             background = GradientDrawable().apply {
                 setColor(T7Theme.surfaceColor(context))
-                cornerRadius = AndroidUtilities.dp(999f).toFloat()
+                cornerRadius = AndroidUtilities.dp(if (materialSegments) 999f else 10f).toFloat()
                 setStroke(AndroidUtilities.dp(1f), T7Theme.strokeColor(context))
             }
             setPadding(AndroidUtilities.dp(3f), AndroidUtilities.dp(3f), AndroidUtilities.dp(3f), AndroidUtilities.dp(3f))
