@@ -109,6 +109,9 @@ internal object T7Theme {
         // use the same selected palette instead of retaining unrelated Telegram defaults.
         overrides.put(Theme.key_windowBackgroundGray, background)
         overrides.put(Theme.key_windowBackgroundWhite, surface)
+        // Keep checked controls in the selected T7 accent instead of Telegram's stock blue.
+        overrides.put(Theme.key_windowBackgroundChecked, mix(surface, accent, 0.26f))
+        overrides.put(Theme.key_windowBackgroundUnchecked, surface)
         overrides.put(Theme.key_actionBarDefault, background)
         overrides.put(Theme.key_actionBarDefaultTitle, primaryText)
         overrides.put(Theme.key_actionBarDefaultIcon, accent)
