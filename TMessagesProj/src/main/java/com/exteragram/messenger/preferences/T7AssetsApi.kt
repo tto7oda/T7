@@ -610,25 +610,27 @@ object T7AssetsApi {
      */
     fun loadAnimatedPreview(context: Context, asset: T7RemoteAsset, callback: (Drawable?) -> Unit) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
-            !asset.format.equals("webp_anim", ignoreCase = true)) {
+            !asset.isAnimated || !asset.mimeType.startsWith("image/", ignoreCase = true)) {
             callback(null)
             return
         }
-        val previewUrl = asset.previewUrl?.takeIf { it.isNotBlank() } ?: asset.url
-        val key = "${asset.source}:${asset.path}:${asset.size}:${previewUrl}"
+        val animationUrl = asset.url
+        val key = "${asset.source}:${asset.path}:${asset.size}:${animationUrl}"
         val digest = MessageDigest.getInstance("SHA-256").digest(key.toByteArray())
             .joinToString("") { "%02x".format(it) }
         val directory = File(context.cacheDir, "t7_asset_animations")
-        val file = File(directory, "$digest.webp")
+        val file = File(directory, "$digest.anim")
         try {
             previewWorkers.execute {
                 var drawable: Drawable? = null
                 try {
                     if (!directory.exists()) directory.mkdirs()
-                    val url = if (previewUrl.startsWith("http")) previewUrl
-                        else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
+                    if (!animationUrl.startsWith("http://", ignoreCase = true)
+                        && !animationUrl.startsWith("https://", ignoreCase = true)) {
+                        throw IllegalStateException("Animated asset URL is not absolute")
+                    }
                     if (!file.exists() || file.length() <= 0L) {
-                        downloadToFile(url, file)
+                        downloadToFile(animationUrl, file)
                     }
                     if (file.exists() && file.length() > 0L) {
                         file.setLastModified(System.currentTimeMillis())
@@ -647,7 +649,7 @@ object T7AssetsApi {
     }
 
     private fun trimAnimatedPreviewCache(directory: File) {
-        val files = directory.listFiles()?.filter { it.isFile && it.extension == "webp" }
+        val files = directory.listFiles()?.filter { it.isFile && it.extension == "anim" }
             ?.sortedBy { it.lastModified() } ?: return
         var total = files.sumOf { it.length() }
         for (file in files) {
