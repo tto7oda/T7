@@ -27,7 +27,7 @@ internal object T7Theme {
 
     val palettes = arrayOf(
         Palette("Обсидиан и винный", 0xFF0D080F.toInt(), 0xFF2A0F1F.toInt(), 0xFFB56AA3.toInt(), 0xFF281923.toInt()),
-        Palette("Мята и нефрит", 0xFFFFFFFF.toInt(), 0xFF1E5B57.toInt(), 0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
+        Palette("Мята и нефрит", 0xFF09231D.toInt(), 0xFF1E5B57.toInt(), 0xFF5CB9A8.toInt(), 0xFF1B3B38.toInt()),
         Palette("Глубокий океан", 0xFF06282D.toInt(), 0xFF000000.toInt(), 0xFF13858B.toInt(), 0xFF10282A.toInt()),
         Palette("Уголь и графит", 0xFF000000.toInt(), 0xFF404040.toInt(), 0xFF8B959E.toInt(), 0xFF292D32.toInt()),
         Palette("Платиновый монохром", 0xFF05070B.toInt(), 0xFF242A32.toInt(), 0xFFD7E0EA.toInt(), 0xFF151B23.toInt()),
