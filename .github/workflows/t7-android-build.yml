@@ -162,7 +162,7 @@ jobs:
           fi
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           BADGING="$("$AAPT" dump badging "$APK")"
-          printf '%s\\n' "$BADGING"
+          printf '%s\n' "$BADGING"
           grep -q "^package: name='com.t7.messenger'" <<< "$BADGING"
           if grep -q "testOnly='true'" <<< "$BADGING"; then
             echo "::error::APK is marked testOnly=true."
@@ -178,16 +178,16 @@ jobs:
           from pathlib import Path
 
           tree = Path("/tmp/t7-manifest.xmltree").read_text()
-          component_re = re.compile(r"(?m)^(\\s*)E: (activity-alias|activity)(?:\\s|$)")
+          component_re = re.compile(r"(?m)^(\s*)E: (activity-alias|activity)(?:\s|$)")
           matches = list(component_re.finditer(tree))
           components = []
           for i, match in enumerate(matches):
               end = matches[i + 1].start() if i + 1 < len(matches) else len(tree)
               block = tree[match.start():end]
               kind = match.group(2)
-              name_match = re.search(r'android:name[^\\n]*?="([^"]+)"', block)
+              name_match = re.search(r'android:name[^\n]*?="([^"]+)"', block)
               name = name_match.group(1) if name_match else ""
-              enabled_match = re.search(r'android:enabled[^\\n]*?=(?:\\(type 0x12\\))?(0x[0-9a-fA-F]+|true|false)', block)
+              enabled_match = re.search(r'android:enabled[^\n]*?=(?:\\(type 0x12\\))?(0x[0-9a-fA-F]+|true|false)', block)
               enabled = True if not enabled_match else enabled_match.group(1).lower() not in ("0x0", "false")
               if "android.intent.action.MAIN" in block and "android.intent.category.LAUNCHER" in block and enabled:
                   components.append((kind, name, block))
@@ -197,7 +197,7 @@ jobs:
           kind, name, block = components[0]
           if kind != "activity-alias" or not name.endswith(".DefaultIcon"):
               raise SystemExit(f"Expected DefaultIcon activity-alias as the sole launcher, got {kind} {name}")
-          if "android:enabled" in block and re.search(r'android:enabled[^\\n]*?(?:0x0|false)', block):
+          if "android:enabled" in block and re.search(r'android:enabled[^\n]*?(?:0x0|false)', block):
               raise SystemExit("DefaultIcon activity-alias is disabled.")
           print(f"Verified sole launcher: {kind} {name}")
           PY
