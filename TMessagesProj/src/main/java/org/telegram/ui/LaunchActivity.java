@@ -38,11 +38,15 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.PixelFormat;
+import android.media.MediaPlayer;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Parcelable;
 import android.os.StatFs;
 import android.os.StrictMode;
@@ -65,6 +69,8 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.PointerIcon;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
@@ -314,6 +320,16 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     public static boolean isActive;
     private static int activeInstanceCount;
+    private static boolean t7StartupSplashShown;
+    private static final String T7_STARTUP_ANIMATION_URL =
+        "https://t7-assets-api.vercel.app/api/asset?path=" + Uri.encode("Иконки/AnimationLogo.mp4");
+    private final Handler t7StartupSplashHandler = new Handler(Looper.getMainLooper());
+    private FrameLayout t7StartupSplashOverlay;
+    private TextureView t7StartupSplashTexture;
+    private ImageView t7StartupSplashFallback;
+    private MediaPlayer t7StartupSplashPlayer;
+    private Surface t7StartupSplashSurface;
+    private final Runnable t7StartupSplashTimeout = this::dismissT7StartupSplash;
     public static boolean isResumed;
     public static Runnable onResumeStaticCallback;
 
@@ -7142,6 +7158,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onPause() {
+        dismissT7StartupSplash();
         super.onPause();
         isResumed = false;
         WidgetMedia.onAppPaused(true);
@@ -7342,6 +7359,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        dismissT7StartupSplash();
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;
@@ -7462,9 +7480,170 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     View feedbackView;
 
+    private void showT7StartupSplash() {
+        if (t7StartupSplashShown || isFinishing() || getWindow() == null) {
+            return;
+        }
+        t7StartupSplashShown = true;
+
+        View decor = getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) {
+            return;
+        }
+        ViewGroup decorGroup = (ViewGroup) decor;
+        FrameLayout overlay = new FrameLayout(this);
+        overlay.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        overlay.setClickable(true);
+        overlay.setFocusable(true);
+        overlay.setOnClickListener(v -> dismissT7StartupSplash());
+
+        TextureView texture = new TextureView(this);
+        texture.setOpaque(false);
+        texture.setClickable(false);
+        texture.setFocusable(false);
+        t7StartupSplashTexture = texture;
+        overlay.addView(texture, new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ));
+
+        ImageView fallback = new ImageView(this);
+        fallback.setImageResource(R.mipmap.ic_launcher);
+        fallback.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams fallbackParams = new FrameLayout.LayoutParams(
+            AndroidUtilities.dp(104), AndroidUtilities.dp(104), Gravity.CENTER
+        );
+        overlay.addView(fallback, fallbackParams);
+        t7StartupSplashFallback = fallback;
+        t7StartupSplashOverlay = overlay;
+
+        texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+            @Override
+            public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture surfaceTexture, int width, int height) {
+                if (t7StartupSplashOverlay != overlay || t7StartupSplashPlayer != null) {
+                    return;
+                }
+                MediaPlayer player = new MediaPlayer();
+                t7StartupSplashPlayer = player;
+                try {
+                    Surface surface = new Surface(surfaceTexture);
+                    t7StartupSplashSurface = surface;
+                    player.setSurface(surface);
+                    player.setAudioStreamType(AudioManager.STREAM_MUSIC);
+                    player.setVolume(0f, 0f);
+                    player.setOnVideoSizeChangedListener((mp, videoWidth, videoHeight) -> {
+                        if (t7StartupSplashPlayer == mp && t7StartupSplashTexture != null) {
+                            t7StartupSplashTexture.post(() ->
+                                updateT7StartupSplashTransform(videoWidth, videoHeight)
+                            );
+                        }
+                    });
+                    player.setOnPreparedListener(mp -> {
+                        if (t7StartupSplashPlayer != mp || t7StartupSplashOverlay != overlay) {
+                            return;
+                        }
+                        if (t7StartupSplashFallback != null) {
+                            t7StartupSplashFallback.setVisibility(View.GONE);
+                        }
+                        updateT7StartupSplashTransform(mp.getVideoWidth(), mp.getVideoHeight());
+                        mp.start();
+                    });
+                    player.setOnCompletionListener(mp -> dismissT7StartupSplash());
+                    player.setOnErrorListener((mp, what, extra) -> {
+                        dismissT7StartupSplash();
+                        return true;
+                    });
+                    player.setDataSource(T7_STARTUP_ANIMATION_URL);
+                    player.prepareAsync();
+                } catch (Throwable error) {
+                    dismissT7StartupSplash();
+                }
+            }
+
+            @Override
+            public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture surfaceTexture, int width, int height) {
+                if (t7StartupSplashPlayer != null) {
+                    updateT7StartupSplashTransform(
+                        t7StartupSplashPlayer.getVideoWidth(),
+                        t7StartupSplashPlayer.getVideoHeight()
+                    );
+                }
+            }
+
+            @Override
+            public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture surfaceTexture) {
+                return true;
+            }
+
+            @Override
+            public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture surfaceTexture) {
+            }
+        });
+
+        decorGroup.addView(overlay, new ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ));
+        overlay.bringToFront();
+        t7StartupSplashHandler.removeCallbacks(t7StartupSplashTimeout);
+        t7StartupSplashHandler.postDelayed(t7StartupSplashTimeout, 13000L);
+    }
+
+    private void updateT7StartupSplashTransform(int videoWidth, int videoHeight) {
+        TextureView texture = t7StartupSplashTexture;
+        if (texture == null || videoWidth <= 0 || videoHeight <= 0) {
+            return;
+        }
+        int viewWidth = texture.getWidth();
+        int viewHeight = texture.getHeight();
+        if (viewWidth <= 0 || viewHeight <= 0) {
+            return;
+        }
+        // Keep the complete 16:9 animation visible on portrait phones; do not crop
+        // the logo or stretch the source video to fill the screen.
+        float scale = Math.min(viewWidth / (float) videoWidth, viewHeight / (float) videoHeight);
+        float dx = (viewWidth - videoWidth * scale) * 0.5f;
+        float dy = (viewHeight - videoHeight * scale) * 0.5f;
+        Matrix transform = new Matrix();
+        transform.setScale(scale, scale);
+        transform.postTranslate(dx, dy);
+        texture.setTransform(transform);
+    }
+
+    private void dismissT7StartupSplash() {
+        t7StartupSplashHandler.removeCallbacks(t7StartupSplashTimeout);
+        MediaPlayer player = t7StartupSplashPlayer;
+        t7StartupSplashPlayer = null;
+        if (player != null) {
+            try {
+                player.setOnPreparedListener(null);
+                player.setOnCompletionListener(null);
+                player.setOnErrorListener(null);
+                player.setOnVideoSizeChangedListener(null);
+                if (player.isPlaying()) {
+                    player.stop();
+                }
+                player.reset();
+                player.release();
+            } catch (Throwable ignore) {
+            }
+        }
+        Surface surface = t7StartupSplashSurface;
+        t7StartupSplashSurface = null;
+        if (surface != null) {
+            try { surface.release(); } catch (Throwable ignore) { }
+        }
+        FrameLayout overlay = t7StartupSplashOverlay;
+        t7StartupSplashOverlay = null;
+        t7StartupSplashTexture = null;
+        t7StartupSplashFallback = null;
+        if (overlay != null && overlay.getParent() instanceof ViewGroup) {
+            ((ViewGroup) overlay.getParent()).removeView(overlay);
+        }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        showT7StartupSplash();
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
