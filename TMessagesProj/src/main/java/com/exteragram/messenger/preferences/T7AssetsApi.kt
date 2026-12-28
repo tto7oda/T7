@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.graphics.drawable.Drawable
 import android.os.Build
+import org.telegram.messenger.AndroidUtilities
 import android.media.MediaMetadataRetriever
 import android.util.LruCache
 import org.json.JSONArray

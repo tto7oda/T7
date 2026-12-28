@@ -137,6 +137,30 @@ object T7ProfileCosmetics {
     }
 
     @JvmStatic
+    fun loadFrameAnimation(context: Context, account: Int, userId: Long, callback: Consumer<android.graphics.drawable.Drawable?>) {
+        val appContext = context.applicationContext
+        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        val path = prefs.getString("profile_${account}_${userId}_frame_asset", null)
+        if (path.isNullOrBlank()) {
+            callback.accept(null)
+            return
+        }
+        T7AssetsApi.initialize(appContext)
+        T7AssetsApi.loadCatalog(appContext, callback = { result ->
+            val asset = result.getOrNull()?.firstOrNull {
+                it.path == path && it.category == "frames"
+            }
+            if (asset == null || !asset.isAnimated) {
+                callback.accept(null)
+            } else {
+                T7AssetsApi.loadAnimatedPreview(appContext, asset) { drawable ->
+                    callback.accept(drawable)
+                }
+            }
+        }, notifyRefresh = true)
+    }
+
+    @JvmStatic
     fun loadFrame(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)

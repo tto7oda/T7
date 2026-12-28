@@ -5778,6 +5778,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7AssetFrameView.setPivotY(0f);
             t7AssetFrameView.setClickable(false);
             t7AssetFrameView.setFocusable(false);
+            t7AssetFrameView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View view) {
+                    if (t7AssetFrameView.getDrawable() instanceof android.graphics.drawable.Animatable) {
+                        ((android.graphics.drawable.Animatable) t7AssetFrameView.getDrawable()).start();
+                    }
+                }
+                @Override
+                public void onViewDetachedFromWindow(View view) {
+                    if (t7AssetFrameView.getDrawable() instanceof android.graphics.drawable.Animatable) {
+                        ((android.graphics.drawable.Animatable) t7AssetFrameView.getDrawable()).stop();
+                    }
+                }
+            });
             avatarContainer.addView(t7AssetFrameView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT
             ));
@@ -10565,21 +10579,37 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (t7AssetFrameView != null) {
             // Avoid a blank frame while the selected asset is resolved from cache/network.
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
-                cosmeticContext, currentAccount, userId, bitmap ->
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrameAnimation(
+                cosmeticContext, currentAccount, userId, drawable ->
                     AndroidUtilities.runOnUIThread(() -> {
-                        if (generation == t7CosmeticLoadGeneration
-                            && t7AssetFrameView != null
-                            && t7AssetFrameView.getParent() != null) {
-                            if (bitmap != null && !bitmap.isRecycled()) {
-                                t7AssetFrameView.setImageBitmap(bitmap);
-                                t7AssetFrameView.setVisibility(View.VISIBLE);
-                                t7AssetFrameView.bringToFront();
-                                updateT7FrameGeometry();
-                            } else {
-                                t7AssetFrameView.setImageDrawable(null);
-                                t7AssetFrameView.setVisibility(View.INVISIBLE);
+                        if (generation != t7CosmeticLoadGeneration
+                            || t7AssetFrameView == null || t7AssetFrameView.getParent() == null) return;
+                        if (drawable != null) {
+                            t7AssetFrameView.setImageDrawable(drawable);
+                            t7AssetFrameView.setVisibility(View.VISIBLE);
+                            t7AssetFrameView.bringToFront();
+                            updateT7FrameGeometry();
+                            if (drawable instanceof android.graphics.drawable.Animatable) {
+                                ((android.graphics.drawable.Animatable) drawable).start();
                             }
+                        } else {
+                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
+                                cosmeticContext, currentAccount, userId, bitmap ->
+                                    AndroidUtilities.runOnUIThread(() -> {
+                                        if (generation != t7CosmeticLoadGeneration
+                                            || t7AssetFrameView == null
+                                            || t7AssetFrameView.getParent() == null) return;
+                                        if (bitmap != null && !bitmap.isRecycled()) {
+                                            t7AssetFrameView.setImageBitmap(bitmap);
+                                            t7AssetFrameView.setVisibility(View.VISIBLE);
+                                            t7AssetFrameView.bringToFront();
+                                            updateT7FrameGeometry();
+                                        } else {
+                                            t7AssetFrameView.setImageDrawable(null);
+                                            t7AssetFrameView.setVisibility(View.INVISIBLE);
+                                        }
+                                    })
+                            );
                         }
                     })
             );
