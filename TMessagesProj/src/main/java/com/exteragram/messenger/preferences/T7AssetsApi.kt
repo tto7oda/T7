@@ -102,6 +102,7 @@ object T7AssetsApi {
             readTimeout = 30000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "*/*")
+            setRequestProperty("User-Agent", "T7-Android/13.2.2")
         }
         return try {
             if (connection.responseCode !in 200..299) return false
@@ -245,10 +246,13 @@ object T7AssetsApi {
             connectTimeout = 12000
             readTimeout = 20000
             setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "T7-Android/13.2.2")
         }
         try {
             if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("Assets API: HTTP ${connection.responseCode}")
+                val status = connection.responseCode
+                val detail = connection.errorStream?.bufferedReader()?.use { it.readText() }?.take(240)
+                throw IllegalStateException("Assets API: HTTP $status${detail?.let { ": $it" } ?: ""}")
             }
             return parseCatalog(JSONObject(connection.inputStream.bufferedReader().use { it.readText() }))
         } finally {
@@ -364,6 +368,8 @@ object T7AssetsApi {
                             connectTimeout = 10000
                             readTimeout = 20000
                             instanceFollowRedirects = true
+                            setRequestProperty("User-Agent", "T7-Android/13.2.2")
+                            setRequestProperty("Accept", "*/*")
                         }
                         try {
                             if (connection.responseCode in 200..299) {
