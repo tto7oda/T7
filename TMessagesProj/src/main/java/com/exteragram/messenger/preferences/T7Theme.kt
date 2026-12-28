@@ -197,6 +197,8 @@ internal object T7Theme {
 
         // Composer, attachment controls, voice recording and emoji keyboard.
         overrides.put(Theme.key_chat_messagePanelBackground, surface)
+        overrides.put(Theme.key_chat_compact_inputGlassOutline, withAlpha(accent, 0xA0))
+        overrides.put(Theme.key_chat_compact_buttonGlassOutline, withAlpha(accent, 0x78))
         overrides.put(Theme.key_chat_messagePanelShadow, background)
         overrides.put(Theme.key_chat_messagePanelText, primaryText)
         overrides.put(Theme.key_chat_messagePanelHint, secondaryText)
