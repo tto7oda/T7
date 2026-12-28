@@ -402,7 +402,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         textCheckCell.isChecked = pluginsEngine.also { item.checked = it }
         textCheckCell.setBackgroundColorAnimated(
             pluginsEngine,
-            Theme.getColor(if (pluginsEngine) Theme.key_windowBackgroundChecked else Theme.key_windowBackgroundUnchecked),
+            if (pluginsEngine) T7Theme.glassTintColor(view.context) else T7Theme.surfaceColor(view.context),
         )
 
         val onDone = Runnable {
