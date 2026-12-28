@@ -793,8 +793,9 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 new NewContactBottomSheet(ContactsActivity.this, getContext()).show();
             });
 
-            floatingButton.setAnimation(R.raw.write_contacts_fab_icon, 44);
-            floatingButton.imageView.getAnimatedDrawable().setCurrentFrame(floatingButton.imageView.getAnimatedDrawable().getFramesCount() - 1);
+            // The old Lottie ends on an empty frame on some builds. Use a static
+            // contact-plus glyph so the themed glass FAB is never an empty square.
+            floatingButton.setImageResource(R.drawable.filled_new_contact_24);
             floatingButton.setContentDescription(getString(R.string.CreateNewContact));
         }
 
