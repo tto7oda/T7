@@ -126,11 +126,6 @@ internal object T7Theme {
         overrides.put(Theme.key_windowBackgroundWhiteBlueButton, accent)
         overrides.put(Theme.key_chats_name, primaryText)
         overrides.put(Theme.key_chats_message, secondaryText)
-        overrides.put(Theme.key_chats_actionIcon, accent)
-        // blur3 consumes these targets for the real dock and top-panel glass layers.
-        overrides.put(Theme.key_glass_targetMainTabs, mix(surface, accent, 0.24f))
-        overrides.put(Theme.key_glass_targetMainTopPanel, mix(surface, accent, 0.18f))
-        overrides.put(Theme.key_glass_tabSelected, accent)
         overrides.put(Theme.key_chats_tabletSelectedOverlay, withAlpha(accent, 0x28))
         overrides.put(Theme.key_telegram_color_dialogsLogo, accent)
 
@@ -259,9 +254,9 @@ internal object T7Theme {
         val interfaceStyle = T7DesignSystem.selectedStyle(context)
         val liquidGlass = interfaceStyle == T7DesignSystem.STYLE_LIQUID_GLASS
         val minimal = interfaceStyle == T7DesignSystem.STYLE_MINIMAL
-        overrides.put(Theme.key_glass_targetMainTabs, if (liquidGlass) withAlpha(surface, 0x8C) else surface)
-        overrides.put(Theme.key_glass_targetMainTopPanel, if (liquidGlass) withAlpha(background, 0x80) else background)
-        overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, if (minimal) 0x20 else 0x3D))
+        overrides.put(Theme.key_glass_targetMainTabs, if (liquidGlass) withAlpha(mix(surface, accent, 0.24f), 0x68) else surface)
+        overrides.put(Theme.key_glass_targetMainTopPanel, if (liquidGlass) withAlpha(mix(background, accent, 0.18f), 0x68) else background)
+        overrides.put(Theme.key_glass_tabSelected, withAlpha(accent, if (minimal) 0x20 else 0x55))
         overrides.put(Theme.key_glass_tabSelectedText, accent)
         overrides.put(Theme.key_glass_tabUnselected, secondaryText)
         overrides.put(Theme.key_glass_defaultIcon, accent)
