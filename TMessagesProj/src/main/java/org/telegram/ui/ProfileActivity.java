@@ -10444,8 +10444,45 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (width <= 0 || height <= 0) {
             return;
         }
-        // The frame artwork is authored to the avatar's outer bounds. Applying the
-        // stories inset here shrinks it inside the photo and clips the decorative rim.
+
+        // Fit the non-transparent artwork bounds to the avatar bounds. Work on a
+        // derived bitmap so the T7 asset/cache bitmap remains untouched.
+        android.graphics.drawable.Drawable currentDrawable = t7AssetFrameView.getDrawable();
+        if (currentDrawable instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap source = ((android.graphics.drawable.BitmapDrawable) currentDrawable).getBitmap();
+            if (source != null && !source.isRecycled()) {
+                int bitmapWidth = source.getWidth();
+                int bitmapHeight = source.getHeight();
+                int[] pixels = new int[bitmapWidth * bitmapHeight];
+                source.getPixels(pixels, 0, bitmapWidth, 0, 0, bitmapWidth, bitmapHeight);
+                int minX = bitmapWidth, minY = bitmapHeight, maxX = -1, maxY = -1;
+                for (int y = 0; y < bitmapHeight; y++) {
+                    int offset = y * bitmapWidth;
+                    for (int x = 0; x < bitmapWidth; x++) {
+                        if ((pixels[offset + x] >>> 24) != 0) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+                if (maxX >= minX && maxY >= minY
+                    && (minX != 0 || minY != 0 || maxX != bitmapWidth - 1 || maxY != bitmapHeight - 1)) {
+                    android.graphics.Bitmap cropped = android.graphics.Bitmap.createBitmap(
+                        source, minX, minY, maxX - minX + 1, maxY - minY + 1
+                    );
+                    t7AssetFrameView.setImageBitmap(cropped);
+                }
+            }
+        }
+        android.view.ViewGroup.LayoutParams raw = t7AssetFrameView.getLayoutParams();
+        if (raw != null && (raw.width != width || raw.height != height)) {
+            raw.width = width;
+            raw.height = height;
+            t7AssetFrameView.setLayoutParams(raw);
+        }
+        t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
         t7AssetFrameView.setScaleX(1f);
         t7AssetFrameView.setScaleY(1f);
         t7AssetFrameView.setTranslationX(0f);
