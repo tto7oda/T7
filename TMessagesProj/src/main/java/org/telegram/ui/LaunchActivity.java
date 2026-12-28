@@ -7541,6 +7541,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                         if (t7StartupSplashPlayer != mp || t7StartupSplashOverlay != overlay) {
                             return;
                         }
+                        t7StartupSplashHandler.removeCallbacks(t7StartupSplashTimeout);
+                        t7StartupSplashHandler.postDelayed(t7StartupSplashTimeout, 11000L);
                         if (t7StartupSplashFallback != null) {
                             t7StartupSplashFallback.setVisibility(View.GONE);
                         }
@@ -7584,7 +7586,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         ));
         overlay.bringToFront();
         t7StartupSplashHandler.removeCallbacks(t7StartupSplashTimeout);
-        t7StartupSplashHandler.postDelayed(t7StartupSplashTimeout, 13000L);
+        // Do not hold app startup for a slow or unavailable network. Once prepared,
+        // the full 10-second animation gets its own completion timeout above.
+        t7StartupSplashHandler.postDelayed(t7StartupSplashTimeout, 6500L);
     }
 
     private void updateT7StartupSplashTransform(int videoWidth, int videoHeight) {
@@ -7618,13 +7622,14 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 player.setOnCompletionListener(null);
                 player.setOnErrorListener(null);
                 player.setOnVideoSizeChangedListener(null);
-                if (player.isPlaying()) {
-                    player.stop();
-                }
-                player.reset();
-                player.release();
             } catch (Throwable ignore) {
             }
+            try {
+                if (player.isPlaying()) player.stop();
+            } catch (Throwable ignore) {
+            }
+            try { player.reset(); } catch (Throwable ignore) { }
+            try { player.release(); } catch (Throwable ignore) { }
         }
         Surface surface = t7StartupSplashSurface;
         t7StartupSplashSurface = null;
