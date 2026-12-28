@@ -5698,17 +5698,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.setFocusable(false);
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
-            // T7 profile banner uses a portrait 9:16 viewport, not a full-width wallpaper.
-            // Its width is limited to 9/16 of the available header width; height follows the portrait ratio.
-            int bannerWidth = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
-            int bannerHeight = Math.round(bannerWidth * 16f / 9f);
+            // T7 banner preview is drawn in a dedicated clipped 16:9 landscape viewport.
+            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
             t7BannerContainer = new FrameLayout(context);
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
             t7BannerContainer.setClickable(false);
             t7BannerContainer.setFocusable(false);
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
-                bannerWidth, bannerHeight, Gravity.TOP | Gravity.CENTER_HORIZONTAL
+                FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
             avatarContainer2.addView(t7BannerContainer, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
@@ -10444,20 +10442,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
-        // Keep the portrait 9:16 banner inside its own clipped, centered viewport.
-        // avatarContainer2 disables child clipping for avatar transitions, so banner media
-        // must never be attached directly to it.
-        int bannerWidth = Math.round(width * 9f / 16f);
-        int bannerHeight = Math.round(bannerWidth * 16f / 9f);
+        // Keep the landscape 16:9 banner in its own clipped viewport. avatarContainer2
+        // disables child clipping for avatar transitions, so banner media must never
+        // be attached directly to it.
+        int height = Math.round(width * 9f / 16f);
         ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
         FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
             ? (FrameLayout.LayoutParams) raw
-            : new FrameLayout.LayoutParams(bannerWidth, bannerHeight);
-        int gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        if (lp.width != bannerWidth || lp.height != bannerHeight || lp.gravity != gravity) {
-            lp.width = bannerWidth;
-            lp.height = bannerHeight;
-            lp.gravity = gravity;
+            : new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, height);
+        if (lp.width != FrameLayout.LayoutParams.MATCH_PARENT
+            || lp.height != height
+            || lp.gravity != (Gravity.TOP | Gravity.FILL_HORIZONTAL)) {
+            lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+            lp.height = height;
+            lp.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
             t7BannerContainer.setLayoutParams(lp);
         }
     }
