@@ -5088,8 +5088,11 @@ public class ChatActivity extends BaseFragment implements
         chatInputViewsContainer = new ChatInputViewsContainer(context);
         chatInputViewsContainer.setClipChildren(false);
         chatInputViewsContainer.setWindowInsetsProvider(windowInsetsStateHolder);
-        chatInputViewsContainer.setInputIslandBubbleDrawable(
-            glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider));
+        BlurredBackgroundDrawable inputIslandGlass =
+            glassBackgroundDrawableFactory.create(chatInputViewsContainer, blurredBackgroundColorProvider);
+        inputIslandGlass.setRadius(dp(22));
+        inputIslandGlass.setPadding(dp(8));
+        chatInputViewsContainer.setInputIslandBubbleDrawable(inputIslandGlass);
         chatInputViewsContainer.setUnderKeyboardBackgroundDrawable(
             glassBackgroundDrawableFactoryFrosted.create(chatInputViewsContainer, blurredBackgroundColorProvider));
 
