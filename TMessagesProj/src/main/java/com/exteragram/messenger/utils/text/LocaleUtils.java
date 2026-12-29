@@ -511,7 +511,14 @@ public class LocaleUtils {
     }
 
     public static boolean canUseLocalPremiumEmojis(int account) {
-        return RemoteUtils.getBooleanConfigValue(RemoteUtils.LOCAL_PREMIUM_EMOJIS, false) && !UserConfig.getInstance(account).isPremium();
+        UserConfig userConfig = UserConfig.getInstance(account);
+        // Local Premium unlocks the client picker, but the Telegram account is
+        // still non-premium on the server. Keep the local custom-emoji link
+        // fallback enabled so outgoing messages do not claim server Premium.
+        return !userConfig.isServerPremium() && (
+                com.radolyn.ayugram.AyuConfig.localPremium
+                        || RemoteUtils.getBooleanConfigValue(RemoteUtils.LOCAL_PREMIUM_EMOJIS, false)
+        );
     }
 
     public static Spannable createCopySpan(BaseFragment fragment) {
