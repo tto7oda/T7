@@ -39,7 +39,7 @@ public interface EditedMessageDao {
     @Query("SELECT * FROM editedmessage WHERE userId = :userId ORDER BY entityCreateDate DESC, fakeId DESC LIMIT :limit")
     List<EditedMessage> getRecentRevisions(long userId, int limit);
 
-    @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId ORDER BY entityCreateDate DESC LIMIT :limit")
+    @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId ORDER BY entityCreateDate DESC, fakeId DESC LIMIT :limit")
     List<EditedMessage> getRecentRevisionsForDialog(long userId, long dialogId, int limit);
 
     @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId")
