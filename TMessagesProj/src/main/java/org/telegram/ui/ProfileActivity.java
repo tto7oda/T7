@@ -10465,16 +10465,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void applyT7BannerTransform() {
         if (t7BannerContainer == null) return;
         Context context = t7BannerContainer.getContext();
-        SharedPreferences prefs = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE);
+        SharedPreferences prefs = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE);
+        SharedPreferences legacyPrefs = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE);
         String prefix = "profile_" + currentAccount + "_" + userId + "_";
-        float scale = Math.max(1f, Math.min(1.8f,
-            prefs.getInt(prefix + "banner_scale", 100) / 100f));
+        int bannerScale = prefs.getInt(prefix + "banner_scale",
+            legacyPrefs.getInt(prefix + "banner_scale", 100));
+        float scale = Math.max(1f, Math.min(1.8f, bannerScale / 100f));
         int width = t7BannerContainer.getWidth();
         int height = t7BannerContainer.getHeight();
         float offsetX = width * Math.max(-25, Math.min(25,
-            prefs.getInt(prefix + "banner_x", 0))) / 100f;
+            prefs.getInt(prefix + "banner_x", legacyPrefs.getInt(prefix + "banner_x", 0)))) / 100f;
         float offsetY = height * Math.max(-25, Math.min(25,
-            prefs.getInt(prefix + "banner_y", 0))) / 100f;
+            prefs.getInt(prefix + "banner_y", legacyPrefs.getInt(prefix + "banner_y", 0)))) / 100f;
         View[] mediaViews = {t7BannerPreviewView, t7BannerVideoView};
         for (View media : mediaViews) {
             if (media == null) continue;
