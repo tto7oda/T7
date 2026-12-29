@@ -1191,20 +1191,20 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(0, dp(9f), 0, dp(7f))
         })
         hero.addView(text(context,
-            "Подписка T7 Plus откроет платные рамки, баннеры и эксклюзивные коллекции. Новая система оплаты и активации готовится.",
+            "Все возможности T7 Plus открыты бесплатно. Оплата, промокоды и подключение к серверу не нужны.",
             12f, T7Theme.secondaryTextColor(context), false))
-        section(context, content, "СТАТУС ПОДПИСКИ")
+        section(context, content, "СТАТУС T7 PLUS")
         val status = card(context, content)
-        status.addView(text(context, "Система подписки временно отключена.", 14f, T7Theme.primaryTextColor(context), true))
+        status.addView(text(context, "T7 Plus активен · Бесплатно", 14f, T7Theme.primaryTextColor(context), true))
         status.addView(text(context,
-            "Старая привязка Telegram, бот, промокоды и серверная проверка удаляются. Способ оплаты и выдачи подписки будет реализован отдельно.",
+            "Постоянный локальный доступ для всех аккаунтов на этом устройстве. Это отдельная функция T7 и она не меняет статус Telegram Premium.",
             12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
-        section(context, content, "ВОЗМОЖНОСТИ T7 PLUS")
+        section(context, content, "ВСЕ ВОЗМОЖНОСТИ ОТКРЫТЫ")
         val features = card(context, content)
         listOf(
-            "Эксклюзивные рамки Plus и Legendary",
-            "Платные анимированные баннеры профиля",
-            "Доступ к новым коллекциям косметики Plus"
+            "Все рамки Free, Plus и Legendary",
+            "Анимированные рамки и коллекции Keep-v5",
+            "Локальные баннеры профиля и косметика"
         ).forEachIndexed { index, value ->
             features.addView(text(context, "✦  $value", 13f, T7Theme.primaryTextColor(context), false).apply {
                 setPadding(dp(4f), dp(if (index == 0) 4f else 9f), dp(4f), dp(5f))
@@ -1235,7 +1235,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (mime.startsWith("video/") || mime.equals("image/gif", ignoreCase = true)) {
             BulletinFactory.of(this).createSimpleBulletin(
                 R.raw.error,
-                "Анимированные баннеры доступны после активации T7 Plus"
+                "Анимированные пользовательские баннеры пока не поддерживаются"
             ).show()
             return
         }
@@ -1489,7 +1489,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
-            false,
+            T7PlusEntitlement.isActive(context, currentAccount),
             { navigate("plus") }
         ) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
