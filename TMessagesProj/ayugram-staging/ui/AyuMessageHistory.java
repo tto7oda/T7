@@ -9,7 +9,7 @@
 
 package com.radolyn.ayugram.ui;
 
-import android.content.Context;
+import android.content.Context;\nimport android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -52,15 +52,12 @@ public class AyuMessageHistory extends BaseFragment implements NotificationCente
 
     @Override
     public View createView(Context context) {
-        var firstMsg = messages.get(0);
-        var peer = getMessagesController().getUserOrChat(firstMsg.dialogId);
-        // todo: check sender of the message
-
+        long dialogId = messageObject.messageOwner.dialog_id;
+        var peer = getMessagesController().getUserOrChat(dialogId);
         String name;
-        if (peer == null) {
-            name = "?"; // wtf
-        } else if (peer instanceof TLRPC.User) {
-            name = ((TLRPC.User) peer).first_name;
+        if (peer instanceof TLRPC.User) {
+            TLRPC.User user = (TLRPC.User) peer;
+            name = !TextUtils.isEmpty(user.first_name) ? user.first_name : user.last_name;
         } else if (peer instanceof TLRPC.Chat) {
             name = ((TLRPC.Chat) peer).title;
         } else {
@@ -70,7 +67,7 @@ public class AyuMessageHistory extends BaseFragment implements NotificationCente
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(name);
-        actionBar.setSubtitle(String.valueOf(firstMsg.messageId));
+        actionBar.setSubtitle(String.valueOf(messageObject.messageOwner.id));
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -96,6 +93,13 @@ public class AyuMessageHistory extends BaseFragment implements NotificationCente
         });
         listView.setVerticalScrollBarEnabled(true);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (messages.isEmpty()) {
+            android.widget.TextView emptyView = new android.widget.TextView(context);
+            emptyView.setText(LocaleController.getString("NoResult", R.string.NoResult));
+            emptyView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+            emptyView.setGravity(android.view.Gravity.CENTER);
+            frameLayout.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        }
         ListAdapter adapter;
         listView.setAdapter(adapter = new AyuMessageHistory.ListAdapter(context));
 
@@ -124,7 +128,9 @@ public class AyuMessageHistory extends BaseFragment implements NotificationCente
 
             if (dialogId == messageObject.messageOwner.dialog_id && messageId == messageObject.messageOwner.id) {
                 updateHistory();
-                listView.getAdapter().notifyDataSetChanged();
+                if (listView != null && listView.getAdapter() != null) {
+                    listView.getAdapter().notifyDataSetChanged();
+                }
             }
         }
     }
