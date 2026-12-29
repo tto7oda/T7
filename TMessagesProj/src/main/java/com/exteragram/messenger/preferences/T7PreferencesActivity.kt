@@ -591,16 +591,21 @@ class T7PreferencesActivity @JvmOverloads constructor(
             renderSeasonalEffects(context, content)
             return
         }
-        if (selectedTab != 3) {
-            val soon = card(context, content)
-            val phaseLabel = if (selectedTab == 0) "Все" else "Прочее · Фаза 4"
-            soon.addView(text(context, "Скоро · $phaseLabel", 15f, T7Theme.primaryTextColor(context), true).apply {
-                setPadding(0, dp(10f), 0, dp(10f))
+        if (selectedTab == 4) {
+            content.addView(text(context, "Дополнительные разделы T7", 21f, T7Theme.primaryTextColor(context), true).apply {
+                setPadding(0, dp(8f), 0, dp(12f))
             })
-            soon.addView(text(context, "Этот раздел будет заполнен после реализации соответствующих функций.", 12f, T7Theme.secondaryTextColor(context), false).apply {
-                setPadding(0, 0, 0, dp(10f))
-            })
+            val extra = card(context, content)
+            actionRow(context, extra, "Темы T7", "Готовые цветовые темы клиента", action = { navigate("themes") })
+            actionRow(context, extra, "Иконка приложения", "Значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
+            actionRow(context, extra, "Пакеты иконок", "Иконки внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
+            actionRow(context, extra, "T7 Profile Studio", "Рамки и управление собственным баннером", action = { navigate("studio") })
+            actionRow(context, extra, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
             return
+        }
+        if (selectedTab == 0) {
+            renderInterfaceStyles(context, content)
+            renderSeasonalEffects(context, content)
         }
         val accents = listOf(
             "Ультрафиолет" to 0xFF7C4DFF.toInt(), "Мята" to 0xFF00BFA5.toInt(),
@@ -1100,7 +1105,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val note = card(context, content)
         note.addView(text(context, "ОПЛАТА T7 PLUS СКОРО", 11f, T7DesignSystem.accent(context), true))
         note.addView(text(context,
-            "Тестовый переключатель предназначен только для проверки косметики. Настоящая подписка появится после подключения Google Play Billing и серверной проверки платежей.",
+            "Тестовый переключатель предназначен только для проверки косметики. Подписка T7 Plus будет выдаваться после ручного подтверждения оплаты и активации персонального промокода с серверной проверкой.",
             12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
     }
 
@@ -1256,11 +1261,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
 
         val categoryAssets = catalog.filter { it.category == category }
-        // Vercel is intentionally not a frame source anymore. Its banner catalog
-        // remains available, while every frame shown here comes from Yandex.
+        // Frames come from Yandex Keep-v5. The banner collection is intentionally
+        // local-only: users add their own media and no Vercel banner is requested.
         val allAssets = if (category == "frames") {
             categoryAssets.filter { it.source == "keep-v5" }
-        } else categoryAssets
+        } else emptyList()
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
         val animatedCount = allAssets.count { it.isAnimated }
@@ -1299,7 +1304,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (category == "banners") {
             actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
             if (!preferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
-                actionRow(context, reset, "Убрать свой баннер", "Вернуться к баннерам из каталога T7", danger = true, action = {
+                actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства", danger = true, action = {
                     preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
                     screenRoot?.let { buildScreen(context, it) }
                 })
@@ -1322,7 +1327,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 T7Theme.secondaryTextColor(context),
                 false
             ).apply { setPadding(dp(4f), dp(7f), dp(4f), dp(7f)) })
-            actionRow(context, warning, "Повторить подключение", "Проверить каталог Yandex и старые ресурсы", action = {
+            actionRow(context, warning, "Повторить подключение", "Проверить каталог Yandex Keep-v5", action = {
                 lastCosmeticRefreshAt = 0L
                 cosmeticsError = null
                 requestRemoteCosmetics()

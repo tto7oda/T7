@@ -10529,25 +10529,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     AndroidUtilities.runOnUIThread(() -> {
                         if (generation != t7CosmeticLoadGeneration) return;
                         if (custom == null) {
-                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerAsset(
-                                cosmeticContext, currentAccount, userId, asset ->
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        if (generation == t7CosmeticLoadGeneration) {
-                                            startT7BannerPlayback(asset, generation);
-                                            updateT7BannerPlaybackVisibility();
-                                        }
-                                    })
-                            );
-                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadBannerPreview(
-                                cosmeticContext, currentAccount, userId, bitmap ->
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        if (generation == t7CosmeticLoadGeneration
-                                            && t7BannerPreviewView != null
-                                            && t7BannerPreviewView.getParent() != null) {
-                                            t7BannerPreviewView.setImageBitmap(bitmap);
-                                        }
-                                    })
-                            );
+                            // No remote banner fallback: profile banners are local user media only.
+                            t7BannerAsset = null;
+                            releaseT7BannerPlayer();
+                            if (t7BannerPreviewView != null && t7BannerPreviewView.getParent() != null) {
+                                t7BannerPreviewView.setImageDrawable(null);
+                            }
                         } else {
                             if (custom.getMimeType().startsWith("video/")) {
                                 com.exteragram.messenger.preferences.T7RemoteAsset localAsset =

@@ -283,21 +283,11 @@ object T7AssetsApi {
     private fun fetchCatalog(): List<T7RemoteAsset> {
         val context = appContext
         val prefs = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var legacyError: String? = null
-        val legacy = try {
-            fetchLegacyCatalog()
-        } catch (error: Throwable) {
-            legacyError = error.message ?: "Vercel catalog request failed"
-            emptyList()
-        }
-
         val keepV5 = try {
-            val json = fetchJson(KEEP_V5_CATALOG_URL, "Keep-v5")
+            val json = fetchJson(KEEP_V5_CATALOG_URL, "Yandex Keep-v5")
             val parsed = parseKeepV5Catalog(json)
             prefs?.edit()?.putString(KEEP_V5_CATALOG_KEY, json.toString())?.apply()
-            lastCatalogWarning = legacyError?.let {
-                "Старый каталог Vercel недоступен; баннеры и старые рамки не обновлены: $it"
-            }
+            lastCatalogWarning = null
             parsed
         } catch (error: Throwable) {
             val reason = error.message ?: "неизвестная ошибка сети"
@@ -308,26 +298,21 @@ object T7AssetsApi {
             } catch (_: Throwable) {
                 emptyList()
             }
-            lastCatalogWarning = when {
-                cachedKeepV5.isNotEmpty() ->
-                    "Yandex Keep-v5 временно недоступен. Показана последняя сохранённая версия каталога. $reason"
-                legacyError != null ->
-                    "Yandex Keep-v5 недоступен: $reason. Старый каталог Vercel также недоступен: $legacyError"
-                else ->
-                    "Yandex Keep-v5 недоступен; коллекция временно не обновлена: $reason"
+            lastCatalogWarning = if (cachedKeepV5.isNotEmpty()) {
+                "Yandex Keep-v5 временно недоступен. Показана последняя сохранённая версия каталога. $reason"
+            } else {
+                "Yandex Keep-v5 недоступен; коллекция временно не обновлена: $reason"
             }
             cachedKeepV5
         }
-
-        if (legacyError != null && lastCatalogWarning == null) {
-            lastCatalogWarning = "Старый каталог Vercel недоступен; баннеры и старые рамки не обновлены: $legacyError"
-        }
-        if (legacy.isEmpty() && keepV5.isEmpty() && lastCatalogWarning != null) {
+        if (keepV5.isEmpty() && !lastCatalogWarning.isNullOrBlank()) {
             throw IllegalStateException(lastCatalogWarning)
         }
-        // Never expose or use legacy Vercel frames. Keep banners on Vercel.
-        return (keepV5 + legacy.filter { it.category != "frames" })
-            .sortedWith(compareBy<T7RemoteAsset> { it.category }.thenBy { it.source }.thenBy { it.name.lowercase() })
+        // Frames are loaded only from Yandex Keep-v5. Profile banners are now
+        // user-owned local media and are never fetched from the legacy Vercel API.
+        return keepV5.sortedWith(
+            compareBy<T7RemoteAsset> { it.category }.thenBy { it.name.lowercase() }
+        )
     }
 
     private fun fetchLegacyCatalog(): List<T7RemoteAsset> =
