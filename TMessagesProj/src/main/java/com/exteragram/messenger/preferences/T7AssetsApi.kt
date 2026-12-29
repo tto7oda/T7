@@ -42,8 +42,10 @@ data class T7RemoteAsset @JvmOverloads constructor(
 ) {
     val isAnimated: Boolean
         get() = format.equals("webp_anim", ignoreCase = true) ||
+            format.equals("gif", ignoreCase = true) ||
             (framesCount ?: 0) > 1 || (durationMs ?: 0L) > 0L ||
-            mimeType.startsWith("video/", ignoreCase = true)
+            mimeType.startsWith("video/", ignoreCase = true) ||
+            mimeType.equals("image/gif", ignoreCase = true)
 }
 
 object T7AssetsApi {
