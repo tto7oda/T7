@@ -1167,7 +1167,22 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }, notifyRefresh = true)
     }
 
+    private fun clearLegacyT7PlusData(context: Context) {
+        val settings = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+        if (settings.getBoolean("t7_plus_legacy_data_cleared", false)) return
+        context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit().clear().commit()
+        try {
+            java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry("t7_plus_session_v1")
+            }
+        } catch (_: Exception) {
+        }
+        settings.edit().putBoolean("t7_plus_legacy_data_cleared", true).apply()
+    }
+
     private fun renderPlus(context: Context, content: LinearLayout) {
+        clearLegacyT7PlusData(context)
         val hero = card(context, content)
         hero.setPadding(dp(20f), dp(20f), dp(20f), dp(20f))
         hero.background = T7DesignSystem.glassCard(context, elevated = true)
