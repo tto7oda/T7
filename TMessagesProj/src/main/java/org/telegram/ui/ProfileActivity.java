@@ -5776,7 +5776,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer.addView(avatarImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         // T7: render the exact PNG selected in Profile Studio for this Telegram account.
-        if (userId != 0 && userId == getUserConfig().clientUserId) {
+        if (userId != 0) {
             t7AssetFrameView = new ImageView(context);
             t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
             t7AssetFrameView.setPivotX(0f);
