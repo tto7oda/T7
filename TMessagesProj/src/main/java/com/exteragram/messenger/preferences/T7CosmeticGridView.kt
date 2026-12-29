@@ -104,55 +104,42 @@ class T7CosmeticGridView(
                     }
                 }
             }
-            // Animated frames must animate in Profile Studio too, not only on the
-            // finished profile. API 28+ can decode the original animated WebP/GIF;
-            // older Android versions keep the lightweight static poster.
-            if (asset.isAnimated && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
-                && asset.mimeType.startsWith("image/", ignoreCase = true)) {
-                T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
-                    AndroidUtilities.runOnUIThread {
-                        if (holder.assetId != asset.id) {
-                            (drawable as? android.graphics.drawable.Animatable)?.stop()
-                            return@runOnUIThread
-                        }
-                        holder.progress.visibility = View.GONE
-                        if (drawable != null) {
-                            holder.unavailable.visibility = View.GONE
-                            holder.preview.setImageDrawable(drawable)
-                            (drawable as? android.graphics.drawable.Animatable)?.let {
-                                if (holder.preview.isAttachedToWindow) it.start()
+            // Use the same animated loader for the initial request and retries.
+            // A failed preview must not silently downgrade an animated frame to a still image.
+            fun loadAssetPreview() {
+                if (asset.isAnimated && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                    && asset.mimeType.startsWith("image/", ignoreCase = true)) {
+                    T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
+                        AndroidUtilities.runOnUIThread {
+                            if (holder.assetId != asset.id) {
+                                (drawable as? android.graphics.drawable.Animatable)?.stop()
+                                return@runOnUIThread
                             }
-                        } else {
-                            T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
+                            if (drawable != null) {
+                                holder.progress.visibility = View.GONE
+                                holder.unavailable.visibility = View.GONE
+                                holder.preview.setImageDrawable(drawable)
+                                (drawable as? android.graphics.drawable.Animatable)?.let {
+                                    if (holder.preview.isAttachedToWindow) it.start()
+                                }
+                            } else {
+                                T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
+                            }
                         }
                     }
+                } else if (asset.isAnimated) {
+                    T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
+                } else {
+                    T7AssetsApi.loadPreview(context, asset, ::showPreview)
                 }
-            } else if (asset.isAnimated) {
-                // Older Android versions cannot decode animated WebP. Use the
-                // catalog's explicit static fallback instead of decoding the
-                // first frame of the original animation file.
-                T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
-            } else {
-                T7AssetsApi.loadPreview(context, asset, ::showPreview)
             }
-            // Network errors are not cached as successful previews. Tapping the
-            // error state retries the request instead of leaving a dead catalogue tile.
+            loadAssetPreview()
             holder.unavailable.setOnClickListener {
                 if (holder.assetId == asset.id) {
                     holder.unavailable.visibility = View.GONE
                     holder.progress.visibility = View.VISIBLE
-                    T7AssetsApi.loadPreview(context, asset, ::showPreview)
+                    loadAssetPreview()
                 }
-            }
-            cell.setOnClickListener {
-                if (locked) {
-                    T7DesignSystem.animatePress(cell, onOpenPlus)
-                    return@setOnClickListener
-                }
-                selected = if (selected == asset.path) null else asset.path
-                // The owner updates the selected path and sends one adapter refresh.
-                // Avoid rebinding every visible preview twice for a single tap.
-                T7DesignSystem.animatePress(cell) { onSelect(asset) }
             }
             return cell
         }

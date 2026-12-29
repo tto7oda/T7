@@ -119,7 +119,11 @@ public class AyuMessagesController {
         // content or media remains a separate revision.
         if (lastRevision != null &&
                 TextUtils.equals(revision.text, lastRevision.text) &&
-                TextUtils.equals(revision.mediaPath, lastRevision.mediaPath)) {
+                TextUtils.equals(revision.mimeType, lastRevision.mimeType) &&
+                java.util.Arrays.equals(revision.textEntities, lastRevision.textEntities) &&
+                java.util.Arrays.equals(revision.documentSerialized, lastRevision.documentSerialized) &&
+                java.util.Arrays.equals(revision.thumbsSerialized, lastRevision.thumbsSerialized) &&
+                java.util.Arrays.equals(revision.documentAttributesSerialized, lastRevision.documentAttributesSerialized)) {
             return;
         }
 
