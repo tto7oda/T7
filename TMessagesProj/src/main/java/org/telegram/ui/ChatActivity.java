@@ -46898,7 +46898,7 @@ public class ChatActivity extends BaseFragment implements
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
         addT7ToolNavigationRow(root, context, "Посмотреть удалёнки", "Показать сохранённые сообщения прямо в переписке",
-                R.drawable.msg_recent, () -> openT7HistorySwipeBack());
+                R.drawable.msg_recent, () -> showT7DeletedMessagesInChat());
         root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
         addT7ToolToggleRow(root, context, prefs, "exclude_save_", suffix,
@@ -46947,7 +46947,7 @@ public class ChatActivity extends BaseFragment implements
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 
-    private void openT7HistorySwipeBack() {
+    private void showT7DeletedMessagesInChat() {
         if (headerItem != null) {
             headerItem.closeSubMenu();
         }
