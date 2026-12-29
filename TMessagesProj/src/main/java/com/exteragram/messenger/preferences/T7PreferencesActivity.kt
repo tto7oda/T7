@@ -1819,6 +1819,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
                         background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
                         setPadding(dp(5f), dp(5f), dp(5f), dp(5f))
                     }
+                    preview.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                        override fun onViewAttachedToWindow(view: View) {
+                            (preview.drawable as? android.graphics.drawable.Animatable)?.start()
+                        }
+
+                        override fun onViewDetachedFromWindow(view: View) {
+                            (preview.drawable as? android.graphics.drawable.Animatable)?.stop()
+                        }
+                    })
                     name = TextView(context).apply {
                         textSize = 11f
                         maxLines = 2
@@ -1853,7 +1862,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
                         if (preview.tag == asset.path) {
                             if (drawable != null) {
                                 preview.setImageDrawable(drawable)
-                                (drawable as? android.graphics.drawable.Animatable)?.start()
+                                if (preview.isAttachedToWindow) {
+                                    (drawable as? android.graphics.drawable.Animatable)?.start()
+                                }
                             } else {
                                 T7AssetsApi.loadPreview(context, asset) { bitmap ->
                                     if (bitmap != null) AndroidUtilities.runOnUIThread {
