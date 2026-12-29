@@ -101,17 +101,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
-    private val plusHandler = Handler(Looper.getMainLooper())
-    private var plusPairingToken: String? = null
-    private var plusPairingDeliveryKey: String? = null
-    private var plusPairingStartedAt = 0L
-    private var plusPairingPoll: Runnable? = null
-    private var plusStatusRefreshInFlight = false
-    private var plusStatusRefreshAt = 0L
-    private var plusActionInProgress = false
-    private var plusStatusMessage: String? = null
-
-
     private fun dp(value: Float): Int = AndroidUtilities.dp(value)
 
     private val themes = T7Theme.palettes
@@ -370,9 +359,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     override fun onFragmentDestroy() {
-        plusPairingPoll?.let { plusHandler.removeCallbacks(it) }
-        plusPairingPoll = null
-        plusPairingToken = null
         toolbarGlassBackground?.let { glassEngine.unregisterDrawable(it) }
         toolbarGlassBackground = null
         cardGlassBackgrounds.forEach { cardGlassEngine.unregisterDrawable(it) }
@@ -1190,266 +1176,24 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(0, dp(9f), 0, dp(7f))
         })
         hero.addView(text(context,
-            "Подписка открывает платные рамки и баннеры T7. Оплата подтверждается вручную, без Google Play Billing.",
+            "Подписка T7 Plus откроет платные рамки, баннеры и эксклюзивные коллекции. Новая система оплаты и активации готовится.",
             12f, T7Theme.secondaryTextColor(context), false))
-
-        val plusPrefs = context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
-        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
-        val linkedUserId = plusPrefs.getString("telegram_user_id_$currentAccount", null)
-        val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
-        if (!sessionToken.isNullOrBlank() && linkedUserId != expectedUserId) T7PlusEntitlement.clear(context, currentAccount)
-        val hasSession = !sessionToken.isNullOrBlank() && linkedUserId == expectedUserId
-        val pendingToken = plusPrefs.getString("pairing_token_$currentAccount", null)
-        val pendingDeliveryKey = plusPrefs.getString("pairing_delivery_key_$currentAccount", null)
-        val pendingStartedAt = plusPrefs.getLong("pairing_started_at_$currentAccount", 0L)
-        if (hasSession && !pendingToken.isNullOrBlank()) {
-            clearPlusPairing(context)
-        } else if (!pendingToken.isNullOrBlank() && !pendingDeliveryKey.isNullOrBlank()) {
-            if (pendingStartedAt > 0L && System.currentTimeMillis() - pendingStartedAt <= 10 * 60 * 1000L) {
-                if (plusPairingPoll == null) {
-                    plusPairingToken = pendingToken
-                    plusPairingDeliveryKey = pendingDeliveryKey
-                    plusPairingStartedAt = pendingStartedAt
-                    schedulePlusPairingPoll(context, pendingToken, pendingDeliveryKey)
-                }
-            } else {
-                clearPlusPairing(context)
-                plusStatusMessage = "Ссылка привязки истекла. Создайте новую."
-            }
-        }
-        val active = hasSession && T7PlusEntitlement.isActive(context, currentAccount)
-        val expiry = plusPrefs.getLong("expires_at_$currentAccount", 0L)
-        if (hasSession && !plusStatusRefreshInFlight && System.currentTimeMillis() - plusStatusRefreshAt > 60_000L) {
-            refreshPlusStatus(context, false)
-        }
-
-        section(context, content, "ПОДПИСКА И АКТИВАЦИЯ")
-        val access = card(context, content)
-        val statusLine = when {
-            !hasSession -> "Telegram-аккаунт не привязан."
-            active -> "Подписка активна до " + T7PlusEntitlement.formatExpiry(expiry)
-            else -> "Аккаунт привязан. Подписка пока не активна."
-        }
-        access.addView(text(context, statusLine, 13f,
-            if (active) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context), true))
-        if (plusStatusMessage != null) {
-            access.addView(text(context, plusStatusMessage!!, 11f, T7Theme.secondaryTextColor(context), false).apply {
-                setPadding(0, dp(5f), 0, dp(4f))
-            })
-        }
-        actionRow(context, access,
-            if (hasSession) "Перепривязать Telegram" else "Привязать Telegram",
-            if (plusActionInProgress) "Выполняется…" else "Откройте личный чат с ботом и подтвердите привязку аккаунта",
-            action = { startPlusPairing(context) })
-        if (hasSession) {
-            actionRow(context, access, "Обновить статус подписки", "Проверить срок действия на сервере",
-                action = { refreshPlusStatus(context, true) })
-        }
-
-        val codeInput = EditText(context).apply {
-            hint = "T7P-XXXXX-XXXXX-XXXXX-XXXXX"
-            textSize = 14f
-            setSingleLine(true)
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            setTextColor(T7Theme.primaryTextColor(context))
-            setHintTextColor(T7Theme.secondaryTextColor(context))
-            background = T7DesignSystem.rounded(context, T7Theme.surfaceColor(context), 12f, T7Theme.strokeColor(context))
-            setPadding(dp(14f), dp(10f), dp(14f), dp(10f))
-        }
-        access.addView(codeInput, LinearLayout.LayoutParams(-1, dp(48f)).apply {
-            topMargin = dp(8f)
-            bottomMargin = dp(4f)
-        })
-        actionRow(context, access, "Активировать промокод",
-            if (hasSession) "Код выдаёт администратор после подтверждения оплаты" else "Сначала привяжите Telegram-аккаунт",
-            action = { activatePlusCode(context, codeInput.text?.toString().orEmpty()) })
-
+        section(context, content, "СТАТУС ПОДПИСКИ")
+        val status = card(context, content)
+        status.addView(text(context, "Система подписки временно отключена.", 14f, T7Theme.primaryTextColor(context), true))
+        status.addView(text(context,
+            "Старая привязка Telegram, бот, промокоды и серверная проверка удаляются. Способ оплаты и выдачи подписки будет реализован отдельно.",
+            12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
         section(context, content, "ВОЗМОЖНОСТИ T7 PLUS")
         val features = card(context, content)
         listOf(
             "Эксклюзивные рамки Plus и Legendary",
             "Платные анимированные баннеры профиля",
-            "Доступ к новым коллекциям косметики Plus",
-            "Проверка срока подписки и отзыва через сервер"
+            "Доступ к новым коллекциям косметики Plus"
         ).forEachIndexed { index, value ->
             features.addView(text(context, "✦  $value", 13f, T7Theme.primaryTextColor(context), false).apply {
                 setPadding(dp(4f), dp(if (index == 0) 4f else 9f), dp(4f), dp(5f))
             })
-        }
-        if (hasSession && !active) {
-            val note = card(context, content)
-            note.addView(text(context, "ОПЛАТА ПОДТВЕРЖДАЕТСЯ ВРУЧНУЮ", 11f, T7Theme.accentAt(0), true))
-            note.addView(text(context,
-                "После оплаты администратор создаёт персональный одноразовый промокод. Он активируется только для привязанного Telegram-аккаунта.",
-                12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
-        }
-    }
-
-    private fun startPlusPairing(context: Context) {
-        if (plusActionInProgress) return
-        clearPlusPairing(context)
-        plusActionInProgress = true
-        plusStatusMessage = "Создаём одноразовую ссылку привязки…"
-        screenRoot?.let { buildScreen(context, it) }
-        T7PlusApi.startPairing { result ->
-            plusActionInProgress = false
-            result.onSuccess { pairing ->
-                val deliveryKey = java.util.UUID.randomUUID().toString().replace("-", "")
-                plusPairingToken = pairing.token
-                plusPairingDeliveryKey = deliveryKey
-                plusPairingStartedAt = System.currentTimeMillis()
-                context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit()
-                    .putString("pairing_token_$currentAccount", pairing.token)
-                    .putString("pairing_delivery_key_$currentAccount", deliveryKey)
-                    .putLong("pairing_started_at_$currentAccount", plusPairingStartedAt)
-                    .apply()
-                plusStatusMessage = "Откройте Telegram-бота. T7 автоматически дождётся подтверждения."
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pairing.botLink)))
-                } catch (_: Exception) {
-                    BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
-                }
-                schedulePlusPairingPoll(context, pairing.token, deliveryKey)
-                screenRoot?.let { buildScreen(context, it) }
-            }.onFailure { error ->
-                plusStatusMessage = error.message ?: "Не удалось создать ссылку привязки"
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, plusStatusMessage!!).show()
-                screenRoot?.let { buildScreen(context, it) }
-            }
-        }
-    }
-
-    private fun clearPlusPairing(context: Context) {
-        plusPairingPoll?.let { plusHandler.removeCallbacks(it) }
-        plusPairingPoll = null
-        plusPairingToken = null
-        plusPairingDeliveryKey = null
-        context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit()
-            .remove("pairing_token_$currentAccount")
-            .remove("pairing_delivery_key_$currentAccount")
-            .remove("pairing_started_at_$currentAccount")
-            .apply()
-    }
-
-    private fun schedulePlusPairingPoll(context: Context, token: String, deliveryKey: String) {
-        plusPairingPoll?.let { plusHandler.removeCallbacks(it) }
-        lateinit var poll: Runnable
-        poll = object : Runnable {
-            override fun run() {
-                if (plusPairingToken != token) return
-                if (System.currentTimeMillis() - plusPairingStartedAt > 10 * 60 * 1000L) {
-                    clearPlusPairing(context)
-                    plusStatusMessage = "Ссылка привязки истекла. Создайте новую."
-                    screenRoot?.let { buildScreen(context, it) }
-                    return
-                }
-                T7PlusApi.pairStatus(token, deliveryKey) { result ->
-                    if (plusPairingToken != token) return@pairStatus
-                    result.onSuccess { state ->
-                        if (!state.paired || state.sessionToken.isNullOrBlank()) {
-                            plusHandler.postDelayed(poll, 2500L)
-                            return@onSuccess
-                        }
-                        val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
-                        if (state.telegramUserId != expectedUserId) {
-                            clearPlusPairing(context)
-                            plusStatusMessage = "В Telegram-боте открыт другой аккаунт. Создайте новую привязку для текущего аккаунта T7."
-                            screenRoot?.let { buildScreen(context, it) }
-                            return@onSuccess
-                        }
-                        T7PlusEntitlement.saveSession(context, currentAccount, state.sessionToken, state.telegramUserId)
-                        clearPlusPairing(context)
-                        plusStatusMessage = "Telegram-аккаунт успешно привязан."
-                        refreshPlusStatus(context, false)
-                        screenRoot?.let { buildScreen(context, it) }
-                    }.onFailure { error ->
-                        val message = error.message.orEmpty()
-                        if (message.contains("истекла", true) || message.contains("не найдена", true) || message.contains("другому приложению", true)) {
-                            clearPlusPairing(context)
-                            plusStatusMessage = message
-                            screenRoot?.let { buildScreen(context, it) }
-                        } else {
-                            plusHandler.postDelayed(poll, 3500L)
-                        }
-                    }
-                }
-            }
-        }
-        plusPairingPoll = poll
-        plusHandler.postDelayed(poll, 2000L)
-    }
-
-    private fun refreshPlusStatus(context: Context, showNotice: Boolean) {
-        if (plusStatusRefreshInFlight) return
-        val prefs = context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
-        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
-        if (sessionToken.isNullOrBlank()) {
-            plusStatusMessage = "Сначала привяжите Telegram-аккаунт."
-            if (showNotice) BulletinFactory.of(this).createSimpleBulletin(R.raw.error, plusStatusMessage!!).show()
-            screenRoot?.let { buildScreen(context, it) }
-            return
-        }
-        plusStatusRefreshInFlight = true
-        plusStatusRefreshAt = System.currentTimeMillis()
-        T7PlusApi.status(sessionToken) { result ->
-            plusStatusRefreshInFlight = false
-            result.onSuccess { status ->
-                val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
-                if (status.telegramUserId != expectedUserId) {
-                    T7PlusEntitlement.clear(context, currentAccount)
-                    plusStatusMessage = "Сессия привязана к другому Telegram-аккаунту. Привяжите текущий аккаунт заново."
-                } else {
-                    T7PlusEntitlement.saveStatus(context, currentAccount, status.telegramUserId, status.active, status.expiresAt)
-                    plusStatusMessage = if (status.active) "Проверено сервером · осталось дней: " + status.daysLeft
-                        else "Сервер не обнаружил активную подписку для этого аккаунта."
-                }
-                if (showNotice) BulletinFactory.of(this).createSimpleBulletin(
-                    if (status.active) R.raw.ic_download else R.raw.error, plusStatusMessage!!
-                ).show()
-                screenRoot?.let { buildScreen(context, it) }
-            }.onFailure { error ->
-                plusStatusMessage = error.message ?: "Не удалось проверить подписку"
-                if (showNotice) BulletinFactory.of(this).createSimpleBulletin(R.raw.error, plusStatusMessage!!).show()
-                screenRoot?.let { buildScreen(context, it) }
-            }
-        }
-    }
-
-    private fun activatePlusCode(context: Context, rawCode: String) {
-        val code = rawCode.trim().uppercase(java.util.Locale.ROOT).replace(" ", "")
-        if (code.isBlank()) {
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Введите промокод T7 Plus").show()
-            return
-        }
-        if (plusActionInProgress) return
-        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
-        if (sessionToken.isNullOrBlank()) {
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Сначала привяжите Telegram-аккаунт").show()
-            return
-        }
-        plusActionInProgress = true
-        plusStatusMessage = "Проверяем промокод на сервере…"
-        screenRoot?.let { buildScreen(context, it) }
-        T7PlusApi.redeem(sessionToken, code) { result ->
-            plusActionInProgress = false
-            result.onSuccess { entitlement ->
-                val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
-                if (entitlement.telegramUserId != expectedUserId) {
-                    T7PlusEntitlement.clear(context, currentAccount)
-                    plusStatusMessage = "Промокод привязан к другому Telegram-аккаунту."
-                } else {
-                    T7PlusEntitlement.saveStatus(context, currentAccount, entitlement.telegramUserId, entitlement.active, entitlement.expiresAt)
-                    plusStatusMessage = if (entitlement.active) "T7 Plus активирован до " + T7PlusEntitlement.formatExpiry(entitlement.expiresAt) else "Промокод обработан, но подписка не активна."
-                }
-                BulletinFactory.of(this).createSimpleBulletin(
-                    if (entitlement.active) R.raw.ic_download else R.raw.error, plusStatusMessage!!
-                ).show()
-                screenRoot?.let { buildScreen(context, it) }
-            }.onFailure { error ->
-                plusStatusMessage = error.message ?: "Не удалось активировать промокод"
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, plusStatusMessage!!).show()
-                screenRoot?.let { buildScreen(context, it) }
-            }
         }
     }
 
@@ -1730,7 +1474,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
-            T7PlusEntitlement.isActive(context, currentAccount),
+            false,
             { navigate("plus") }
         ) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
