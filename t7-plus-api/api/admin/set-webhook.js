@@ -7,7 +7,7 @@ export default async function handler(req, res) {
     requireAdmin(req);
     const token = process.env.TELEGRAM_BOT_TOKEN;
     const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
-    const base = String(process.env.T7PLUS_API_URL || ("https://" + req.headers.host)).replace(/\/$/, "");
+    // Use the deployment that served this admin request. A stale T7PLUS_API_URL\n    // can silently register Telegram against an old or deleted Vercel deployment.\n    const requestHost = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();\n    const base = String(requestHost ? "https://" + requestHost : process.env.T7PLUS_API_URL || "").replace(/\/$/, "");\n    if (!base) throw new HttpError(503, "Не удалось определить адрес API для Telegram webhook");
     if (!token || !secret) throw new HttpError(503, "Не заданы TELEGRAM_BOT_TOKEN и TELEGRAM_WEBHOOK_SECRET");
     const response = await fetch("https://api.telegram.org/bot" + token + "/setWebhook", {
       method: "POST",
