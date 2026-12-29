@@ -181,7 +181,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
             if (invoked) {
                 goBack()
             }
-            return false
+            // The T7 subpage handled this back press. Returning false lets
+            // ActionBarLayout pop the entire settings fragment as well.
+            return true
         }
         return super.onBackPressed(invoked)
     }
