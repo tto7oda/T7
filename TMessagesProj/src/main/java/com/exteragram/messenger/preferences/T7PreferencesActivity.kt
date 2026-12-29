@@ -539,7 +539,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
     private fun renderHistory(context: Context, content: LinearLayout) {
         content.addView(text(context, "История сообщений", 23f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Удалённые и изменённые сообщения, которые клиент успел сохранить.", 13f, T7Theme.secondaryTextColor(context), false).apply {
+        content.addView(text(context, "Все удалённые сообщения, которые клиент успел сохранить. История изменений хранится отдельно.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(18f))
         })
         val group = card(context, content)
@@ -551,7 +551,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             AyuConfig.saveMessagesHistory = it
             AyuConfig.editor.putBoolean("saveMessagesHistory", it).apply()
         }
-        actionRow(context, group, if (historyEntries == null) "Открыть историю" else "Обновить историю", "Просмотреть сохранённые события и содержимое", action = {
+        actionRow(context, group, if (historyEntries == null) "Открыть историю" else "Обновить историю", "Просмотреть все сохранённые удалённые сообщения", action = {
             historyLoadStarted = false
             showT7MessageHistory()
         })
@@ -630,7 +630,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             when (val entries = historyEntries) {
                 null -> content.addView(text(context, "Нажми «Открыть историю», чтобы загрузить сохранённые события.", 12f, T7Theme.secondaryTextColor(context), false))
                 else -> {
-                    section(context, content, "СОХРАНЁННЫЕ СОБЫТИЯ")
+                    section(context, content, "УДАЛЁННЫЕ СООБЩЕНИЯ")
                     if (entries.isEmpty()) {
                         content.addView(text(context, "История пока пуста.", 13f, T7Theme.secondaryTextColor(context), false))
                     } else {
@@ -640,9 +640,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
                             actionRow(
                                 context,
                                 historyCard,
-                                getHistoryDialogTitle(entry.message.dialog_id) + " · " + if (edited) "Изменено" else "Удалено",
+                                getHistoryDialogTitle(entry.message.dialog_id) + " · Удалено",
                                 getHistoryDate(entry.eventDate) + " · " + getT7HistoryPreview(entry.message).replace("\n", " · "),
-                                danger = !edited,
+                                danger = true,
                                 action = {
                                     selectedHistoryEntry = entry
                                     screenRoot?.let { buildScreen(context, it) }
@@ -2102,7 +2102,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         historyLoadStarted = true
         MessagesStorage.getInstance(currentAccount).migrateT7MessageHistoryToAyuRoom {
             val userId = UserConfig.getInstance(currentAccount).clientUserId
-            val entries = AyuMessagesController.getInstance().getRecentHistory(userId, currentAccount, 100)
+            val entries = AyuMessagesController.getInstance().getRecentDeletedHistory(userId, currentAccount)
             AndroidUtilities.runOnUIThread {
                 showT7MessageHistoryEntries(entries)
             }
