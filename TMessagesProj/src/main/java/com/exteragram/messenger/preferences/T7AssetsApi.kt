@@ -444,7 +444,10 @@ object T7AssetsApi {
                 assets.add(T7RemoteAsset(
                     id = item.getString("id"), category = category,
                     name = item.getString("name"), path = item.getString("path"),
-                    size = item.optLong("size"), mimeType = item.optString("mimeType"),
+                    size = item.optLong("size"),
+                    mimeType = item.optString("mimeType").ifBlank {
+                        mimeTypeFor(item.optString("url").ifBlank { item.optString("path") })
+                    },
                     url = item.getString("url"),
                     format = item.optString("format"),
                     framesCount = if (item.has("frames_count") && !item.isNull("frames_count")) item.optInt("frames_count") else null,
@@ -463,7 +466,7 @@ object T7AssetsApi {
                         .takeIf { it.isNotBlank() }
                         ?.let { resolvePreviewUrl(it, item.getString("url"), false) },
                     collectionId = item.optString("collection_id").takeIf { it.isNotBlank() },
-                    source = item.optString("source").ifBlank { "vercel" }
+                    source = item.optString("source").ifBlank { "yandex" }
                 ))
             }
         }
@@ -471,13 +474,21 @@ object T7AssetsApi {
     }
 
     private fun resolvePreviewUrl(declaredPreview: String, assetUrl: String, animated: Boolean): String? {
-        if (declaredPreview.isNotBlank()) {
-            return if (declaredPreview.startsWith("http", ignoreCase = true)) declaredPreview
-            else BASE_URL.trimEnd('/') + "/" + declaredPreview.trimStart('/')
-        }
-        if (!animated) return assetUrl
         val source = if (assetUrl.startsWith("http", ignoreCase = true)) assetUrl
-            else BASE_URL.trimEnd('/') + "/" + assetUrl.trimStart('/')
+            else KEEP_V5_BASE_URL + assetUrl.trimStart('/')
+        if (declaredPreview.isNotBlank()) {
+            if (declaredPreview.startsWith("http", ignoreCase = true)) return declaredPreview
+            val cleanPreview = declaredPreview.trimStart('/')
+            if (cleanPreview.startsWith("Keep-v5/", ignoreCase = true)) {
+                return KEEP_V5_BASE_URL + cleanPreview.substringAfter('/')
+            }
+            return try {
+                URL(URL(source), cleanPreview).toString()
+            } catch (_: Exception) {
+                null
+            }
+        }
+        if (!animated) return source
         val fileName = source.substringAfterLast('/')
         val stem = fileName.substringBeforeLast('.', fileName)
         if (stem.isBlank()) return null
