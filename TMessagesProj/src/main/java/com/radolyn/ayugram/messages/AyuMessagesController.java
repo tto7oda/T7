@@ -113,12 +113,20 @@ public class AyuMessagesController {
         AyuMessageUtils.map(prefs, revision);
         AyuMessageUtils.mapMedia(prefs, revision, !sameMedia);
 
-        if (!sameMedia && !TextUtils.isEmpty(revision.mediaPath)) {
-            var lastRevision = editedMessageDao.getLastRevision(prefs.getUserId(), prefs.getDialogId(), prefs.getMessageId());
+        var lastRevision = editedMessageDao.getLastRevision(prefs.getUserId(), prefs.getDialogId(), prefs.getMessageId());
+        // The edit hook may be reached twice for the same Telegram update. Do not
+        // store an identical snapshot twice; a later real edit with different
+        // content or media remains a separate revision.
+        if (lastRevision != null &&
+                TextUtils.equals(revision.text, lastRevision.text) &&
+                TextUtils.equals(revision.mediaPath, lastRevision.mediaPath)) {
+            return;
+        }
 
+        if (!sameMedia && !TextUtils.isEmpty(revision.mediaPath)) {
             if (lastRevision != null && !TextUtils.equals(revision.mediaPath, lastRevision.mediaPath) && lastRevision.mediaPath != null && !lastRevision.mediaPath.contains(attachmentsSubfolder)) {
                 // update previous revisions to reflect media change
-                // like, there's no previous file, so replace it with one we copied before...
+                // like, there is no previous file, so replace it with one we copied before...
                 editedMessageDao.updateAttachmentForRevisionsBetweenDates(prefs.getUserId(), prefs.getDialogId(), prefs.getMessageId(), lastRevision.mediaPath, revision.mediaPath);
             }
         }

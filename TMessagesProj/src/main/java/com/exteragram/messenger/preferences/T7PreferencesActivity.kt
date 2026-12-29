@@ -565,13 +565,21 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 selectedHistoryEntry = null
                 screenRoot?.let { buildScreen(context, it) }
             })
+            val edited = selectedEntry.eventType == 1
             content.addView(text(
                 context,
-                if (selectedEntry.eventType == 1) "Сообщение изменено" else "Сообщение удалено",
-                18f,
+                getHistoryDialogTitle(selectedEntry.message.dialog_id),
+                17f,
                 T7Theme.primaryTextColor(context),
                 true
             ))
+            content.addView(text(
+                context,
+                getHistoryDate(selectedEntry.eventDate) + " · " + if (edited) "Изменено" else "Удалено",
+                11f,
+                if (edited) T7Theme.accentAt(0) else T7Theme.dangerColor(context),
+                true
+            ).apply { setPadding(0, dp(4f), 0, dp(10f)) })
             val detail = card(context, content)
             detail.addView(text(
                 context,
@@ -582,6 +590,35 @@ class T7PreferencesActivity @JvmOverloads constructor(
             ).apply {
                 setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
             })
+            if (edited) {
+                val revisions = AyuMessagesController.getInstance().getRevisions(
+                    UserConfig.getInstance(currentAccount).clientUserId,
+                    selectedEntry.message.dialog_id,
+                    selectedEntry.message.id
+                )
+                if (revisions.isNotEmpty()) {
+                    section(context, content, "ПРЕДЫДУЩИЕ ВЕРСИИ")
+                    revisions.forEach { revision ->
+                        val version = card(context, content)
+                        version.addView(text(
+                            context,
+                            getHistoryDate(revision.entityCreateDate),
+                            10f,
+                            T7Theme.accentAt(0),
+                            true
+                        ))
+                        val previousText = revision.text?.takeIf { it.isNotBlank() }
+                            ?: if (!revision.mediaPath.isNullOrBlank()) "Предыдущая версия с вложением" else "Предыдущая версия без текста"
+                        version.addView(text(
+                            context,
+                            previousText,
+                            13f,
+                            T7Theme.primaryTextColor(context),
+                            false
+                        ).apply { setPadding(0, dp(5f), 0, 0) })
+                    }
+                }
+            }
         } else {
             when (val entries = historyEntries) {
                 null -> content.addView(text(context, "Нажми «Открыть историю», чтобы загрузить сохранённые события.", 12f, T7Theme.secondaryTextColor(context), false))
@@ -596,8 +633,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
                             actionRow(
                                 context,
                                 historyCard,
-                                if (edited) "Сообщение изменено" else "Сообщение удалено",
-                                getT7HistoryPreview(entry.message).replace("\\n", " · "),
+                                getHistoryDialogTitle(entry.message.dialog_id) + " · " + if (edited) "Изменено" else "Удалено",
+                                getHistoryDate(entry.eventDate) + " · " + getT7HistoryPreview(entry.message).replace("\\n", " · "),
+                                danger = !edited,
                                 action = {
                                     selectedHistoryEntry = entry
                                     screenRoot?.let { buildScreen(context, it) }
@@ -608,9 +646,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 }
             }
         }
-        content.addView(text(context, "Лимиты хранилища и резервное копирование базы будут добавлены после реализации безопасного управления файлом истории.", 12f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(dp(3f), dp(12f), dp(3f), 0)
-        })
     }
 
     private fun renderAppearance(context: Context, content: LinearLayout) {
@@ -2033,18 +2068,44 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
     private fun getT7HistoryPreview(message: TLRPC.Message): String {
         val value = message.message?.trim().orEmpty()
-        val attachment = when (message.media) {
+        val attachment = when (val media = message.media) {
             is TLRPC.TL_messageMediaPhoto -> "Фото"
-            is TLRPC.TL_messageMediaDocument -> "Файл"
-            else -> null
-        }
-        return when {
-            value.isNotEmpty() && attachment != null -> "$value\n$attachment"
-            value.isNotEmpty() -> value
-            attachment != null -> attachment
+            is TLRPC.TL_messageMediaDocument -> {
+                val attributes = media.document?.attributes.orEmpty()
+                when {
+                    attributes.any { it is TLRPC.TL_documentAttributeSticker } -> "Стикер"
+                    attributes.any { it is TLRPC.TL_documentAttributeVideo } -> "Видео"
+                    else -> "Файл"
+                }
+            }
+            is TLRPC.TL_messageMediaWebPage -> "Ссылка"
+            null -> null
             else -> "Вложение"
         }
+        return when {
+            value.isNotEmpty() && attachment != null -> "$value\\n$attachment"
+            value.isNotEmpty() -> value
+            attachment != null -> attachment
+            else -> "Сообщение без текста"
+        }
     }
+
+    private fun getHistoryDialogTitle(dialogId: Long): String {
+        val controller = MessagesController.getInstance(currentAccount)
+        if (dialogId < 0) {
+            return controller.getChat(-dialogId)?.title?.takeIf { it.isNotBlank() } ?: "Группа"
+        }
+        if (dialogId == UserConfig.getInstance(currentAccount).clientUserId) return "Избранное"
+        val user = controller.getUser(dialogId)
+        val name = listOfNotNull(user?.first_name, user?.last_name)
+            .joinToString(" ")
+            .trim()
+        return name.ifBlank { "Пользователь" }
+    }
+
+    private fun getHistoryDate(timestamp: Int): String =
+        java.text.SimpleDateFormat("dd.MM.yyyy, HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(timestamp * 1000L))
 
     private fun showT7MessageHistory() {
         if (historyLoadStarted) return
