@@ -95,7 +95,7 @@ public class AyuMessageHistory extends BaseFragment implements NotificationCente
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         if (messages.isEmpty()) {
             android.widget.TextView emptyView = new android.widget.TextView(context);
-            emptyView.setText(LocaleController.getString("NoResult", R.string.NoResult));
+            emptyView.setText("Нет сохранённых изменений");
             emptyView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
             emptyView.setGravity(android.view.Gravity.CENTER);
             frameLayout.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
