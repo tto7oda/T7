@@ -21,7 +21,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 object T7PlusApi {
-    private const val BASE_URL = "https://t7-plus-api-tt-o7o-da.vercel.app"
+    private const val BASE_URL = "https://t7-plus-m9648mhpi-tt-o7o-da.vercel.app"
     private val worker = Executors.newFixedThreadPool(2) { task ->
         Thread(task, "T7PlusApi").apply { isDaemon = true }
     }
@@ -97,7 +97,6 @@ object T7PlusApi {
 }
 
 object T7PlusEntitlement {
-    // Keep revocation and expiry changes reasonably fresh on the client.
     private const val CACHE_TTL_MS = 15L * 60L * 1000L
     private const val KEY_ALIAS = "t7_plus_session_v1"
 
@@ -176,7 +175,6 @@ object T7PlusEntitlement {
                 null
             }
         }
-        // Migrate early test builds that stored the bearer token in plain preferences.
         val legacy = prefs.getString("session_token_$account", null)
         if (!legacy.isNullOrBlank()) {
             return try {
