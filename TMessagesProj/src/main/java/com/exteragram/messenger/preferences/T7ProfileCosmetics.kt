@@ -46,10 +46,9 @@ object T7ProfileCosmetics {
         val mime = appContext.contentResolver.getType(uri)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
             ?: ""
-        val animatedMedia = mime.startsWith("video/") || mime.equals("image/gif", ignoreCase = true)
-        if (animatedMedia) {
-            callback.accept(null)
-        } else if (mime.startsWith("image/")) {
+        // ProfileActivity already has a video player and a poster-preview path.
+        // Return supported local media instead of silently clearing video/GIF banners.
+        if (mime.startsWith("image/") || mime.startsWith("video/")) {
             callback.accept(T7LocalBanner(value, mime))
         } else {
             callback.accept(null)
