@@ -592,15 +592,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
         if (selectedTab == 4) {
-            content.addView(text(context, "Дополнительные разделы T7", 21f, T7Theme.primaryTextColor(context), true).apply {
-                setPadding(0, dp(8f), 0, dp(12f))
+            val placeholder = card(context, content)
+            placeholder.addView(text(context, "Ещё", 18f, T7Theme.primaryTextColor(context), true))
+            placeholder.addView(text(
+                context,
+                "В разработке",
+                13f,
+                T7Theme.secondaryTextColor(context),
+                false
+            ).apply {
+                setPadding(0, dp(7f), 0, dp(2f))
             })
-            val extra = card(context, content)
-            actionRow(context, extra, "Темы T7", "Готовые цветовые темы клиента", action = { navigate("themes") })
-            actionRow(context, extra, "Иконка приложения", "Значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
-            actionRow(context, extra, "Пакеты иконок", "Иконки внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
-            actionRow(context, extra, "T7 Profile Studio", "Рамки и управление собственным баннером", action = { navigate("studio") })
-            actionRow(context, extra, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
             return
         }
         if (selectedTab == 0) {
