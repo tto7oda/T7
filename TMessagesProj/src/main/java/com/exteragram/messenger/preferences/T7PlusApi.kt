@@ -216,6 +216,9 @@ object T7PlusEntitlement {
             .remove("telegram_user_id_$account")
             .remove("expires_at_$account")
             .remove("verified_at_$account")
+            .remove("pairing_token_$account")
+            .remove("pairing_delivery_key_$account")
+            .remove("pairing_started_at_$account")
             .apply()
     }
 
