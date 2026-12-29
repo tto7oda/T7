@@ -19,6 +19,13 @@ private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
  * the profile does not trigger a fresh download after the first visit.
  */
 object T7ProfileCosmetics {
+    private fun isTierUnlocked(context: Context, tier: String): Boolean {
+        val normalized = tier.lowercase(java.util.Locale.ROOT)
+        return normalized.isBlank() || normalized == "free" ||
+            context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+                .getBoolean("t7_plus_enabled", false)
+    }
+
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
@@ -150,7 +157,10 @@ object T7ProfileCosmetics {
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "frames"
             }
-            if (asset == null || !asset.isAnimated) {
+            if (asset == null || !asset.isAnimated ||
+                asset.tier.equals("free", ignoreCase = true) ||
+                !isTierUnlocked(appContext, asset.tier) ||
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
                 callback.accept(null)
             } else {
                 T7AssetsApi.loadAnimatedPreview(appContext, asset) { drawable ->
@@ -175,8 +185,12 @@ object T7ProfileCosmetics {
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "frames"
             }
-            if (asset == null) {
+            if (asset == null || !isTierUnlocked(appContext, asset.tier)) {
                 callback.accept(null)
+            } else if (asset.isAnimated) {
+                T7AssetsApi.loadStaticFallback(appContext, asset) { bitmap ->
+                    callback.accept(bitmap)
+                }
             } else {
                 T7AssetsApi.loadPreview(appContext, asset) { bitmap ->
                     callback.accept(bitmap)

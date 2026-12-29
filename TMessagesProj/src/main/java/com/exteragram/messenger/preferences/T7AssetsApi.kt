@@ -377,6 +377,10 @@ object T7AssetsApi {
                 val durationMs = if (item.has("duration_ms") && !item.isNull("duration_ms"))
                     item.optLong("duration_ms") else null
                 val previewPath = item.optString("preview")
+                    .ifBlank { if (format.equals("webp_anim", ignoreCase = true) || (framesCount ?: 0) > 1) {
+                        val stem = assetPath.substringBeforeLast('.', assetPath)
+                        "${stem}_prev.webp"
+                    } else "" }
                 val staticPath = item.optString("static_fallback")
                 val sizeBytes = when {
                     item.has("size_bytes") -> item.optLong("size_bytes")
@@ -460,7 +464,12 @@ object T7AssetsApi {
                             item.optInt("frames_count", 1) > 1 || item.optLong("duration_ms", 0L) > 0L ||
                             item.optString("mimeType").startsWith("video/", ignoreCase = true)
                     ),
-                    staticUrl = item.optString("static_url").takeIf { it.isNotBlank() },
+                    staticUrl = resolvePreviewUrl(
+                        item.optString("static_fallback")
+                            .ifBlank { item.optString("staticUrl").ifBlank { item.optString("static_url") } },
+                        item.getString("url"),
+                        false
+                    ),
                     collectionId = item.optString("collection_id").takeIf { it.isNotBlank() },
                     source = item.optString("source").ifBlank { "vercel" }
                 ))
@@ -493,13 +502,19 @@ object T7AssetsApi {
                     put("format", asset.format); asset.framesCount?.let { put("frames_count", it) }
                     asset.durationMs?.let { put("duration_ms", it) }; put("tier", asset.tier)
                     put("hero_ok", asset.heroOk); asset.previewUrl?.let { put("preview", it) }
-                    asset.staticUrl?.let { put("static_url", it) }
+                    asset.staticUrl?.let { put("static_fallback", it); put("static_url", it) }
                     asset.collectionId?.let { put("collection_id", it) }
                     put("source", asset.source)
                 }) }
             })
         }
         put("categories", categories)
+    }
+
+    fun loadStaticFallback(context: Context, asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
+        val fallback = asset.staticUrl?.takeIf { it.isNotBlank() }
+            ?: asset.previewUrl?.takeIf { it.isNotBlank() }
+        loadPreview(context, if (fallback == null) asset else asset.copy(previewUrl = fallback), callback)
     }
 
     fun loadPreview(context: android.content.Context, asset: T7RemoteAsset, callback: (Bitmap?) -> Unit) {
@@ -653,7 +668,7 @@ object T7AssetsApi {
             ?.sortedBy { it.lastModified() } ?: return
         var total = files.sumOf { it.length() }
         for (file in files) {
-            if (total <= 64L * 1024L * 1024L) break
+            if (total <= 120L * 1024L * 1024L) break
             val length = file.length()
             if (file.delete()) total -= length
         }

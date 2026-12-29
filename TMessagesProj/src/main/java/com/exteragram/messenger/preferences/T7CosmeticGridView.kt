@@ -23,6 +23,8 @@ class T7CosmeticGridView(
     private val category: String,
     private val assets: List<T7RemoteAsset>,
     selectedPath: String?,
+    private val plusEnabled: Boolean,
+    private val onOpenPlus: () -> Unit,
     private val onSelect: (T7RemoteAsset) -> Unit
 ) : GridView(context) {
     private var selected = selectedPath
@@ -64,13 +66,25 @@ class T7CosmeticGridView(
             holder.unavailable.visibility = View.GONE
             holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
-            holder.state.text = buildString {
-                if (asset.isAnimated) append("▶ ANIMATED") else append("STATIC")
-                if (isSelected) append(" · ✓ Выбрано")
-                else if (category == "frames") append(" · рамка")
-                else append(" · 16:9")
+            val tier = asset.tier.lowercase(java.util.Locale.ROOT)
+            val requiresPlus = category == "frames" && (tier == "plus" || tier == "legendary")
+            val locked = requiresPlus && !plusEnabled
+            holder.state.text = when {
+                locked -> "🔒 T7 Plus · разблокировать"
+                tier == "legendary" -> "LEGENDARY" + if (isSelected) " · ✓ Выбрано" else ""
+                tier == "plus" -> "PLUS" + if (isSelected) " · ✓ Выбрано" else ""
+                tier == "free" -> "FREE · Анимация в T7 Plus" + if (isSelected) " · ✓" else ""
+                else -> (if (asset.isAnimated) "▶ ANIMATED" else "STATIC") +
+                    if (isSelected) " · ✓ Выбрано" else if (category == "frames") " · рамка" else " · 16:9"
             }
-            holder.state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
+            holder.state.setTextColor(when {
+                locked -> T7Theme.secondaryTextColor(context)
+                tier == "legendary" -> 0xFFE0A0FF.toInt()
+                tier == "plus" -> T7Theme.accentAt(0)
+                tier == "free" -> 0xFF55C98A.toInt()
+                isSelected -> T7Theme.accentAt(0)
+                else -> T7Theme.secondaryTextColor(context)
+            })
             cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
             cell.elevation = AndroidUtilities.dp(if (isSelected) 4f else 1.5f).toFloat()
             cell.contentDescription = "${holder.name.text}, ${if (isSelected) "выбрано" else "не выбрано"}"
@@ -89,24 +103,9 @@ class T7CosmeticGridView(
                     }
                 }
             }
-            if (category == "frames" && asset.isAnimated) {
-                T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
-                    AndroidUtilities.runOnUIThread {
-                        if (holder.assetId == asset.id && drawable != null) {
-                            holder.progress.visibility = View.GONE
-                            holder.unavailable.visibility = View.GONE
-                            holder.preview.setImageDrawable(drawable)
-                            if (holder.preview.isAttachedToWindow) {
-                                (drawable as? android.graphics.drawable.Animatable)?.start()
-                            }
-                        } else if (holder.assetId == asset.id) {
-                            T7AssetsApi.loadPreview(context, asset, ::showPreview)
-                        }
-                    }
-                }
-            } else {
-                T7AssetsApi.loadPreview(context, asset, ::showPreview)
-            }
+            // Studio grid always uses the lightweight _prev.webp poster. Full
+            // AnimatedImageDrawable instances are reserved for the profile itself.
+            T7AssetsApi.loadPreview(context, asset, ::showPreview)
             // Network errors are not cached as successful previews. Tapping the
             // error state retries the request instead of leaving a dead catalogue tile.
             holder.unavailable.setOnClickListener {
@@ -117,6 +116,10 @@ class T7CosmeticGridView(
                 }
             }
             cell.setOnClickListener {
+                if (locked) {
+                    T7DesignSystem.animatePress(cell, onOpenPlus)
+                    return@setOnClickListener
+                }
                 selected = if (selected == asset.path) null else asset.path
                 // The owner updates the selected path and sends one adapter refresh.
                 // Avoid rebinding every visible preview twice for a single tap.

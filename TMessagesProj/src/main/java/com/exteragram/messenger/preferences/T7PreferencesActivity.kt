@@ -364,6 +364,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, categories, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
         actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
         actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
+        actionRow(context, categories, "T7 Plus", "Эксклюзивные рамки и косметика", action = { navigate("plus") })
         actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
         actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
@@ -1072,12 +1073,23 @@ class T7PreferencesActivity @JvmOverloads constructor(
             cornerRadius = dp(26f).toFloat()
             setStroke(dp(1f), 0x66E5C5FF)
         }
-        hero.addView(text(context, "T7 PLUS", 12f, 0xFFE7C7FF.toInt(), true))
+        hero.background = T7DesignSystem.glassCard(context, elevated = true)
+        hero.addView(text(context, "T7 PLUS", 12f, T7Theme.accentAt(0), true))
         hero.addView(text(context, "Твой профиль. На новом уровне.", 22f, Color.WHITE, true).apply {
             setPadding(0, dp(9f), 0, dp(7f))
         })
         hero.addView(text(context, "Эксклюзивная косметика и расширенное оформление без изменения обычных функций Telegram.",
-            12f, 0xFFE2D8E9.toInt(), false))
+            12f, T7Theme.secondaryTextColor(context), false))
+
+        section(context, content, "ДОСТУП ДЛЯ ТЕСТИРОВЩИКОВ")
+        val access = card(context, content)
+        val plusEnabled = preferences.getBoolean("t7_plus_enabled", false)
+        switchRow(context, access, "T7 Plus (тест)",
+            "Включает Plus- и Legendary-косметику на этом устройстве. Серверный статус и оплату не меняет.",
+            plusEnabled) { enabled ->
+                preferences.edit().putBoolean("t7_plus_enabled", enabled).apply()
+                screenRoot?.let { buildScreen(context, it) }
+            }
 
         section(context, content, "ЧТО ВОЙДЁТ В T7 PLUS")
         val features = card(context, content)
@@ -1086,9 +1098,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, features, "Расширенное оформление", "Дополнительные стеклянные стили и цветовые палитры", action = { navigate("themes") })
         actionRow(context, features, "Свои баннеры", "Загружай изображения и видео прямо с устройства", action = { navigate("banners") })
         val note = card(context, content)
-        note.addView(text(context, "ПОДПИСКА ЕЩЁ НЕ АКТИВИРОВАНА", 11f, T7DesignSystem.accent(context), true))
+        note.addView(text(context, "ОПЛАТА T7 PLUS СКОРО", 11f, T7DesignSystem.accent(context), true))
         note.addView(text(context,
-            "Экран и состав Plus подготовлены. Покупки нельзя включать до настройки товаров Google Play и серверной проверки чеков: иначе подписку можно будет подделать обычной правкой данных приложения.",
+            "Тестовый переключатель предназначен только для проверки косметики. Настоящая подписка появится после подключения Google Play Billing и серверной проверки платежей.",
             12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
     }
 
@@ -1353,7 +1365,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
 
-        val grid = T7CosmeticGridView(context, category, assets, selectedPath) { asset ->
+        val grid = T7CosmeticGridView(
+            context, category, assets, selectedPath,
+            preferences.getBoolean("t7_plus_enabled", false),
+            { navigate("plus") }
+        ) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
             preferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()

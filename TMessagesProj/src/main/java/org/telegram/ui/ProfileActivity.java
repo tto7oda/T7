@@ -5786,15 +5786,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7AssetFrameView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override
                 public void onViewAttachedToWindow(View view) {
-                    if (t7AssetFrameView.getDrawable() instanceof android.graphics.drawable.Animatable) {
-                        ((android.graphics.drawable.Animatable) t7AssetFrameView.getDrawable()).start();
-                    }
+                    updateT7FrameAnimationState();
                 }
                 @Override
                 public void onViewDetachedFromWindow(View view) {
-                    if (t7AssetFrameView.getDrawable() instanceof android.graphics.drawable.Animatable) {
-                        ((android.graphics.drawable.Animatable) t7AssetFrameView.getDrawable()).stop();
-                    }
+                    updateT7FrameAnimationState();
                 }
             });
             avatarContainer.addView(t7AssetFrameView, LayoutHelper.createFrame(
@@ -10465,6 +10461,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void updateT7FrameAnimationState() {
+        if (t7AssetFrameView == null) return;
+        android.graphics.drawable.Drawable drawable = t7AssetFrameView.getDrawable();
+        if (!(drawable instanceof android.graphics.drawable.Animatable)) return;
+        android.graphics.drawable.Animatable animation = (android.graphics.drawable.Animatable) drawable;
+        if (t7ProfileResumed && t7AssetFrameView.isAttachedToWindow()
+            && t7AssetFrameView.getVisibility() == View.VISIBLE) {
+            animation.start();
+        } else {
+            animation.stop();
+        }
+    }
+
     private void updateT7FrameGeometry() {
         if (avatarImage == null || t7AssetFrameView == null
             || t7AssetFrameView.getParent() == null) {
@@ -10577,9 +10586,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             t7AssetFrameView.setVisibility(View.VISIBLE);
                             t7AssetFrameView.bringToFront();
                             updateT7FrameGeometry();
-                            if (drawable instanceof android.graphics.drawable.Animatable) {
-                                ((android.graphics.drawable.Animatable) drawable).start();
-                            }
+                            updateT7FrameAnimationState();
                         } else {
                             com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
                                 cosmeticContext, currentAccount, userId, bitmap ->
@@ -10753,6 +10760,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         t7ProfileResumed = true;
+        updateT7FrameAnimationState();
         if (getParentActivity() != null) {
             T7Theme.apply(getParentActivity());
         }
@@ -10814,6 +10822,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onPause() {
         super.onPause();
         t7ProfileResumed = false;
+        updateT7FrameAnimationState();
         if (t7BannerVideoPlayer != null) {
             releaseT7BannerPlayer();
         }
