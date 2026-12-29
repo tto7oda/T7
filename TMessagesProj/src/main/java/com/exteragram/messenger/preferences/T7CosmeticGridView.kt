@@ -104,9 +104,32 @@ class T7CosmeticGridView(
                     }
                 }
             }
-            // Studio grid always uses the lightweight _prev.webp poster. Full
-            // AnimatedImageDrawable instances are reserved for the profile itself.
-            T7AssetsApi.loadPreview(context, asset, ::showPreview)
+            // Animated frames must animate in Profile Studio too, not only on the
+            // finished profile. API 28+ can decode the original animated WebP/GIF;
+            // older Android versions keep the lightweight static poster.
+            if (asset.isAnimated && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P
+                && asset.mimeType.startsWith("image/", ignoreCase = true)) {
+                T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
+                    AndroidUtilities.runOnUIThread {
+                        if (holder.assetId != asset.id) {
+                            (drawable as? android.graphics.drawable.Animatable)?.stop()
+                            return@runOnUIThread
+                        }
+                        holder.progress.visibility = View.GONE
+                        if (drawable != null) {
+                            holder.unavailable.visibility = View.GONE
+                            holder.preview.setImageDrawable(drawable)
+                            (drawable as? android.graphics.drawable.Animatable)?.let {
+                                if (holder.preview.isAttachedToWindow) it.start()
+                            }
+                        } else {
+                            T7AssetsApi.loadPreview(context, asset, ::showPreview)
+                        }
+                    }
+                }
+            } else {
+                T7AssetsApi.loadPreview(context, asset, ::showPreview)
+            }
             // Network errors are not cached as successful previews. Tapping the
             // error state retries the request instead of leaving a dead catalogue tile.
             holder.unavailable.setOnClickListener {
