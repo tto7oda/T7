@@ -41,6 +41,7 @@ import com.radolyn.ayugram.messages.AyuMessagesController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.appicons.ui.AppIconsActivity
 import com.exteragram.messenger.icons.ui.IconPacksActivity
+import com.exteragram.messenger.utils.ui.predictiveback.PredictiveBackHandler
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.UserConfig
@@ -169,6 +170,32 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return false
         }
         return super.onBackPressed(invoked)
+    }
+
+    override fun getPredictiveBackHandler(): PredictiveBackHandler? {
+        if (pageStack.isEmpty()) return null
+        return object : PredictiveBackHandler {
+            override fun onBackProgress(progress: Float) {
+                val p = progress.coerceIn(0f, 1f)
+                screenRoot?.apply {
+                    translationX = dp(64f) * p
+                    scaleX = 1f - 0.035f * p
+                    scaleY = 1f - 0.035f * p
+                    alpha = 1f - 0.025f * p
+                }
+            }
+
+            override fun onBackCancelled() {
+                screenRoot?.animate()?.translationX(0f)?.scaleX(1f)?.scaleY(1f)?.alpha(1f)
+                    ?.setDuration(T7DesignSystem.Motion.standard)?.start()
+            }
+
+            override fun onBackInvoked(): Boolean {
+                screenRoot?.animate()?.cancel()
+                goBack()
+                return true
+            }
+        }
     }
 
     private fun buildScreen(context: Context, root: LinearLayout) {
@@ -1140,7 +1167,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val note = card(context, content)
         note.addView(text(context, "ОПЛАТА T7 PLUS СКОРО", 11f, T7DesignSystem.accent(context), true))
         note.addView(text(context,
-            "Тестовый переключатель предназначен только для проверки косметики. Подписка T7 Plus будет выдаваться после ручного подтверждения оплаты и активации персонального промокода с серверной проверкой.",
+            "Локального переключателя T7 Plus нет. После ручного подтверждения оплаты администратор выдаст персональный промокод. Активация, срок подписки и привязка к Telegram-аккаунту будут проверяться сервером.",
             12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
     }
 

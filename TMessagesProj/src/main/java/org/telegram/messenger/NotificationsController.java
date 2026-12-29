@@ -3504,11 +3504,12 @@ public class NotificationsController extends BaseController implements Notificat
         }
         try {
             if (BuildVars.LOGS_ENABLED) {
-                FileLog.d("delay notification start, onlineReason = " + onlineReason);
+                FileLog.d("notification dispatch queued immediately, onlineReason = " + onlineReason);
             }
             notificationDelayWakelock.acquire(10000);
             notificationsQueue.cancelRunnable(notificationDelayRunnable);
-            notificationsQueue.postRunnable(notificationDelayRunnable, (onlineReason ? 3 * 1000 : 1000));
+            // Keep notification batching, but do not add an artificial 1–3 second delay.
+            notificationsQueue.postRunnable(notificationDelayRunnable);
         } catch (Exception e) {
             FileLog.e(e);
             showOrUpdateNotification(notifyCheck);

@@ -46897,7 +46897,7 @@ public class ChatActivity extends BaseFragment implements
 
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
-        addT7ToolNavigationRow(root, context, "Просмотр удалёнок", "Удалённые и изменённые сообщения",
+        addT7ToolNavigationRow(root, context, "Посмотреть удалёнки", "Показать сохранённые сообщения прямо в переписке",
                 R.drawable.msg_recent, () -> openT7HistorySwipeBack());
         root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
@@ -46948,8 +46948,36 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void openT7HistorySwipeBack() {
-        if (getParentActivity() == null) return;
-        presentFragment(new com.exteragram.messenger.preferences.T7PreferencesActivity("history"));
+        if (headerItem != null) {
+            headerItem.closeSubMenu();
+        }
+
+        int targetMessageId = 0;
+        if (messages != null) {
+            for (MessageObject message : messages) {
+                if (message != null && message.t7Deleted && message.getId() > targetMessageId) {
+                    targetMessageId = message.getId();
+                }
+            }
+        }
+
+        if (targetMessageId == 0) {
+            java.util.List<com.radolyn.ayugram.database.entities.DeletedMessage> saved =
+                    com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                            .getAllDeletedMessagesForDialog(currentAccount, getUserConfig().getClientUserId(), dialog_id);
+            if (saved != null) {
+                for (com.radolyn.ayugram.database.entities.DeletedMessage message : saved) {
+                    if (message != null && message.messageId > targetMessageId) {
+                        targetMessageId = message.messageId;
+                    }
+                }
+            }
+        }
+
+        if (targetMessageId > 0) {
+            final int messageId = targetMessageId;
+            AndroidUtilities.runOnUIThread(() -> scrollToMessageId(messageId, 0, true, 0, true, 0), 160);
+        }
     }
 
     private View createT7HistoryMenuView() {
