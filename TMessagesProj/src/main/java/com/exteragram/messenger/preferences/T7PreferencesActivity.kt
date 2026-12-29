@@ -44,6 +44,8 @@ import com.exteragram.messenger.icons.ui.IconPacksActivity
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.MessagesStorage
 import org.telegram.messenger.UserConfig
+import org.telegram.messenger.MessagesController
+import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
@@ -406,6 +408,25 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         switchRow(context, performance, "Ускорение отправки", "Использовать ускоренный режим загрузки файлов на сервер", uploadSpeedBoost) {
             uploadSpeedBoost = it
+        }
+
+        section(context, content, "TELEGRAM PREMIUM")
+        val premium = card(context, content)
+        switchRow(
+            context,
+            premium,
+            "Локальный Telegram Premium",
+            "Включает Premium-интерфейс и клиентские возможности на этом устройстве. Серверные ограничения Telegram не меняет.",
+            AyuConfig.localPremium
+        ) { enabled ->
+            AyuConfig.localPremium = enabled
+            AyuConfig.editor.putBoolean("localPremium", enabled).apply()
+            val premiumEnabled = UserConfig.getInstance(currentAccount).isPremium
+            MessagesController.getInstance(currentAccount).updatePremium(premiumEnabled)
+            NotificationCenter.getInstance(currentAccount)
+                .postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
+            NotificationCenter.getGlobalInstance()
+                .postNotificationName(NotificationCenter.premiumStatusChangedGlobal)
         }
 
         content.addView(text(context, "Параметры перевода, выбора языка и папки сохранения подключим отдельными подразделами после переноса их диалогов и проверок из исходного интерфейса. Здесь намеренно нет переключателей-заглушек.", 12f, T7Theme.secondaryTextColor(context), false).apply {

@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import com.radolyn.ayugram.AyuConfig;
+
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
@@ -605,7 +607,9 @@ public class UserConfig extends BaseController {
         if (user == null) {
             return false;
         }
-        return user.premium;
+        // Local Premium affects client-side feature gates only. Telegram still
+        // validates server-side Premium features against the account subscription.
+        return user.premium || AyuConfig.localPremium;
     }
 
     public Long getEmojiStatus() {
