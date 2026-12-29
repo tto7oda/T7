@@ -56,6 +56,8 @@ object T7AssetsApi {
     private const val KEEP_V5_BASE_URL = "https://storage.yandexcloud.net/t7-frames/Keep-v5/"
     private const val KEEP_V5_CATALOG_URL = KEEP_V5_BASE_URL + "catalog.json"
     private const val PREVIEW_CACHE_LIMIT_BYTES = 120L * 1024L * 1024L
+    private const val MAX_PREVIEW_DOWNLOAD_BYTES = 64L * 1024L * 1024L
+    private const val MAX_ANIMATED_PREVIEW_BYTES = 32L * 1024L * 1024L
     private val workers = Executors.newFixedThreadPool(4)
     // Preview decoding/downloading is isolated from catalog requests and has a hard
     // queue limit so a fast scroll cannot enqueue an unbounded number of bitmaps.
@@ -121,7 +123,11 @@ object T7AssetsApi {
         }
     }
 
-    private fun downloadToFile(url: String, destination: File): Boolean {
+    private fun downloadToFile(
+        url: String,
+        destination: File,
+        maxBytes: Long = MAX_PREVIEW_DOWNLOAD_BYTES
+    ): Boolean {
         val temp = File(destination.parentFile, destination.name + ".tmp")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12000
@@ -132,10 +138,25 @@ object T7AssetsApi {
         }
         return try {
             if (connection.responseCode !in 200..299) return false
+            val declaredLength = connection.contentLengthLong
+            if (declaredLength > maxBytes) return false
+            var totalBytes = 0L
             connection.inputStream.use { input ->
-                temp.outputStream().use { output -> input.copyTo(output) }
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        totalBytes += count
+                        if (totalBytes > maxBytes) {
+                            temp.delete()
+                            return false
+                        }
+                        output.write(buffer, 0, count)
+                    }
+                }
             }
-            if (temp.length() <= 0L) {
+            if (totalBytes <= 0L || !temp.isFile) {
                 temp.delete()
                 false
             } else {
@@ -647,7 +668,7 @@ object T7AssetsApi {
                         throw IllegalStateException("Animated asset URL is not absolute")
                     }
                     if (!file.exists() || file.length() <= 0L) {
-                        downloadToFile(animationUrl, file)
+                        downloadToFile(animationUrl, file, MAX_ANIMATED_PREVIEW_BYTES)
                     }
                     if (file.exists() && file.length() > 0L) {
                         file.setLastModified(System.currentTimeMillis())
