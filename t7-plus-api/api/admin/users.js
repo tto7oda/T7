@@ -1,4 +1,4 @@
-import { list, readJson } from "../../lib/blob-store.js";
+import { listBlobs, readJson } from "../../lib/blob-store.js";
 import { sendJson, handleError, methodOnly, HttpError } from "../../lib/http.js";
 import { requireAdmin } from "../../lib/security.js";
 
@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   if (!methodOnly(req, res, "GET")) return;
   try {
     requireAdmin(req);
-    const result = await list({ prefix: "entitlements/", limit: 150 });
+    const result = await listBlobs("entitlements/", 150);
     const users = [];
     for (const blob of result.blobs || []) {
       const record = await readJson(blob.pathname);

@@ -67,7 +67,7 @@ class T7CosmeticGridView(
             holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
             val tier = asset.tier.lowercase(java.util.Locale.ROOT).ifBlank { "free" }
-            val requiresPlus = category == "frames" && (tier == "plus" || tier == "legendary")
+            val requiresPlus = tier == "plus" || tier == "legendary"
             val locked = requiresPlus && !plusEnabled
             holder.state.text = when {
                 locked -> "🔒 T7 Plus · разблокировать"

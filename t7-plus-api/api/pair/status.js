@@ -1,11 +1,11 @@
 import { readJson, updateJson } from "../../lib/blob-store.js";
-import { sendJson, handleError, methodOnly, queryOf, HttpError } from "../../lib/http.js";
+import { sendJson, handleError, methodOnly, bodyOf, HttpError } from "../../lib/http.js";
 import { sha256 } from "../../lib/security.js";
 
 export default async function handler(req, res) {
-  if (!methodOnly(req, res, "GET")) return;
+  if (!methodOnly(req, res, "POST")) return;
   try {
-    const token = String(queryOf(req, "token") || "");
+    const token = String(bodyOf(req).token || "");
     if (!token) throw new HttpError(400, "Не передан токен привязки");
     const path = "pairings/" + sha256(token) + ".json";
     const record = await readJson(path);

@@ -1,11 +1,11 @@
 import { readJson } from "../../lib/blob-store.js";
-import { sendJson, handleError, methodOnly, queryOf, HttpError } from "../../lib/http.js";
+import { sendJson, handleError, methodOnly, bodyOf, HttpError } from "../../lib/http.js";
 import { sha256 } from "../../lib/security.js";
 
 export default async function handler(req, res) {
-  if (!methodOnly(req, res, "GET")) return;
+  if (!methodOnly(req, res, "POST")) return;
   try {
-    const token = String(queryOf(req, "sessionToken") || "");
+    const token = String(bodyOf(req).sessionToken || "");
     if (!token) throw new HttpError(400, "Не передан токен привязки");
     const session = await readJson("sessions/" + sha256(token) + ".json");
     if (!session || !session.value.telegramUserId) throw new HttpError(403, "Telegram-аккаунт не привязан");

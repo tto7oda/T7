@@ -19,10 +19,9 @@ private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
  * the profile does not trigger a fresh download after the first visit.
  */
 object T7ProfileCosmetics {
-    private fun isTierUnlocked(context: Context, tier: String): Boolean {
+    private fun isTierUnlocked(context: Context, account: Int, tier: String): Boolean {
         val normalized = tier.lowercase(java.util.Locale.ROOT)
-        // Paid tiers stay locked until the server-validated T7 Plus entitlement is connected.
-        return normalized.isBlank() || normalized == "free"
+        return normalized.isBlank() || normalized == "free" || T7PlusEntitlement.isActive(context, account)
     }
 
     @JvmStatic
@@ -116,7 +115,7 @@ object T7ProfileCosmetics {
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "banners"
             }
-            callback.accept(asset)
+            callback.accept(asset?.takeIf { isTierUnlocked(appContext, account, it.tier) })
         }, notifyRefresh = true)
     }
 
@@ -135,7 +134,7 @@ object T7ProfileCosmetics {
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "banners"
             }
-            if (asset == null) {
+            if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
                 callback.accept(null)
             } else {
                 T7AssetsApi.loadPreview(appContext, asset) { bitmap ->
@@ -160,7 +159,7 @@ object T7ProfileCosmetics {
                 it.path == path && it.category == "frames"
             }
             if (asset == null || !asset.isAnimated ||
-                !isTierUnlocked(appContext, asset.tier) ||
+                !isTierUnlocked(appContext, account, asset.tier) ||
                 android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
                 callback.accept(null)
             } else {

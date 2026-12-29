@@ -35,10 +35,10 @@
 ## API
 
 - POST /api/pair/start — создать ссылку привязки.
-- GET /api/pair/status?token=... — проверить привязку и один раз получить сессионный токен приложения.
+- POST /api/pair/status — проверить привязку и один раз получить сессионный токен приложения.
 - POST /api/telegram/webhook — Telegram webhook.
 - POST /api/plus/redeem — активировать код по сессионному токену приложения.
-- GET /api/plus/status?sessionToken=... — состояние и дата окончания подписки.
+- POST /api/plus/status — состояние и дата окончания подписки.
 - POST /api/admin/codes — выпустить коды.
 - POST /api/admin/revoke — отозвать код или подписку пользователя.
 - POST /api/admin/set-webhook — установить webhook.

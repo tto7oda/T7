@@ -14,6 +14,10 @@ export default async function handler(req, res) {
     const fromId = message?.from?.id;
     const chatId = message?.chat?.id;
     if (!chatId) return sendJson(res, 200, { ok: true });
+    // Pairing is deliberately limited to private chats.
+    if (message?.chat?.type !== "private" || String(chatId) !== String(fromId)) {
+      return sendJson(res, 200, { ok: true });
+    }
     const match = text.match(/^\/start(?:@\w+)?\s+pair_([A-Za-z0-9_-]{30,50})$/);
     if (!match || !fromId) {
       if (text.startsWith("/start")) {
