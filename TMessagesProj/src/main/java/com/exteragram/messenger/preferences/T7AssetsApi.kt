@@ -464,12 +464,10 @@ object T7AssetsApi {
                             item.optInt("frames_count", 1) > 1 || item.optLong("duration_ms", 0L) > 0L ||
                             item.optString("mimeType").startsWith("video/", ignoreCase = true)
                     ),
-                    staticUrl = resolvePreviewUrl(
-                        item.optString("static_fallback")
-                            .ifBlank { item.optString("staticUrl").ifBlank { item.optString("static_url") } },
-                        item.getString("url"),
-                        false
-                    ),
+                    staticUrl = item.optString("static_fallback")
+                        .ifBlank { item.optString("staticUrl").ifBlank { item.optString("static_url") } }
+                        .takeIf { it.isNotBlank() }
+                        ?.let { resolvePreviewUrl(it, item.getString("url"), false) },
                     collectionId = item.optString("collection_id").takeIf { it.isNotBlank() },
                     source = item.optString("source").ifBlank { "vercel" }
                 ))

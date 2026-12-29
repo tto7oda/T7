@@ -158,7 +158,8 @@ object T7ProfileCosmetics {
                 it.path == path && it.category == "frames"
             }
             if (asset == null || !asset.isAnimated ||
-                asset.tier.equals("free", ignoreCase = true) ||
+                (!asset.tier.equals("plus", ignoreCase = true) &&
+                    !asset.tier.equals("legendary", ignoreCase = true)) ||
                 !isTierUnlocked(appContext, asset.tier) ||
                 android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
                 callback.accept(null)
