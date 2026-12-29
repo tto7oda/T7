@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - t7/redesign-foundation
+      - t7/phase5-work
 
 permissions:
   contents: read
