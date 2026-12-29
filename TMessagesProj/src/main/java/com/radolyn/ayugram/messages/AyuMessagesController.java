@@ -281,7 +281,7 @@ public class AyuMessagesController {
     public List<HistoryEntry> getRecentDeletedHistory(long userId, int accountId) {
         ArrayList<HistoryEntry> result = new ArrayList<>();
         HashSet<String> seen = new HashSet<>();
-        for (DeletedMessageFull full : deletedMessageDao.getRecentMessages(userId, Integer.MAX_VALUE)) {
+        for (DeletedMessageFull full : deletedMessageDao.getAllRecentMessages(userId)) {
             if (full == null || full.message == null) continue;
             String key = full.message.dialogId + ":" + full.message.messageId;
             if (!seen.add(key)) continue;
