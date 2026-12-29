@@ -1,4 +1,4 @@
-import { createJson } from "../../lib/blob-store.js";
+import { createJson, listBlobs, readJson } from "../../lib/blob-store.js";
 import { sendJson, handleError, methodOnly, bodyOf, HttpError } from "../../lib/http.js";
 import { requireAdmin, newPromoCode, sha256 } from "../../lib/security.js";
 
@@ -12,6 +12,20 @@ export default async function handler(req, res) {
     const telegramUserId = String(body.telegramUserId || "").trim();
     if (!/^\d{5,16}$/.test(telegramUserId)) {
       throw new HttpError(400, "Укажите Telegram ID пользователя из списка привязанных аккаунтов");
+    }
+    const sessionResult = await listBlobs("sessions/", 150);
+    let hasActiveSession = false;
+    for (const blob of sessionResult.blobs || []) {
+      const session = await readJson(blob.pathname);
+      const value = session?.value;
+      if (String(value?.telegramUserId || "") === telegramUserId &&
+          Date.parse(value?.expiresAt || "") > Date.now()) {
+        hasActiveSession = true;
+        break;
+      }
+    }
+    if (!hasActiveSession) {
+      throw new HttpError(404, "Сначала попросите пользователя привязать Telegram-аккаунт в T7");
     }
     if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650) {
       throw new HttpError(400, "Срок должен быть от 1 до 3650 дней");
