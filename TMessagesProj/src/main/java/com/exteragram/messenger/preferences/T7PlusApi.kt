@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.UserConfig
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -191,9 +192,12 @@ object T7PlusEntitlement {
     fun isActive(context: Context, account: Int): Boolean {
         val prefs = preferences(context)
         val now = System.currentTimeMillis()
-        return prefs.getLong("expires_at_$account", 0L) > now &&
-            prefs.getLong("verified_at_$account", 0L) > 0L &&
-            now - prefs.getLong("verified_at_$account", 0L) <= CACHE_TTL_MS
+        val verifiedAt = prefs.getLong("verified_at_$account", 0L)
+        val currentUserId = UserConfig.getInstance(account).clientUserId.toString()
+        val linkedUserId = prefs.getString("telegram_user_id_$account", null)
+        return linkedUserId == currentUserId &&
+            prefs.getLong("expires_at_$account", 0L) > now &&
+            verifiedAt > 0L && now - verifiedAt <= CACHE_TTL_MS
     }
 
     fun saveStatus(context: Context, account: Int, telegramUserId: String?, active: Boolean, expiresAt: String?) {
