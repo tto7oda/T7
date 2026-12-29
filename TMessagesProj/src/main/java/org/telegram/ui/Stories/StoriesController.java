@@ -4328,7 +4328,8 @@ public class StoriesController {
         if (user == null) {
             return false;
         }
-        return user.premium;
+        return user.premium || (uid == UserConfig.getInstance(currentAccount).getClientUserId()
+                && com.radolyn.ayugram.AyuConfig.localPremium);
     }
 
     final Runnable sortStoriesRunnable;

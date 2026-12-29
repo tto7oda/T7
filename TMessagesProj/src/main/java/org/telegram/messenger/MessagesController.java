@@ -939,7 +939,14 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isPremiumUser(TLRPC.User currentUser) {
-        return currentUser != null && currentUser.premium && !isSupportUser(currentUser);
+        if (currentUser == null || isSupportUser(currentUser)) {
+            return false;
+        }
+        // Local Premium affects only this client's own account. Other users'
+        // server-provided Premium status remains untouched.
+        boolean localPremium = currentUser.id == getUserConfig().getClientUserId()
+                && com.radolyn.ayugram.AyuConfig.localPremium;
+        return currentUser.premium || localPremium;
     }
 
     public boolean didPressTranscribeButtonEnough() {
@@ -24126,7 +24133,8 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         switch (storiesEntities) {
             case "premium":
-                return user != null && user.premium;
+                return user != null && (user.premium ||
+                        (user.id == getUserConfig().getClientUserId() && com.radolyn.ayugram.AyuConfig.localPremium));
             case "enabled":
                 return true;
             default:
