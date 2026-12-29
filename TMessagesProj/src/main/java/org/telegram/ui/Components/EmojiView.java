@@ -711,7 +711,10 @@ public class EmojiView extends FrameLayout implements
 
         @Override
         public Boolean canSetAsStatus(TLRPC.Document document) {
-            if (!isPremiumEnabled()) {
+            // Emoji status is a Telegram server-side account operation. Local
+            // Premium unlocks client-side emoji features, but must not advertise
+            // an operation the Telegram account itself is not entitled to use.
+            if (!UserConfig.getInstance(currentAccount).isServerPremium()) {
                 return null;
             }
             TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
