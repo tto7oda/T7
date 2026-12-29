@@ -70,8 +70,8 @@ object T7PlusApi {
         PairingStart(json.optString("pairingToken"), json.optString("botLink"))
     }
 
-    fun pairStatus(token: String, callback: (Result<PairingStatus>) -> Unit) = runAsync(callback) {
-        val json = request("/api/pair/status", JSONObject().put("token", token))
+    fun pairStatus(token: String, deliveryKey: String, callback: (Result<PairingStatus>) -> Unit) = runAsync(callback) {
+        val json = request("/api/pair/status", JSONObject().put("token", token).put("deliveryKey", deliveryKey))
         PairingStatus(
             json.optBoolean("paired", false),
             json.optString("telegramUserId").takeIf { it.isNotBlank() && it != "null" },

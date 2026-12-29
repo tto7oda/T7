@@ -5,8 +5,11 @@ import { sha256 } from "../../lib/security.js";
 export default async function handler(req, res) {
   if (!methodOnly(req, res, "POST")) return;
   try {
-    const token = String(bodyOf(req).token || "");
+    const body = bodyOf(req);
+    const token = String(body.token || "");
+    const deliveryKey = String(body.deliveryKey || "");
     if (!token) throw new HttpError(400, "Не передан токен привязки");
+    if (!/^[a-f0-9]{32}$/i.test(deliveryKey)) throw new HttpError(400, "Не передан ключ доставки");
     const path = "pairings/" + sha256(token) + ".json";
     const record = await readJson(path);
     if (!record) throw new HttpError(404, "Ссылка привязки не найдена");
@@ -19,15 +22,27 @@ export default async function handler(req, res) {
       return;
     }
 
-    // Deliver the long-lived app session exactly once. The short pairing token
-    // remains only in the Telegram bot chat and cannot be reused as a session.
+    // A client delivery key makes the hand-off retry-safe: a lost HTTP
+    // response can be retried by the same app, while a different app cannot
+    // claim the same long-lived session.
+    const deliveryKeyHash = sha256(deliveryKey);
     let deliveredToken = null;
     const updated = await updateJson(path, current => {
       deliveredToken = null;
-      if (!current.telegramUserId || !current.sessionReady || !current.sessionToken || current.sessionTokenDeliveredAt) return undefined;
+      if (!current.telegramUserId || !current.sessionReady || !current.sessionToken) return undefined;
+      if (current.sessionTokenDeliveryKeyHash) {
+        if (current.sessionTokenDeliveryKeyHash !== deliveryKeyHash) return undefined;
+        deliveredToken = current.sessionToken;
+        return undefined;
+      }
       deliveredToken = current.sessionToken;
-      return { ...current, sessionToken: null, sessionTokenDeliveredAt: new Date().toISOString() };
+      return {
+        ...current,
+        sessionTokenDeliveryKeyHash: deliveryKeyHash,
+        sessionTokenDeliveredAt: new Date().toISOString()
+      };
     });
+    if (!deliveredToken) throw new HttpError(409, "Ссылка уже привязана к другому приложению");
     sendJson(res, 200, {
       ok: true,
       paired: true,

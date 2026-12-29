@@ -103,6 +103,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
     private val plusHandler = Handler(Looper.getMainLooper())
     private var plusPairingToken: String? = null
+    private var plusPairingDeliveryKey: String? = null
     private var plusPairingStartedAt = 0L
     private var plusPairingPoll: Runnable? = null
     private var plusStatusRefreshInFlight = false
@@ -1196,6 +1197,24 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
         if (!sessionToken.isNullOrBlank() && linkedUserId != expectedUserId) T7PlusEntitlement.clear(context, currentAccount)
         val hasSession = !sessionToken.isNullOrBlank() && linkedUserId == expectedUserId
+        val pendingToken = plusPrefs.getString("pairing_token_$currentAccount", null)
+        val pendingDeliveryKey = plusPrefs.getString("pairing_delivery_key_$currentAccount", null)
+        val pendingStartedAt = plusPrefs.getLong("pairing_started_at_$currentAccount", 0L)
+        if (hasSession && !pendingToken.isNullOrBlank()) {
+            clearPlusPairing(context)
+        } else if (!pendingToken.isNullOrBlank() && !pendingDeliveryKey.isNullOrBlank()) {
+            if (pendingStartedAt > 0L && System.currentTimeMillis() - pendingStartedAt <= 10 * 60 * 1000L) {
+                if (plusPairingPoll == null) {
+                    plusPairingToken = pendingToken
+                    plusPairingDeliveryKey = pendingDeliveryKey
+                    plusPairingStartedAt = pendingStartedAt
+                    schedulePlusPairingPoll(context, pendingToken, pendingDeliveryKey)
+                }
+            } else {
+                clearPlusPairing(context)
+                plusStatusMessage = "Ссылка привязки истекла. Создайте новую."
+            }
+        }
         val active = hasSession && T7PlusEntitlement.isActive(context, currentAccount)
         val expiry = plusPrefs.getLong("expires_at_$currentAccount", 0L)
         if (hasSession && !plusStatusRefreshInFlight && System.currentTimeMillis() - plusStatusRefreshAt > 60_000L) {
@@ -1266,21 +1285,29 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
     private fun startPlusPairing(context: Context) {
         if (plusActionInProgress) return
+        clearPlusPairing(context)
         plusActionInProgress = true
         plusStatusMessage = "Создаём одноразовую ссылку привязки…"
         screenRoot?.let { buildScreen(context, it) }
         T7PlusApi.startPairing { result ->
             plusActionInProgress = false
             result.onSuccess { pairing ->
+                val deliveryKey = java.util.UUID.randomUUID().toString().replace("-", "")
                 plusPairingToken = pairing.token
+                plusPairingDeliveryKey = deliveryKey
                 plusPairingStartedAt = System.currentTimeMillis()
+                context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit()
+                    .putString("pairing_token_$currentAccount", pairing.token)
+                    .putString("pairing_delivery_key_$currentAccount", deliveryKey)
+                    .putLong("pairing_started_at_$currentAccount", plusPairingStartedAt)
+                    .apply()
                 plusStatusMessage = "Откройте Telegram-бота. T7 автоматически дождётся подтверждения."
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pairing.botLink)))
                 } catch (_: Exception) {
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
                 }
-                schedulePlusPairingPoll(context, pairing.token)
+                schedulePlusPairingPoll(context, pairing.token, deliveryKey)
                 screenRoot?.let { buildScreen(context, it) }
             }.onFailure { error ->
                 plusStatusMessage = error.message ?: "Не удалось создать ссылку привязки"
@@ -1290,20 +1317,31 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
     }
 
-    private fun schedulePlusPairingPoll(context: Context, token: String) {
+    private fun clearPlusPairing(context: Context) {
+        plusPairingPoll?.let { plusHandler.removeCallbacks(it) }
+        plusPairingPoll = null
+        plusPairingToken = null
+        plusPairingDeliveryKey = null
+        context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit()
+            .remove("pairing_token_$currentAccount")
+            .remove("pairing_delivery_key_$currentAccount")
+            .remove("pairing_started_at_$currentAccount")
+            .apply()
+    }
+
+    private fun schedulePlusPairingPoll(context: Context, token: String, deliveryKey: String) {
         plusPairingPoll?.let { plusHandler.removeCallbacks(it) }
         lateinit var poll: Runnable
         poll = object : Runnable {
             override fun run() {
                 if (plusPairingToken != token) return
                 if (System.currentTimeMillis() - plusPairingStartedAt > 10 * 60 * 1000L) {
-                    plusPairingToken = null
-                    plusPairingPoll = null
+                    clearPlusPairing(context)
                     plusStatusMessage = "Ссылка привязки истекла. Создайте новую."
                     screenRoot?.let { buildScreen(context, it) }
                     return
                 }
-                T7PlusApi.pairStatus(token) { result ->
+                T7PlusApi.pairStatus(token, deliveryKey) { result ->
                     if (plusPairingToken != token) return@pairStatus
                     result.onSuccess { state ->
                         if (!state.paired || state.sessionToken.isNullOrBlank()) {
@@ -1312,23 +1350,20 @@ class T7PreferencesActivity @JvmOverloads constructor(
                         }
                         val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
                         if (state.telegramUserId != expectedUserId) {
-                            plusPairingToken = null
-                            plusPairingPoll = null
+                            clearPlusPairing(context)
                             plusStatusMessage = "В Telegram-боте открыт другой аккаунт. Создайте новую привязку для текущего аккаунта T7."
                             screenRoot?.let { buildScreen(context, it) }
                             return@onSuccess
                         }
                         T7PlusEntitlement.saveSession(context, currentAccount, state.sessionToken, state.telegramUserId)
-                        plusPairingToken = null
-                        plusPairingPoll = null
+                        clearPlusPairing(context)
                         plusStatusMessage = "Telegram-аккаунт успешно привязан."
                         refreshPlusStatus(context, false)
                         screenRoot?.let { buildScreen(context, it) }
                     }.onFailure { error ->
                         val message = error.message.orEmpty()
-                        if (message.contains("истекла", true) || message.contains("не найдена", true)) {
-                            plusPairingToken = null
-                            plusPairingPoll = null
+                        if (message.contains("истекла", true) || message.contains("не найдена", true) || message.contains("другому приложению", true)) {
+                            clearPlusPairing(context)
                             plusStatusMessage = message
                             screenRoot?.let { buildScreen(context, it) }
                         } else {
