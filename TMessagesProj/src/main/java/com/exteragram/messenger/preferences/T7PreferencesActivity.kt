@@ -421,10 +421,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
         ) { enabled ->
             AyuConfig.localPremium = enabled
             AyuConfig.editor.putBoolean("localPremium", enabled).apply()
-            val premiumEnabled = UserConfig.getInstance(currentAccount).isPremium
-            MessagesController.getInstance(currentAccount).updatePremium(premiumEnabled)
-            NotificationCenter.getInstance(currentAccount)
-                .postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
+            // Local Premium is a client-wide mode, so refresh every active account.
+            for (account in 0 until UserConfig.MAX_ACCOUNT_COUNT) {
+                val accountConfig = UserConfig.getInstance(account)
+                if (accountConfig.isClientActivated) {
+                    MessagesController.getInstance(account).updatePremium(accountConfig.isPremium)
+                    NotificationCenter.getInstance(account)
+                        .postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
+                }
+            }
             NotificationCenter.getGlobalInstance()
                 .postNotificationName(NotificationCenter.premiumStatusChangedGlobal)
         }
