@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - t7/phase5-work
+      - t7/plus-free-local
   workflow_dispatch:
 
 permissions:
