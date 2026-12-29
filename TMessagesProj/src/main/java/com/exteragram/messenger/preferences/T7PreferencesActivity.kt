@@ -2324,11 +2324,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
             is TLRPC.TL_messageMediaPhoto -> "Фото"
             is TLRPC.TL_messageMediaDocument -> {
                 val attributes = media.document?.attributes.orEmpty()
-                when {
+                val kind = when {
                     attributes.any { it is TLRPC.TL_documentAttributeSticker } -> "Стикер"
                     attributes.any { it is TLRPC.TL_documentAttributeVideo } -> "Видео"
                     else -> "Файл"
                 }
+                val fileName = attributes
+                    .filterIsInstance<TLRPC.TL_documentAttributeFilename>()
+                    .firstOrNull()?.file_name
+                if (!fileName.isNullOrBlank()) "$kind · $fileName" else kind
             }
             is TLRPC.TL_messageMediaWebPage -> "Ссылка"
             null -> null
