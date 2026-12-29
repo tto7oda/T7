@@ -5691,7 +5691,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.setClipChildren(false);
         // T7 banner preview is drawn behind Telegram's native profile header/avatar.
         // The selected WEBM is cached as a poster locally; animated playback is a separate renderer task.
-        if (userId != 0 && userId == getUserConfig().clientUserId) {
+        if (userId != 0) {
             t7BannerPreviewView = new ImageView(context);
             t7BannerPreviewView.setScaleType(ImageView.ScaleType.CENTER_CROP);
             t7BannerPreviewView.setClickable(false);
@@ -10539,7 +10539,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void refreshT7ProfileCosmetics() {
-        if (userId == 0 || userId != getUserConfig().clientUserId) {
+        if (userId == 0) {
             return;
         }
         final int generation = ++t7CosmeticLoadGeneration;
