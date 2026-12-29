@@ -1529,15 +1529,35 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 ))
                 tile.contentDescription = asset.name
                 preview.tag = asset.path
+                (preview.drawable as? android.graphics.drawable.Animatable)?.stop()
                 preview.setImageDrawable(null)
                 name.text = asset.name.substringBeforeLast('.')
                 val isSelected = selectedPath == asset.path
                 state.text = if (isSelected) "✓ Выбрано" else if (category == "frames") "PNG · рамка" else "WEBM · баннер"
                 state.setTextColor(if (isSelected) T7Theme.accentAt(0) else T7Theme.secondaryTextColor(context))
 
-                T7AssetsApi.loadPreview(context, asset) { bitmap ->
-                    if (bitmap != null) AndroidUtilities.runOnUIThread {
-                        if (preview.tag == asset.path) preview.setImageBitmap(bitmap)
+                if (category == "frames" && asset.isAnimated && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    T7AssetsApi.loadAnimatedPreview(context, asset) { drawable ->
+                        if (preview.tag == asset.path) {
+                            if (drawable != null) {
+                                preview.setImageDrawable(drawable)
+                                (drawable as? android.graphics.drawable.Animatable)?.start()
+                            } else {
+                                T7AssetsApi.loadPreview(context, asset) { bitmap ->
+                                    if (bitmap != null) AndroidUtilities.runOnUIThread {
+                                        if (preview.tag == asset.path) preview.setImageBitmap(bitmap)
+                                    }
+                                }
+                            }
+                        } else {
+                            (drawable as? android.graphics.drawable.Animatable)?.stop()
+                        }
+                    }
+                } else {
+                    T7AssetsApi.loadPreview(context, asset) { bitmap ->
+                        if (bitmap != null) AndroidUtilities.runOnUIThread {
+                            if (preview.tag == asset.path) preview.setImageBitmap(bitmap)
+                        }
                     }
                 }
                 tile.setOnClickListener {

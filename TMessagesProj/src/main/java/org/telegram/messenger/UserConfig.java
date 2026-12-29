@@ -604,12 +604,10 @@ public class UserConfig extends BaseController {
 
     public boolean isPremium() {
         TLRPC.User user = currentUser;
-        if (user == null) {
-            return false;
-        }
-        // Local Premium affects client-side feature gates only. Telegram still
-        // validates server-side Premium features against the account subscription.
-        return user.premium || AyuConfig.localPremium;
+        // Keep local client-side Premium active independently of whether the
+        // current-user object has finished loading. Server-side Telegram
+        // permissions are still validated by Telegram.
+        return AyuConfig.localPremium || (user != null && user.premium);
     }
 
     public Long getEmojiStatus() {
