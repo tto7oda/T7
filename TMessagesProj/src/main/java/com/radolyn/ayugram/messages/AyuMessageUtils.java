@@ -309,7 +309,7 @@ public final class AyuMessageUtils {
         } catch (Exception e) {
             filename = "message_" + message.id + "_" + System.currentTimeMillis();
         }
-        File destination = new File(directory, filename);
+        File destination = createUniqueAttachmentFile(directory, message.id, filename);
         return copyFile(source, destination) ? destination.getAbsolutePath() : null;
     }
 
@@ -340,8 +340,23 @@ public final class AyuMessageUtils {
 
         File directory = AyuMessagesController.attachmentsPath;
         if (!directory.exists() && !directory.mkdirs()) return null;
-        File destination = new File(directory, "thumb_" + message.id + "_" + System.currentTimeMillis() + ".jpg");
+        File destination = createUniqueAttachmentFile(directory, message.id, "thumb.jpg");
         return copyFile(source, destination) ? destination.getAbsolutePath() : null;
+    }
+
+    /**
+     * Give every preserved history attachment its own immutable file. Telegram
+     * documents often reuse the same original filename (for example photo.jpg),
+     * so writing directly to that name can silently overwrite an older revision.
+     */
+    private static File createUniqueAttachmentFile(File directory, int messageId, String filename) {
+        String safeName = new File(filename == null ? "attachment" : filename).getName();
+        if (TextUtils.isEmpty(safeName) || ".".equals(safeName) || "..".equals(safeName)) {
+            safeName = "attachment";
+        }
+        String prefix = messageId + "_" + System.currentTimeMillis() + "_"
+                + java.util.UUID.randomUUID().toString().substring(0, 8) + "_";
+        return new File(directory, prefix + safeName);
     }
 
     private static boolean isInsideAttachments(File file) {
