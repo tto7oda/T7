@@ -5738,7 +5738,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
+        // T7 avatar frames intentionally extend beyond the 100dp avatar bounds.
+        avatarContainer.setClipChildren(false);
+        avatarContainer.setClipToPadding(false);
         avatarGooey = new ProfileGooeyView(context);
+        avatarGooey.setClipChildren(false);
+        avatarGooey.setClipToPadding(false);
         avatarGooey.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT));
         avatarContainer2.addView(avatarGooey, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 //        avatarContainer2.addView(avatarContainer, LayoutHelper.createFrame(100, 100, Gravity.TOP | Gravity.LEFT, 64, 0, 0, 0));
@@ -10471,11 +10476,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
+        // Render the frame larger than the avatar and keep it centered around it.
+        // The parent avatar containers disable child clipping so the decorative
+        // border remains visible outside the 100dp avatar viewport.
+        final float frameScale = 1.28f;
+        final int frameWidth = Math.round(width * frameScale);
+        final int frameHeight = Math.round(height * frameScale);
         android.view.ViewGroup.LayoutParams raw = t7AssetFrameView.getLayoutParams();
-        if (raw != null && (raw.width != width || raw.height != height)) {
-            raw.width = width;
-            raw.height = height;
-            t7AssetFrameView.setLayoutParams(raw);
+        if (raw instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) raw;
+            if (lp.width != frameWidth || lp.height != frameHeight || lp.gravity != Gravity.CENTER) {
+                lp.width = frameWidth;
+                lp.height = frameHeight;
+                lp.gravity = Gravity.CENTER;
+                t7AssetFrameView.setLayoutParams(lp);
+            }
+        } else if (raw == null || raw.width != frameWidth || raw.height != frameHeight) {
+            t7AssetFrameView.setLayoutParams(new FrameLayout.LayoutParams(
+                frameWidth, frameHeight, Gravity.CENTER
+            ));
         }
         t7AssetFrameView.setScaleType(ImageView.ScaleType.FIT_XY);
         t7AssetFrameView.setScaleX(1f);
