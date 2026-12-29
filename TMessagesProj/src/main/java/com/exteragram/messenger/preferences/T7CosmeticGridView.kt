@@ -73,7 +73,8 @@ class T7CosmeticGridView(
                 locked -> "🔒 T7 Plus · разблокировать"
                 tier == "legendary" -> "LEGENDARY" + if (isSelected) " · ✓ Выбрано" else ""
                 tier == "plus" -> "PLUS" + if (isSelected) " · ✓ Выбрано" else ""
-                tier == "free" -> "FREE · Анимация в T7 Plus" + if (isSelected) " · ✓" else ""
+                tier == "free" -> (if (asset.isAnimated) "FREE · АНИМИРОВАННАЯ" else "FREE · STATIC") +
+                    if (isSelected) " · ✓" else ""
                 else -> (if (asset.isAnimated) "▶ ANIMATED" else "STATIC") +
                     if (isSelected) " · ✓ Выбрано" else if (category == "frames") " · рамка" else " · 16:9"
             }

@@ -1109,15 +1109,21 @@ class T7PreferencesActivity @JvmOverloads constructor(
         hero.addView(text(context, "Эксклюзивная косметика и расширенное оформление без изменения обычных функций Telegram.",
             12f, T7Theme.secondaryTextColor(context), false))
 
-        section(context, content, "ДОСТУП ДЛЯ ТЕСТИРОВЩИКОВ")
+        section(context, content, "ПОДПИСКА И АКТИВАЦИЯ")
         val access = card(context, content)
-        val plusEnabled = preferences.getBoolean("t7_plus_enabled", false)
-        switchRow(context, access, "T7 Plus (тест)",
-            "Включает Plus- и Legendary-косметику на этом устройстве. Серверный статус и оплату не меняет.",
-            plusEnabled) { enabled ->
-                preferences.edit().putBoolean("t7_plus_enabled", enabled).apply()
-                screenRoot?.let { buildScreen(context, it) }
-            }
+        access.addView(text(
+            context,
+            "Оплата T7 Plus подтверждается вручную. После подтверждения администратор выдаёт персональный промокод, привязанный к Telegram-аккаунту.",
+            13f,
+            T7Theme.secondaryTextColor(context),
+            false
+        ).apply { setPadding(0, dp(4f), 0, dp(8f)) })
+        access.addView(text(
+            "Активация промокода · В разработке",
+            12f,
+            T7DesignSystem.accent(context),
+            true
+        ))
 
         section(context, content, "ЧТО ВОЙДЁТ В T7 PLUS")
         val features = card(context, content)
@@ -1150,6 +1156,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val mime = context.contentResolver.getType(uri).orEmpty()
         if (!mime.startsWith("image/") && !mime.startsWith("video/")) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Поддерживаются только изображения и видео").show()
+            return
+        }
+        if (mime.startsWith("video/") || mime.equals("image/gif", ignoreCase = true)) {
+            BulletinFactory.of(this).createSimpleBulletin(
+                R.raw.error,
+                "Анимированные баннеры доступны после активации T7 Plus"
+            ).show()
             return
         }
         try {
@@ -1402,7 +1415,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
-            preferences.getBoolean("t7_plus_enabled", false),
+            false,
             { navigate("plus") }
         ) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)

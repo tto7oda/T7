@@ -21,9 +21,8 @@ private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
 object T7ProfileCosmetics {
     private fun isTierUnlocked(context: Context, tier: String): Boolean {
         val normalized = tier.lowercase(java.util.Locale.ROOT)
-        return normalized.isBlank() || normalized == "free" ||
-            context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-                .getBoolean("t7_plus_enabled", false)
+        // Paid tiers stay locked until the server-validated T7 Plus entitlement is connected.
+        return normalized.isBlank() || normalized == "free"
     }
 
     @JvmStatic
@@ -39,7 +38,10 @@ object T7ProfileCosmetics {
         val mime = appContext.contentResolver.getType(uri)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
             ?: ""
-        if (mime.startsWith("image/") || mime.startsWith("video/")) {
+        val animatedMedia = mime.startsWith("video/") || mime.equals("image/gif", ignoreCase = true)
+        if (animatedMedia) {
+            callback.accept(null)
+        } else if (mime.startsWith("image/")) {
             callback.accept(T7LocalBanner(value, mime))
         } else {
             callback.accept(null)
