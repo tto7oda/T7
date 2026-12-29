@@ -1,6 +1,9 @@
 package com.exteragram.messenger.preferences
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
 import org.json.JSONObject
 import org.telegram.messenger.AndroidUtilities
 import java.net.HttpURLConnection
@@ -10,6 +13,11 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 object T7PlusApi {
     private const val BASE_URL = "https://t7-plus-api-tt-o7o-da.vercel.app"
@@ -89,8 +97,77 @@ object T7PlusApi {
 
 object T7PlusEntitlement {
     private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
+    private const val KEY_ALIAS = "t7_plus_session_v1"
+
     private fun preferences(context: Context) =
         context.applicationContext.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
+
+    private fun sessionKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .setKeySize(256)
+                .build()
+        )
+        return generator.generateKey()
+    }
+
+    private fun encryptSessionToken(value: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, sessionKey())
+        val encrypted = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv + encrypted, Base64.NO_WRAP)
+    }
+
+    private fun decryptSessionToken(value: String): String {
+        val data = Base64.decode(value, Base64.NO_WRAP)
+        require(data.size > 12) { "Invalid T7 Plus session token" }
+        val iv = data.copyOfRange(0, 12)
+        val payload = data.copyOfRange(12, data.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, sessionKey(), GCMParameterSpec(128, iv))
+        return String(cipher.doFinal(payload), Charsets.UTF_8)
+    }
+
+    fun saveSession(context: Context, account: Int, sessionToken: String, telegramUserId: String?) {
+        val editor = preferences(context).edit()
+            .putString("session_token_enc_$account", encryptSessionToken(sessionToken))
+        if (!telegramUserId.isNullOrBlank()) editor.putString("telegram_user_id_$account", telegramUserId)
+        editor.remove("session_token_$account").apply()
+    }
+
+    fun getSessionToken(context: Context, account: Int): String? {
+        val prefs = preferences(context)
+        val encrypted = prefs.getString("session_token_enc_$account", null)
+        if (!encrypted.isNullOrBlank()) {
+            return try {
+                decryptSessionToken(encrypted)
+            } catch (_: Exception) {
+                clear(context, account)
+                null
+            }
+        }
+        // Migrate early test builds that stored the bearer token in plain preferences.
+        val legacy = prefs.getString("session_token_$account", null)
+        if (!legacy.isNullOrBlank()) {
+            return try {
+                saveSession(context, account, legacy, prefs.getString("telegram_user_id_$account", null))
+                legacy
+            } catch (_: Exception) {
+                clear(context, account)
+                null
+            }
+        }
+        return null
+    }
 
     fun isActive(context: Context, account: Int): Boolean {
         val prefs = preferences(context)
@@ -111,6 +188,7 @@ object T7PlusEntitlement {
 
     fun clear(context: Context, account: Int) {
         preferences(context).edit()
+            .remove("session_token_enc_$account")
             .remove("session_token_$account")
             .remove("telegram_user_id_$account")
             .remove("expires_at_$account")

@@ -1191,7 +1191,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             12f, T7Theme.secondaryTextColor(context), false))
 
         val plusPrefs = context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
-        val sessionToken = plusPrefs.getString("session_token_$currentAccount", null)
+        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
         val linkedUserId = plusPrefs.getString("telegram_user_id_$currentAccount", null)
         val expectedUserId = UserConfig.getInstance(currentAccount).clientUserId.toString()
         if (!sessionToken.isNullOrBlank() && linkedUserId != expectedUserId) T7PlusEntitlement.clear(context, currentAccount)
@@ -1318,10 +1318,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                             screenRoot?.let { buildScreen(context, it) }
                             return@onSuccess
                         }
-                        context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE).edit()
-                            .putString("session_token_$currentAccount", state.sessionToken)
-                            .putString("telegram_user_id_$currentAccount", state.telegramUserId)
-                            .apply()
+                        T7PlusEntitlement.saveSession(context, currentAccount, state.sessionToken, state.telegramUserId)
                         plusPairingToken = null
                         plusPairingPoll = null
                         plusStatusMessage = "Telegram-аккаунт успешно привязан."
@@ -1348,7 +1345,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun refreshPlusStatus(context: Context, showNotice: Boolean) {
         if (plusStatusRefreshInFlight) return
         val prefs = context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
-        val sessionToken = prefs.getString("session_token_$currentAccount", null)
+        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
         if (sessionToken.isNullOrBlank()) {
             plusStatusMessage = "Сначала привяжите Telegram-аккаунт."
             if (showNotice) BulletinFactory.of(this).createSimpleBulletin(R.raw.error, plusStatusMessage!!).show()
@@ -1388,8 +1385,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
         if (plusActionInProgress) return
-        val sessionToken = context.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
-            .getString("session_token_$currentAccount", null)
+        val sessionToken = T7PlusEntitlement.getSessionToken(context, currentAccount)
         if (sessionToken.isNullOrBlank()) {
             BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Сначала привяжите Telegram-аккаунт").show()
             return
