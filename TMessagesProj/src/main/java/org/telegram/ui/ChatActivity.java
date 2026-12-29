@@ -47012,6 +47012,10 @@ public class ChatActivity extends BaseFragment implements
             row.setTextAndIcon(getT7HistoryDialogTitle(entry.message.dialog_id) + " · " + (edited ? "Изменено" : "Удалено"),
                     edited ? R.drawable.msg_edit : R.drawable.msg_delete);
             row.setSubtext(getT7HistoryDate(entry.eventDate) + " · " + getT7HistoryMediaLabel(entry.message) + " · " + getT7HistoryPreview(entry.message));
+            int historyTint = edited
+                    ? getThemedColor(Theme.key_actionBarDefaultSubmenuItem)
+                    : T7Theme.INSTANCE.dangerColor(context);
+            row.setColors(historyTint, historyTint);
             row.setMultiline(true);
             row.setItemHeight(72);
             row.setOnClickListener(v -> openT7HistoryDetail(entries.get(entryIndex)));

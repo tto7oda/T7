@@ -2,11 +2,8 @@ name: T7 Android Build
 # Build validation after the launcher icon path-case fix.
 
 on:
+  # Builds stay manual while the six requested fixes are being implemented.
   workflow_dispatch:
-  push:
-    branches:
-      - t7/redesign-foundation
-      - t7/phase5-work
 
 permissions:
   contents: read
