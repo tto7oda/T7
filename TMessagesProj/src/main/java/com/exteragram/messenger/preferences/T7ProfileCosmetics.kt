@@ -19,6 +19,16 @@ private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
  * the profile does not trigger a fresh download after the first visit.
  */
 object T7ProfileCosmetics {
+    private fun getSelectedValue(context: Context, account: Int, userId: Long, name: String): String? {
+        val key = "profile_${account}_${userId}_$name"
+        val current = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE)
+        current.getString(key, null)?.let { return it }
+        val legacyValue = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+            .getString(key, null) ?: return null
+        current.edit().putString(key, legacyValue).apply()
+        return legacyValue
+    }
+
     private fun isTierUnlocked(context: Context, account: Int, tier: String): Boolean {
         val normalized = tier.lowercase(java.util.Locale.ROOT)
         return normalized.isBlank() || normalized == "free" || T7PlusEntitlement.isActive(context, account)
@@ -27,8 +37,7 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val value = prefs.getString("profile_${account}_${userId}_custom_banner_uri", null)
+        val value = getSelectedValue(appContext, account, userId, "custom_banner_uri")
         if (value.isNullOrBlank()) {
             callback.accept(null)
             return
@@ -103,8 +112,7 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadBannerAsset(context: Context, account: Int, userId: Long, callback: Consumer<T7RemoteAsset?>) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val path = prefs.getString("profile_${account}_${userId}_banner_asset", null)
+        val path = getSelectedValue(appContext, account, userId, "banner_asset")
         if (path.isNullOrBlank()) {
             callback.accept(null)
             return
@@ -122,8 +130,7 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadBannerPreview(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val path = prefs.getString("profile_${account}_${userId}_banner_asset", null)
+        val path = getSelectedValue(appContext, account, userId, "banner_asset")
         if (path.isNullOrBlank()) {
             callback.accept(null)
             return
@@ -147,8 +154,7 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadFrameAnimation(context: Context, account: Int, userId: Long, callback: Consumer<android.graphics.drawable.Drawable?>) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val path = prefs.getString("profile_${account}_${userId}_frame_asset", null)
+        val path = getSelectedValue(appContext, account, userId, "frame_asset")
         if (path.isNullOrBlank()) {
             callback.accept(null)
             return
@@ -173,8 +179,7 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadFrame(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
-        val prefs = appContext.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
-        val path = prefs.getString("profile_${account}_${userId}_frame_asset", null)
+        val path = getSelectedValue(appContext, account, userId, "frame_asset")
         if (path.isNullOrBlank()) {
             callback.accept(null)
             return
