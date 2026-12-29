@@ -277,6 +277,25 @@ public class AyuMessagesController {
         }
     }
 
+    /** Returns every saved deleted message, without mixing edited-message revisions. */
+    public List<HistoryEntry> getRecentDeletedHistory(long userId, int accountId) {
+        ArrayList<HistoryEntry> result = new ArrayList<>();
+        HashSet<String> seen = new HashSet<>();
+        for (DeletedMessageFull full : deletedMessageDao.getRecentMessages(userId, Integer.MAX_VALUE)) {
+            if (full == null || full.message == null) continue;
+            String key = full.message.dialogId + ":" + full.message.messageId;
+            if (!seen.add(key)) continue;
+            TLRPC.Message message = new TLRPC.TL_message();
+            AyuMessageUtils.map(full.message, message, accountId);
+            AyuMessageUtils.mapMedia(full.message, message);
+            message.date = full.message.entityCreateDate;
+            message.edit_hide = true;
+            result.add(new HistoryEntry(message, 0, full.message.entityCreateDate));
+        }
+        result.sort((a, b) -> Integer.compare(b.eventDate, a.eventDate));
+        return result;
+    }
+
     public List<HistoryEntry> getRecentHistory(long userId, int accountId, int limit) {
         ArrayList<HistoryEntry> result = new ArrayList<>();
         HashSet<String> seen = new HashSet<>();
