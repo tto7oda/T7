@@ -636,7 +636,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     } else {
                         val historyCard = card(context, content)
                         entries.forEach { entry ->
-                            val edited = entry.eventType == 1
                             actionRow(
                                 context,
                                 historyCard,
