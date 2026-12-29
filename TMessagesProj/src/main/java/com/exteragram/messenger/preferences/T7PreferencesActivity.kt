@@ -1241,7 +1241,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         } catch (_: Exception) {
             // Some document providers grant a temporary read permission only.
         }
-        preferences.edit()
+        cosmeticPreferences.edit()
             .putString(profileCosmeticKey("custom_banner_uri"), uri.toString())
             .remove(profileCosmeticKey("banner_asset"))
             .apply()
