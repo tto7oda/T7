@@ -862,28 +862,30 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void updatePremium(boolean premium) {
-        if (dialogFilters.isEmpty()) {
-            return;
-        }
-        if (!premium) {
-            if (!dialogFilters.get(0).isDefault()) {
-                for (int i = 1; i < dialogFilters.size(); i++) {
-                    if (dialogFilters.get(i).isDefault()) {
-                        DialogFilter defaultFilter = dialogFilters.remove(i);
-                        dialogFilters.add(0, defaultFilter);
-                        break;
+        if (!dialogFilters.isEmpty()) {
+            if (!premium) {
+                if (!dialogFilters.get(0).isDefault()) {
+                    for (int i = 1; i < dialogFilters.size(); i++) {
+                        if (dialogFilters.get(i).isDefault()) {
+                            DialogFilter defaultFilter = dialogFilters.remove(i);
+                            dialogFilters.add(0, defaultFilter);
+                            break;
+                        }
                     }
                 }
+                lockFiltersInternal();
+            } else {
+                for (int i = 0; i < dialogFilters.size(); i++) {
+                    dialogFilters.get(i).locked = false;
+                }
             }
-            lockFiltersInternal();
-        } else {
-            for (int i = 0; i < dialogFilters.size(); i++) {
-                dialogFilters.get(i).locked = false;
-            }
-        }
 
-        getMessagesStorage().saveDialogFiltersOrder();
-        getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+            getMessagesStorage().saveDialogFiltersOrder();
+            getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
+        }
+        // Story UI also caches Premium-dependent capabilities. Refresh it even
+        // before dialog filters have finished loading, so Local Premium takes
+        // effect immediately after the user changes the setting.
         getStoriesController().onPremiumChanged();
     }
 
@@ -9482,7 +9484,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 } else {
                     markDialogMessageAsDeleted(dialogId, messages);
                 }
-                getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, forAll, 0, topicId);
+                // Preserve the message before removing it from local storage.
+                // The history hook itself checks the per-account/per-chat setting.
+                getMessagesStorage().markMessagesAsDeleted(dialogId, messages, true, forAll, 0, topicId, true);
                 getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, messages, null);
             }
             getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, messages, channelId, scheduled, false, movedToScheduled, movedToScheduledMessageId);

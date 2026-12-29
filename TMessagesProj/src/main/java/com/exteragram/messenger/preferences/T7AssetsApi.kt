@@ -45,7 +45,8 @@ data class T7RemoteAsset @JvmOverloads constructor(
             format.equals("gif", ignoreCase = true) ||
             (framesCount ?: 0) > 1 || (durationMs ?: 0L) > 0L ||
             mimeType.startsWith("video/", ignoreCase = true) ||
-            mimeType.equals("image/gif", ignoreCase = true)
+            mimeType.equals("image/gif", ignoreCase = true) ||
+            !staticUrl.isNullOrBlank()
 }
 
 object T7AssetsApi {
@@ -363,12 +364,18 @@ object T7AssetsApi {
                     item.optInt("frames_count") else null
                 val durationMs = if (item.has("duration_ms") && !item.isNull("duration_ms"))
                     item.optLong("duration_ms") else null
-                val previewPath = item.optString("preview")
-                    .ifBlank { if (format.equals("webp_anim", ignoreCase = true) || (framesCount ?: 0) > 1) {
-                        val stem = assetPath.substringBeforeLast('.', assetPath)
-                        "${stem}_prev.webp"
-                    } else "" }
                 val staticPath = item.optString("static_fallback")
+                val previewPath = item.optString("preview")
+                    .ifBlank {
+                        when {
+                            staticPath.isNotBlank() -> staticPath
+                            format.equals("webp_anim", ignoreCase = true) || (framesCount ?: 0) > 1 -> {
+                                val stem = assetPath.substringBeforeLast('.', assetPath)
+                                "${stem}_prev.webp"
+                            }
+                            else -> ""
+                        }
+                    }
                 val sizeBytes = when {
                     item.has("size_bytes") -> item.optLong("size_bytes")
                     item.has("size_kb") -> item.optLong("size_kb") * 1024L

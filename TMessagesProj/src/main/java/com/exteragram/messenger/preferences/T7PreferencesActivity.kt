@@ -86,6 +86,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private val cardGlassBackgrounds = mutableListOf<BlurredBackgroundDrawable>()
     private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
+    private var pageEnterFromBack = false
     private var ghostOptionsExpanded = false
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
@@ -156,6 +157,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun goBack() {
         if (pageStack.isNotEmpty()) {
             currentPage = pageStack.removeAt(pageStack.lastIndex)
+            pageEnterFromBack = true
             screenRoot?.let { buildScreen(context, it) }
         } else {
             finishFragment()
@@ -367,6 +369,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun animatePageIn(view: View) {
+        val fromBack = pageEnterFromBack
+        pageEnterFromBack = false
         if (!T7DesignSystem.animationsEnabled(view.context)) {
             view.alpha = 1f
             view.translationX = 0f
@@ -374,7 +378,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
         view.animate().cancel()
         view.alpha = 0.96f
-        view.translationX = dp(10f).toFloat()
+        view.translationX = dp(if (fromBack) -10f else 10f).toFloat()
         view.animate().alpha(1f).translationX(0f)
             .setDuration(T7DesignSystem.Motion.standard).start()
         val root = view as? ViewGroup ?: return

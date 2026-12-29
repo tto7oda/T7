@@ -123,10 +123,15 @@ class T7CosmeticGridView(
                                 if (holder.preview.isAttachedToWindow) it.start()
                             }
                         } else {
-                            T7AssetsApi.loadPreview(context, asset, ::showPreview)
+                            T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
                         }
                     }
                 }
+            } else if (asset.isAnimated) {
+                // Older Android versions cannot decode animated WebP. Use the
+                // catalog's explicit static fallback instead of decoding the
+                // first frame of the original animation file.
+                T7AssetsApi.loadStaticFallback(context, asset, ::showPreview)
             } else {
                 T7AssetsApi.loadPreview(context, asset, ::showPreview)
             }
