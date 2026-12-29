@@ -20,11 +20,17 @@ export default async function handler(req, res) {
     const codeRecord = await readJson(codePath);
     if (!codeRecord) throw new HttpError(404, "Промокод не найден");
     const initial = codeRecord.value;
+    if (initial.boundTelegramUserId && String(initial.boundTelegramUserId) !== userId) {
+      throw new HttpError(403, "Этот промокод выпущен для другого Telegram-аккаунта");
+    }
     if (initial.revokedAt) throw new HttpError(410, "Промокод отозван");
     if (initial.expiresAt && Date.parse(initial.expiresAt) <= Date.now()) throw new HttpError(410, "Срок действия промокода истёк");
     if (initial.redeemedBy && String(initial.redeemedBy) !== userId) throw new HttpError(409, "Промокод уже активирован другим аккаунтом");
 
     const claimed = await updateJson(codePath, current => {
+      if (current.boundTelegramUserId && String(current.boundTelegramUserId) !== userId) {
+        throw new HttpError(403, "Этот промокод выпущен для другого Telegram-аккаунта");
+      }
       if (current.revokedAt) throw new HttpError(410, "Промокод отозван");
       if (current.expiresAt && Date.parse(current.expiresAt) <= Date.now()) throw new HttpError(410, "Срок действия промокода истёк");
       if (current.redeemedBy && String(current.redeemedBy) !== userId) throw new HttpError(409, "Промокод уже активирован другим аккаунтом");

@@ -9,6 +9,10 @@ export default async function handler(req, res) {
     const body = bodyOf(req);
     const durationDays = Number(body.durationDays);
     const count = Number(body.count || 1);
+    const telegramUserId = String(body.telegramUserId || "").trim();
+    if (!/^\d{5,16}$/.test(telegramUserId)) {
+      throw new HttpError(400, "Укажите Telegram ID пользователя из списка привязанных аккаунтов");
+    }
     if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 3650) {
       throw new HttpError(400, "Срок должен быть от 1 до 3650 дней");
     }
@@ -27,6 +31,7 @@ export default async function handler(req, res) {
         try {
           await createJson("codes/" + sha256(code) + ".json", {
             durationDays,
+            boundTelegramUserId: telegramUserId,
             createdAt: new Date().toISOString(),
             expiresAt: expiry.toISOString(),
             redeemedAt: null,
@@ -42,7 +47,7 @@ export default async function handler(req, res) {
       }
       if (!saved) throw new Error("Не удалось создать уникальный промокод");
     }
-    sendJson(res, 200, { ok: true, durationDays, expiresAt: expiry.toISOString(), codes: created });
+    sendJson(res, 200, { ok: true, durationDays, boundTelegramUserId: telegramUserId, expiresAt: expiry.toISOString(), codes: created });
   } catch (error) {
     handleError(res, error);
   }

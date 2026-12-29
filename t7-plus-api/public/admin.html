@@ -31,6 +31,8 @@ small{color:#92a7a4}
 </section>
 <section>
 <h2>Выпустить промокоды</h2>
+<label>Telegram ID пользователя (из списка привязанных аккаунтов)</label>
+<input id="telegramUserId" inputmode="numeric" placeholder="Например, 123456789" required>
 <label>Срок подписки, дней</label>
 <select id="duration"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="180">180 дней</option><option value="365">365 дней</option></select>
 <label>Количество кодов</label>
@@ -72,8 +74,10 @@ $("create").onclick=async()=>{
  $("created").textContent="Создаём...";
  try{
   const expiry=$("codeExpiry").value;
-  const result=await call("/api/admin/codes",{durationDays:Number($("duration").value),count:Number($("count").value),expiresAt:expiry?new Date(expiry+"T23:59:59").toISOString():undefined});
-  $("created").textContent=result.codes.join("\n")+"\n\nСрок подписки: "+result.durationDays+" дней\nКод действителен до: "+new Date(result.expiresAt).toLocaleString("ru-RU");
+  const telegramUserId=$("telegramUserId").value.trim();
+  if(!/^\d{5,16}$/.test(telegramUserId))throw new Error("Укажите Telegram ID из списка привязанных аккаунтов");
+  const result=await call("/api/admin/codes",{telegramUserId,durationDays:Number($("duration").value),count:Number($("count").value),expiresAt:expiry?new Date(expiry+"T23:59:59").toISOString():undefined});
+  $("created").textContent=result.codes.join("\n")+"\n\nTelegram ID: "+result.boundTelegramUserId+"\nСрок подписки: "+result.durationDays+" дней\nКод действителен до: "+new Date(result.expiresAt).toLocaleString("ru-RU");
  }catch(error){$("created").textContent=error.message;}
 };
 $("revokeCodeButton").onclick=async()=>{
@@ -88,7 +92,7 @@ $("refreshUsers").onclick=async()=>{
   const response=await fetch("/api/admin/users",{headers:{"Authorization":"Bearer "+token}});
   const result=await response.json();
   if(!response.ok||!result.ok)throw new Error(result.error||"Ошибка загрузки");
-  $("users").textContent=result.users.map(u=>(u.active?"АКТИВНА":"НЕ АКТИВНА")+" · ID "+u.telegramUserId+" · до "+(u.expiresAt?new Date(u.expiresAt).toLocaleString("ru-RU"):"—")).join("\n")||"Подписок пока нет.";
+  $("users").textContent=result.users.map(u=>(u.active?"АКТИВНА":u.paired?"ПРИВЯЗАНА БЕЗ ПОДПИСКИ":"НЕ АКТИВНА")+" · ID "+u.telegramUserId+" · до "+(u.expiresAt?new Date(u.expiresAt).toLocaleString("ru-RU"):"—")).join("\n")||"Привязанных аккаунтов пока нет.";
  }catch(error){$("users").textContent=error.message;}
 };
 $("revokeUserButton").onclick=async()=>{
