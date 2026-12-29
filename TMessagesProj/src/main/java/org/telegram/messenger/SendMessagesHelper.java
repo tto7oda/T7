@@ -4053,6 +4053,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 if (callback != null) {
                     AndroidUtilities.runOnUIThread(callback);
                 }
+            } else if (error != null) {
+                // Reactions are applied optimistically in ChatActivity. Do not silently
+                // hide a server rejection: surface the actual Telegram error so the
+                // user can distinguish Premium restrictions from unavailable reactions.
+                AndroidUtilities.runOnUIThread(() ->
+                    AlertsCreator.processError(currentAccount, error, parentFragment, req)
+                );
             }
         });
     }

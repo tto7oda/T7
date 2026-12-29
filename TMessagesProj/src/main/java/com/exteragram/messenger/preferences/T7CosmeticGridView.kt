@@ -89,6 +89,15 @@ class T7CosmeticGridView(
             cell.background = T7DesignSystem.glassCard(context, elevated = isSelected)
             cell.elevation = AndroidUtilities.dp(if (isSelected) 4f else 1.5f).toFloat()
             cell.contentDescription = "${holder.name.text}, ${if (isSelected) "выбрано" else "не выбрано"}"
+            // The grid owns selection: without this listener the preview cards were
+            // visible but tapping them never reached the profile-cosmetics callback.
+            cell.setOnClickListener {
+                if (locked) {
+                    onOpenPlus()
+                } else {
+                    onSelect(asset)
+                }
+            }
             fun showPreview(bitmap: android.graphics.Bitmap?) {
                 AndroidUtilities.runOnUIThread {
                     // A recycled cell may now represent another asset. Never paint
