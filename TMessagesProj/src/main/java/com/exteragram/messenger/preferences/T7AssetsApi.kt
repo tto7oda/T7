@@ -45,8 +45,7 @@ data class T7RemoteAsset @JvmOverloads constructor(
             format.equals("gif", ignoreCase = true) ||
             (framesCount ?: 0) > 1 || (durationMs ?: 0L) > 0L ||
             mimeType.startsWith("video/", ignoreCase = true) ||
-            mimeType.equals("image/gif", ignoreCase = true) ||
-            !staticUrl.isNullOrBlank()
+            mimeType.equals("image/gif", ignoreCase = true)
 }
 
 object T7AssetsApi {
