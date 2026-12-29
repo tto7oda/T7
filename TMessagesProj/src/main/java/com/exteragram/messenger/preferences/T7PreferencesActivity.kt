@@ -1119,6 +1119,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             false
         ).apply { setPadding(0, dp(4f), 0, dp(8f)) })
         access.addView(text(
+            context,
             "Активация промокода · В разработке",
             12f,
             T7DesignSystem.accent(context),
