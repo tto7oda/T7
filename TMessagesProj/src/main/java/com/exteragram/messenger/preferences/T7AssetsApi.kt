@@ -652,7 +652,13 @@ object T7AssetsApi {
                     }
                     if (file.exists() && file.length() > 0L) {
                         file.setLastModified(System.currentTimeMillis())
-                        drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file))
+                        drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(file)).also { decoded ->
+                            // AnimatedImageDrawable defaults to a single play. Profile frames
+                            // are looping cosmetics, so keep them moving while their view is attached.
+                            if (decoded is android.graphics.drawable.AnimatedImageDrawable) {
+                                decoded.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
+                            }
+                        }
                         trimAnimatedPreviewCache(directory)
                     }
                 } catch (_: Throwable) {
