@@ -46984,8 +46984,10 @@ public class ChatActivity extends BaseFragment implements
         Context context = getContext();
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(T7Theme.INSTANCE.backgroundColor(context));
         ActionBarMenuSubItem back = new ActionBarMenuSubItem(context, true, false, themeDelegate);
         back.setTextAndIcon("Назад · История сообщений", R.drawable.msg_arrow_back);
+        back.setColors(T7Theme.INSTANCE.primaryTextColor(context), T7Theme.INSTANCE.primaryTextColor(context));
         back.setItemHeight(44);
         back.setOnClickListener(v -> headerItem.getPopupLayout().getSwipeBack().closeForeground());
         root.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -47016,6 +47018,7 @@ public class ChatActivity extends BaseFragment implements
                     ? getThemedColor(Theme.key_actionBarDefaultSubmenuItem)
                     : T7Theme.INSTANCE.dangerColor(context);
             row.setColors(historyTint, historyTint);
+            row.setSubtextColor(T7Theme.INSTANCE.secondaryTextColor(context));
             row.setMultiline(true);
             row.setItemHeight(72);
             row.setOnClickListener(v -> openT7HistoryDetail(entries.get(entryIndex)));
@@ -47046,7 +47049,7 @@ public class ChatActivity extends BaseFragment implements
         }
         body.setText(details.toString());
         body.setTextSize(14);
-        body.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+        body.setTextColor(T7Theme.INSTANCE.primaryTextColor(context));
         body.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(16), AndroidUtilities.dp(18), AndroidUtilities.dp(20));
         body.setTextIsSelectable(true);
         root.addView(body, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -47060,7 +47063,7 @@ public class ChatActivity extends BaseFragment implements
                 TextView heading = new TextView(context);
                 heading.setText("Предыдущие версии");
                 heading.setTextSize(14);
-                heading.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+                heading.setTextColor(T7Theme.INSTANCE.primaryTextColor(context));
                 heading.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(12), AndroidUtilities.dp(18), AndroidUtilities.dp(6));
                 root.addView(heading, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 for (int i = 0; i < revisions.size(); i++) {
@@ -47077,7 +47080,7 @@ public class ChatActivity extends BaseFragment implements
                     TextView previous = new TextView(context);
                     previous.setText(getT7HistoryDate((int) revision.entityCreateDate) + "\n" + revisionContent);
                     previous.setTextSize(13);
-                    previous.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
+                    previous.setTextColor(T7Theme.INSTANCE.secondaryTextColor(context));
                     previous.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(8));
                     previous.setTextIsSelectable(true);
                     root.addView(previous, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
