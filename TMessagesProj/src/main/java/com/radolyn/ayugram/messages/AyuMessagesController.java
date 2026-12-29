@@ -293,7 +293,7 @@ public class AyuMessagesController {
         }
         for (EditedMessage revision : editedMessageDao.getRecentRevisions(userId, limit)) {
             if (revision == null) continue;
-            String key = "edited:" + revision.dialogId + ":" + revision.messageId + ":" + revision.entityCreateDate;
+            String key = "edited:" + revision.fakeId;
             if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(revision, message, accountId);
@@ -323,7 +323,7 @@ public class AyuMessagesController {
         }
         for (EditedMessage revision : editedMessageDao.getRecentRevisionsForDialog(userId, dialogId, limit)) {
             if (revision == null) continue;
-            String key = "edited:" + revision.messageId + ":" + revision.entityCreateDate;
+            String key = "edited:" + revision.fakeId;
             if (!seen.add(key)) continue;
             TLRPC.Message message = new TLRPC.TL_message();
             AyuMessageUtils.map(revision, message, accountId);

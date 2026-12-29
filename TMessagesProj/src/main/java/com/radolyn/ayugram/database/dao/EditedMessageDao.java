@@ -18,7 +18,7 @@ import java.util.List;
 
 @Dao
 public interface EditedMessageDao {
-    @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId ORDER BY entityCreateDate")
+    @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId ORDER BY entityCreateDate, fakeId")
     List<EditedMessage> getAllRevisions(long userId, long dialogId, long messageId);
 
     @Query("UPDATE editedmessage SET mediaPath = :newPath WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId AND mediaPath = :oldPath")
@@ -36,7 +36,7 @@ public interface EditedMessageDao {
     @Query("SELECT * FROM editedmessage WHERE userId = :userId AND entityCreateDate > :fromDate ORDER BY entityCreateDate LIMIT 50 OFFSET :offset")
     List<EditedMessage> getForSync(long userId, long fromDate, int offset);
 
-    @Query("SELECT * FROM editedmessage WHERE userId = :userId ORDER BY entityCreateDate DESC LIMIT :limit")
+    @Query("SELECT * FROM editedmessage WHERE userId = :userId ORDER BY entityCreateDate DESC, fakeId DESC LIMIT :limit")
     List<EditedMessage> getRecentRevisions(long userId, int limit);
 
     @Query("SELECT * FROM editedmessage WHERE userId = :userId AND dialogId = :dialogId ORDER BY entityCreateDate DESC LIMIT :limit")
