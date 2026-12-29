@@ -76,8 +76,31 @@ class T7PreferencesActivity @JvmOverloads constructor(
         context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
     }
 
+    private val cosmeticPreferences by lazy {
+        context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE)
+    }
+
     private fun profileCosmeticKey(name: String): String =
         "profile_${currentAccount}_${UserConfig.getInstance(currentAccount).clientUserId}_$name"
+
+    private fun migrateProfileCosmetics() {
+        val names = listOf("frame_asset", "banner_asset", "custom_banner_uri", "banner_scale", "banner_x", "banner_y")
+        val editor = cosmeticPreferences.edit()
+        var changed = false
+        for (name in names) {
+            val key = profileCosmeticKey(name)
+            if (cosmeticPreferences.contains(key) || !preferences.contains(key)) continue
+            when (val value = preferences.all[key]) {
+                is String -> editor.putString(key, value)
+                is Int -> editor.putInt(key, value)
+                is Long -> editor.putLong(key, value)
+                is Boolean -> editor.putBoolean(key, value)
+                is Float -> editor.putFloat(key, value)
+            }
+            changed = true
+        }
+        if (changed) editor.commit()
+    }
 
     private var screenRoot: LinearLayout? = null
     private var pageContainer: FrameLayout? = null
@@ -106,6 +129,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private val themes = T7Theme.palettes
 
     override fun createView(context: Context): View {
+        migrateProfileCosmetics()
         T7AssetsApi.initialize(context)
         T7Theme.apply(context)
         currentPage = if (initialPage == "history") "history" else "home"
@@ -1349,7 +1373,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             categoryAssets.filter { it.source == "keep-v5" }
         } else emptyList()
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
-        val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
+        val selectedPath = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
         val animatedCount = allAssets.count { it.isAnimated }
         val staticCount = allAssets.size - animatedCount
         val animationFilter = cosmeticAnimationFilters[category] ?: 0
@@ -1385,18 +1409,18 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val reset = card(context, header)
         if (category == "banners") {
             actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
-            if (!preferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
+            if (!cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
                 actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства", danger = true, action = {
-                    preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+                    cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
                     screenRoot?.let { buildScreen(context, it) }
                 })
             }
         }
         actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
             danger = true, action = {
-                preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+                cosmeticPreferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
                 if (category == "banners") {
-                    preferences.edit()
+                    cosmeticPreferences.edit()
                         .remove(profileCosmeticKey("custom_banner_uri"))
                         .remove(profileCosmeticKey("banner_scale"))
                         .remove(profileCosmeticKey("banner_x"))
@@ -1464,10 +1488,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
             T7PlusEntitlement.isActive(context, currentAccount),
             { }
         ) { asset ->
-            val current = preferences.getString(profileCosmeticKey(selectedKey), null)
+            val current = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
-            preferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
-            if (category == "banners" && next != null) preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+            cosmeticPreferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
+            if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             gridSelectionUpdate(root, next)
         }
         grid.setOnTouchListener { _, event ->
@@ -1492,7 +1516,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val assets = catalog.filter { it.category == category }
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
-        val selectedPath = preferences.getString(profileCosmeticKey(selectedKey), null)
+        val selectedPath = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
 
         content.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров", 23f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "${assets.size} предметов · каталог полностью загружен", 12f, T7Theme.secondaryTextColor(context), false).apply {
@@ -1501,7 +1525,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val reset = card(context, content)
         actionRow(context, reset, "Снять выбор", "Убрать текущий предмет профиля", danger = true, action = {
-            preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+            cosmeticPreferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
             screenRoot?.let { buildScreen(context, it) }
         })
 
@@ -1617,7 +1641,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     }
                 }
                 tile.setOnClickListener {
-                    preferences.edit().putString(profileCosmeticKey(selectedKey), if (isSelected) null else asset.path).apply()
+                    cosmeticPreferences.edit().putString(profileCosmeticKey(selectedKey), if (isSelected) null else asset.path).apply()
                     screenRoot?.let { buildScreen(context, it) }
                 }
                 return tile
