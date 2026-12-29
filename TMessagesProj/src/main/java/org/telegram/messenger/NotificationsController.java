@@ -1132,7 +1132,8 @@ public class NotificationsController extends BaseController implements Notificat
 
         ArrayList<MessageObject> popupArrayAdd = new ArrayList<>(0);
         notificationsQueue.postRunnable(() -> {
-            boolean added = false;
+            try {
+                boolean added = false;
             boolean edited = false;
             boolean storiesUpdated = false;
 
@@ -1434,8 +1435,12 @@ public class NotificationsController extends BaseController implements Notificat
             if (storiesUpdated) {
                 updateStoryPushesRunnable();
             }
-            if (countDownLatch != null) {
-                countDownLatch.countDown();
+            } finally {
+                // Always release the FCM worker, even if notification processing
+                // throws while updating a message or building the notification.
+                if (countDownLatch != null) {
+                    countDownLatch.countDown();
+                }
             }
         });
     }
