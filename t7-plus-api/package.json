@@ -1,8 +1,0 @@
-{
-  "name": "t7-plus-api",
-  "private": true,
-  "type": "module",
-  "engines": { "node": ">=22" },
-  "scripts": { "check": "node --check lib/http.js && node --check lib/security.js && node --check lib/blob-store.js && node --check lib/telegram.js && node --check api/health.js && node --check api/pair/start.js && node --check api/pair/status.js && node --check api/telegram/webhook.js && node --check api/plus/redeem.js && node --check api/plus/status.js && node --check api/admin/codes.js && node --check api/admin/revoke.js && node --check api/admin/set-webhook.js && node --check api/admin/users.js" },
-  "dependencies": { "@vercel/blob": "^3.0.0" }
-}
