@@ -705,10 +705,10 @@ public class EmojiView extends FrameLayout implements
 
         @Override
         public Boolean canSetAsStatus(TLRPC.Document document) {
-            if (!UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
+            if (!UserConfig.getInstance(currentAccount).isPremium()) {
                 return null;
             }
-            TLRPC.User user = UserConfig.getInstance(UserConfig.selectedAccount).getCurrentUser();
+            TLRPC.User user = UserConfig.getInstance(currentAccount).getCurrentUser();
             if (user == null) {
                 return null;
             }
@@ -719,7 +719,7 @@ public class EmojiView extends FrameLayout implements
         @Override
         public boolean needSend(int contentType) {
             if (contentType == ContentPreviewViewer.CONTENT_TYPE_EMOJI) {
-                return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()) || allowEmojisForNonPremium);
+                return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(currentAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()) || allowEmojisForNonPremium);
             }
             return true;
         }
@@ -1453,7 +1453,7 @@ public class EmojiView extends FrameLayout implements
                 if (emoticon == null && document != null) {
                     emoticon = MessageObject.findAnimatedEmojiEmoticon(document);
                 }
-                boolean notAllowEmojis = !MessageObject.isFreeEmoji(document) && !UserConfig.getInstance(currentAccount).isPremium() && !(delegate != null && delegate.isUserSelf()) && !isGroupEmojis;
+                boolean notAllowEmojis = !MessageObject.isFreeEmoji(document) && !UserConfig.getInstance(currentAccount).isPremium() && !allowEmojisForNonPremium && !(delegate != null && delegate.isUserSelf()) && !isGroupEmojis;
                 if (notAllowEmojis) {
                     var factory = fragment != null ? BulletinFactory.of(fragment) : BulletinFactory.of(bulletinContainer, resourcesProvider);
                     if (allowEmojisForNonPremium && showLocalPremiumEmojiHint && !ExteraConfig.getPreferences().getBoolean("local_premium_emoji_hint" + currentAccount, false)) {
