@@ -47042,7 +47042,7 @@ public class ChatActivity extends BaseFragment implements
         details.append(getT7HistoryMediaLabel(entry.message)).append("\n\n");
         details.append(getT7HistoryPreview(entry.message));
         if (entry.message.media != null && !TextUtils.isEmpty(entry.message.attachPath)) {
-            details.append("\n\nФайл: ").append(entry.message.attachPath);
+            details.append("\n\nФайл: ").append(new java.io.File(entry.message.attachPath).getName());
         }
         body.setText(details.toString());
         body.setTextSize(14);
@@ -47072,7 +47072,7 @@ public class ChatActivity extends BaseFragment implements
                             ? getT7HistoryMediaLabel(revisionMessage)
                             : revisionMessage.message;
                     if (!TextUtils.isEmpty(revision.mediaPath)) {
-                        revisionContent += "\nФайл: " + revision.mediaPath;
+                        revisionContent += "\nФайл: " + new java.io.File(revision.mediaPath).getName();
                     }
                     TextView previous = new TextView(context);
                     previous.setText(getT7HistoryDate((int) revision.entityCreateDate) + "\n" + revisionContent);
@@ -47112,13 +47112,20 @@ public class ChatActivity extends BaseFragment implements
         if (message.media instanceof TLRPC.TL_messageMediaPhoto) return "Фото";
         if (message.media instanceof TLRPC.TL_messageMediaDocument) {
             TLRPC.Document document = message.media.document;
+            String kind = "Файл";
+            String fileName = null;
             if (document != null && document.attributes != null) {
                 for (TLRPC.DocumentAttribute attribute : document.attributes) {
-                    if (attribute instanceof TLRPC.TL_documentAttributeSticker) return "Стикер";
-                    if (attribute instanceof TLRPC.TL_documentAttributeVideo) return "Видео";
+                    if (attribute instanceof TLRPC.TL_documentAttributeSticker) {
+                        kind = "Стикер";
+                    } else if (attribute instanceof TLRPC.TL_documentAttributeVideo) {
+                        kind = "Видео";
+                    } else if (attribute instanceof TLRPC.TL_documentAttributeFilename) {
+                        fileName = ((TLRPC.TL_documentAttributeFilename) attribute).file_name;
+                    }
                 }
             }
-            return "Файл";
+            return TextUtils.isEmpty(fileName) ? kind : kind + " · " + fileName;
         }
         if (message.media instanceof TLRPC.TL_messageMediaWebPage) return "Ссылка";
         return "Вложение";
