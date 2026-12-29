@@ -12,7 +12,7 @@ import java.util.TimeZone
 import java.util.concurrent.Executors
 
 object T7PlusApi {
-    private const val BASE_URL = "https://t7-plus-api-git-t7-phase5-work-tt-o7o-da.vercel.app"
+    private const val BASE_URL = "https://t7-plus-api-tt-o7o-da.vercel.app"
     private val worker = Executors.newFixedThreadPool(2) { task ->
         Thread(task, "T7PlusApi").apply { isDaemon = true }
     }
