@@ -648,7 +648,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                                 context,
                                 historyCard,
                                 getHistoryDialogTitle(entry.message.dialog_id) + " · " + if (edited) "Изменено" else "Удалено",
-                                getHistoryDate(entry.eventDate) + " · " + getT7HistoryPreview(entry.message).replace("\\n", " · "),
+                                getHistoryDate(entry.eventDate) + " · " + getT7HistoryPreview(entry.message).replace("\n", " · "),
                                 danger = !edited,
                                 action = {
                                     selectedHistoryEntry = entry
@@ -2289,7 +2289,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             else -> "Вложение"
         }
         return when {
-            value.isNotEmpty() && attachment != null -> "$value\\n$attachment"
+            value.isNotEmpty() && attachment != null -> "$value\n$attachment"
             value.isNotEmpty() -> value
             attachment != null -> attachment
             else -> "Сообщение без текста"
