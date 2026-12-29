@@ -47065,8 +47065,17 @@ public class ChatActivity extends BaseFragment implements
                 root.addView(heading, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
                 for (int i = 0; i < revisions.size(); i++) {
                     com.radolyn.ayugram.database.entities.EditedMessage revision = revisions.get(i);
+                    TLRPC.Message revisionMessage = new TLRPC.TL_message();
+                    com.radolyn.ayugram.messages.AyuMessageUtils.map(revision, revisionMessage, currentAccount);
+                    com.radolyn.ayugram.messages.AyuMessageUtils.mapMedia(revision, revisionMessage);
+                    String revisionContent = TextUtils.isEmpty(revisionMessage.message)
+                            ? getT7HistoryMediaLabel(revisionMessage)
+                            : revisionMessage.message;
+                    if (!TextUtils.isEmpty(revision.mediaPath)) {
+                        revisionContent += "\nФайл: " + revision.mediaPath;
+                    }
                     TextView previous = new TextView(context);
-                    previous.setText(getT7HistoryDate((int) revision.entityCreateDate) + "\n" + (TextUtils.isEmpty(revision.text) ? getT7HistoryMediaLabel(entry.message) : revision.text));
+                    previous.setText(getT7HistoryDate((int) revision.entityCreateDate) + "\n" + revisionContent);
                     previous.setTextSize(13);
                     previous.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
                     previous.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(8), AndroidUtilities.dp(18), AndroidUtilities.dp(8));
