@@ -19840,6 +19840,11 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (previousVersion != null && previousVersion.messageOwner != null) {
                     com.radolyn.ayugram.messages.AyuHistoryHook.persistEditedSnapshot(
                             currentAccount, message.dialog_id, previousVersion.messageOwner);
+                } else {
+                    // The message may not be present in the in-memory dialog cache.
+                    // Queue a snapshot from SQLite before the edited message is written.
+                    com.radolyn.ayugram.messages.AyuHistoryHook.captureEditedMessage(
+                            currentAccount, message.dialog_id, message.id);
                 }
                 ImageLoader.saveMessageThumbs(message);
                 AndroidUtilities.runOnUIThread(() -> {
