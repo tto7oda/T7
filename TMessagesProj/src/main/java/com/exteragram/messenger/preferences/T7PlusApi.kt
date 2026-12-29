@@ -97,7 +97,8 @@ object T7PlusApi {
 }
 
 object T7PlusEntitlement {
-    private const val CACHE_TTL_MS = 24L * 60L * 60L * 1000L
+    // Keep revocation and expiry changes reasonably fresh on the client.
+    private const val CACHE_TTL_MS = 15L * 60L * 1000L
     private const val KEY_ALIAS = "t7_plus_session_v1"
 
     private fun preferences(context: Context) =

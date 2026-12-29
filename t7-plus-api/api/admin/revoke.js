@@ -16,8 +16,8 @@ export default async function handler(req, res) {
       return;
     }
     if (body.telegramUserId) {
-      const userId = String(body.telegramUserId).replace(/[^0-9]/g, "");
-      if (!userId) throw new HttpError(400, "Некорректный Telegram ID");
+      const userId = String(body.telegramUserId).trim();
+      if (!/^\d{5,16}$/.test(userId)) throw new HttpError(400, "Некорректный Telegram ID");
       const path = "entitlements/" + userId + ".json";
       const updated = await updateJson(path, current => ({ ...current, revokedAt: new Date().toISOString(), updatedAt: new Date().toISOString() }));
       if (!updated) throw new HttpError(404, "Подписка для этого аккаунта не найдена");
