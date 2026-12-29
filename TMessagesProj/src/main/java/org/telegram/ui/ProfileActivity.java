@@ -10459,6 +10459,32 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             lp.gravity = Gravity.TOP | Gravity.FILL_HORIZONTAL;
             t7BannerContainer.setLayoutParams(lp);
         }
+        applyT7BannerTransform();
+    }
+
+    private void applyT7BannerTransform() {
+        if (t7BannerContainer == null) return;
+        Context context = t7BannerContainer.getContext();
+        SharedPreferences prefs = context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE);
+        String prefix = "profile_" + currentAccount + "_" + userId + "_";
+        float scale = Math.max(1f, Math.min(1.8f,
+            prefs.getInt(prefix + "banner_scale", 100) / 100f));
+        int width = t7BannerContainer.getWidth();
+        int height = t7BannerContainer.getHeight();
+        float offsetX = width * Math.max(-25, Math.min(25,
+            prefs.getInt(prefix + "banner_x", 0))) / 100f;
+        float offsetY = height * Math.max(-25, Math.min(25,
+            prefs.getInt(prefix + "banner_y", 0))) / 100f;
+        View[] mediaViews = {t7BannerPreviewView, t7BannerVideoView};
+        for (View media : mediaViews) {
+            if (media == null) continue;
+            media.setPivotX(media.getWidth() > 0 ? media.getWidth() / 2f : width / 2f);
+            media.setPivotY(media.getHeight() > 0 ? media.getHeight() / 2f : height / 2f);
+            media.setScaleX(scale);
+            media.setScaleY(scale);
+            media.setTranslationX(offsetX);
+            media.setTranslationY(offsetY);
+        }
     }
 
     private void updateT7FrameAnimationState() {
@@ -10775,6 +10801,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateProfileData(true);
         refreshT7ProfileCosmetics();
+        applyT7BannerTransform();
         updateT7BannerPlaybackVisibility();
 
         nowPlayingHandler.postDelayed(nowPlayingRunnable, NOW_PLAYING_THRESHOLD);

@@ -1315,7 +1315,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
             danger = true, action = {
                 preferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
-                if (category == "banners") preferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+                if (category == "banners") {
+                    preferences.edit()
+                        .remove(profileCosmeticKey("custom_banner_uri"))
+                        .remove(profileCosmeticKey("banner_scale"))
+                        .remove(profileCosmeticKey("banner_x"))
+                        .remove(profileCosmeticKey("banner_y"))
+                        .apply()
+                }
                 screenRoot?.let { buildScreen(context, it) }
             })
         root.addView(header, LinearLayout.LayoutParams(-1, -2))
