@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       const id = String(value.telegramUserId);
       users.set(id, {
         telegramUserId: id,
-        paired: true,
+        paired: Date.parse(value.expiresAt || "") > Date.now(),
         sessionExpiresAt: value.expiresAt || null,
         active: false,
         expiresAt: null,
