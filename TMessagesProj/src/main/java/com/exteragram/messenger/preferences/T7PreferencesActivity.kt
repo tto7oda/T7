@@ -224,7 +224,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "studio" to "T7 Profile Studio",
             "frames" to "Рамки профиля",
             "banners" to "Баннеры профиля",
-            "plus" to "T7 Plus",
             "general" to "Основные"
         )
         val toolbar = LinearLayout(context).apply {
@@ -292,7 +291,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         when (currentPage) {
             "home" -> renderHome(context, content)
-            "plus" -> renderPlus(context, content)
             "general" -> renderGeneral(context, content)
             "privacy" -> renderPrivacy(context, content)
             "ghost" -> renderGhost(context, content)
@@ -400,8 +398,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, categories, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
         actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
         actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
-        actionRow(context, categories, "T7 Plus", "Эксклюзивные рамки и косметика", action = { navigate("plus") })
         actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
+        actionRow(context, categories, "Поддержать проект", "Связаться с разработчиком T7", action = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
+            } catch (_: Exception) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
+            }
+        })
         actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
 
@@ -1181,37 +1185,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
         settings.edit().putBoolean("t7_plus_legacy_data_cleared", true).apply()
     }
 
-    private fun renderPlus(context: Context, content: LinearLayout) {
-        clearLegacyT7PlusData(context)
-        val hero = card(context, content)
-        hero.setPadding(dp(20f), dp(20f), dp(20f), dp(20f))
-        hero.background = T7DesignSystem.glassCard(context, elevated = true)
-        hero.addView(text(context, "T7 PLUS", 12f, T7Theme.accentAt(0), true))
-        hero.addView(text(context, "Твой профиль. На новом уровне.", 22f, T7Theme.primaryTextColor(context), true).apply {
-            setPadding(0, dp(9f), 0, dp(7f))
-        })
-        hero.addView(text(context,
-            "Все возможности T7 Plus открыты бесплатно. Оплата, промокоды и подключение к серверу не нужны.",
-            12f, T7Theme.secondaryTextColor(context), false))
-        section(context, content, "СТАТУС T7 PLUS")
-        val status = card(context, content)
-        status.addView(text(context, "T7 Plus активен · Бесплатно", 14f, T7Theme.primaryTextColor(context), true))
-        status.addView(text(context,
-            "Постоянный локальный доступ для всех аккаунтов на этом устройстве. Это отдельная функция T7 и она не меняет статус Telegram Premium.",
-            12f, T7Theme.secondaryTextColor(context), false).apply { setPadding(0, dp(7f), 0, 0) })
-        section(context, content, "ВСЕ ВОЗМОЖНОСТИ ОТКРЫТЫ")
-        val features = card(context, content)
-        listOf(
-            "Все рамки Free, Plus и Legendary",
-            "Анимированные рамки и коллекции Keep-v5",
-            "Локальные баннеры профиля и косметика"
-        ).forEachIndexed { index, value ->
-            features.addView(text(context, "✦  $value", 13f, T7Theme.primaryTextColor(context), false).apply {
-                setPadding(dp(4f), dp(if (index == 0) 4f else 9f), dp(4f), dp(5f))
-            })
-        }
-    }
-
     private fun openCustomBannerPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -1490,7 +1463,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
             T7PlusEntitlement.isActive(context, currentAccount),
-            { navigate("plus") }
+            { }
         ) { asset ->
             val current = preferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
