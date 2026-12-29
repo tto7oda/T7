@@ -185,7 +185,7 @@ object T7ProfileCosmetics {
             val asset = result.getOrNull()?.firstOrNull {
                 it.path == path && it.category == "frames"
             }
-            if (asset == null || !isTierUnlocked(appContext, asset.tier)) {
+            if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
                 callback.accept(null)
             } else if (asset.isAnimated) {
                 T7AssetsApi.loadStaticFallback(appContext, asset) { bitmap ->
