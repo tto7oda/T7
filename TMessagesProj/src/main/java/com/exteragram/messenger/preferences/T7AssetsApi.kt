@@ -138,7 +138,7 @@ object T7AssetsApi {
         }
         return try {
             if (connection.responseCode !in 200..299) return false
-            val declaredLength = connection.contentLengthLong
+            val declaredLength = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
             if (declaredLength > maxBytes) return false
             var totalBytes = 0L
             connection.inputStream.use { input ->
