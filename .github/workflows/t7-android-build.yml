@@ -7,6 +7,7 @@ on:
     branches:
       - t7/phase5-work
       - t7/plus-free-local
+      - main
   workflow_dispatch:
 
 permissions:
