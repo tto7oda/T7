@@ -1,0 +1,151 @@
+package com.exteragram.messenger.preferences
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
+
+data class T7PlusStatus(val active: Boolean, val until: String?)
+
+object T7PlusApi {
+    private const val BASE = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1"
+    private val worker = Executors.newCachedThreadPool()
+    private val main = Handler(Looper.getMainLooper())
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
+
+    private fun token(context: Context, account: Int): String? =
+        prefs(context).getString("session_token_$account", null)
+
+    private fun request(
+        path: String,
+        method: String,
+        body: JSONObject? = null,
+        bearer: String? = null
+    ): JSONObject {
+        val connection = (URL("$BASE/$path").openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 12000
+            readTimeout = 15000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "T7-Android/13.2.2")
+            if (body != null) setRequestProperty("Content-Type", "application/json")
+            if (!bearer.isNullOrBlank()) setRequestProperty("Authorization", "Bearer $bearer")
+            if (body != null) doOutput = true
+        }
+        try {
+            if (body != null) {
+                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val json = if (response.isBlank()) JSONObject() else JSONObject(response)
+            if (status !in 200..299) {
+                throw IllegalStateException(json.optString("error").ifBlank { "HTTP $status" })
+            }
+            return json
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun startLink(context: Context, account: Int, callback: (Result<String>) -> Unit) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val response = request("profile-link", "POST", JSONObject().put("action", "start"))
+                if (!response.optBoolean("success")) throw IllegalStateException(response.optString("error"))
+                val challenge = response.getString("challenge")
+                val botUrl = response.getString("bot_url")
+                challenge to botUrl
+            }
+            main.post {
+                result.fold(
+                    onSuccess = { (challenge, botUrl) ->
+                        callback(Result.success(botUrl))
+                        pollLink(app, account, challenge) { linked -> callback(linked.map { "linked" }) }
+                    },
+                    onFailure = { callback(Result.failure(it)) }
+                )
+            }
+        }
+    }
+
+    private fun pollLink(context: Context, account: Int, challenge: String, callback: (Result<String>) -> Unit) {
+        worker.execute {
+            val result = runCatching {
+                val encoded = URLEncoder.encode(challenge, "UTF-8")
+                val deadline = System.currentTimeMillis() + 10 * 60 * 1000L
+                while (System.currentTimeMillis() < deadline) {
+                    val response = request("profile-link?challenge=$encoded", "GET")
+                    when (response.optString("status")) {
+                        "pending" -> Thread.sleep(2500)
+                        "linked" -> {
+                            val accessToken = response.getString("access_token")
+                            val expiresAt = response.optString("expires_at")
+                            prefs(context).edit()
+                                .putString("session_token_$account", accessToken)
+                                .putString("session_expires_$account", expiresAt)
+                                .apply()
+                            return@runCatching "linked"
+                        }
+                        "expired" -> throw IllegalStateException("Ссылка привязки истекла")
+                        else -> throw IllegalStateException(response.optString("error").ifBlank { "Не удалось привязать Telegram" })
+                    }
+                }
+                throw IllegalStateException("Время привязки истекло")
+            }
+            main.post { callback(result) }
+        }
+    }
+
+    fun refreshStatus(context: Context, account: Int, callback: (Result<T7PlusStatus>) -> Unit) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val accessToken = token(app, account) ?: return@runCatching T7PlusStatus(false, null)
+                val response = request("plus", "GET", bearer = accessToken)
+                val active = response.optBoolean("active")
+                val until = response.optString("until").takeIf { it.isNotBlank() && it != "null" }
+                prefs(app).edit()
+                    .putBoolean("active_$account", active)
+                    .putString("until_$account", until)
+                    .apply()
+                T7PlusStatus(active, until)
+            }
+            main.post { callback(result) }
+        }
+    }
+
+    fun activate(context: Context, account: Int, code: String, callback: (Result<T7PlusStatus>) -> Unit) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val accessToken = token(app, account) ?: throw IllegalStateException("Сначала привяжите Telegram")
+                val response = request("promo", "POST", JSONObject().put("code", code.trim().uppercase()), accessToken)
+                if (!response.optBoolean("success")) throw IllegalStateException(response.optString("error"))
+                val until = response.optString("plusUntil").takeIf { it.isNotBlank() }
+                prefs(app).edit()
+                    .putBoolean("active_$account", true)
+                    .putString("until_$account", until)
+                    .apply()
+                T7PlusStatus(true, until)
+            }
+            main.post { callback(result) }
+        }
+    }
+
+    fun isActive(context: Context, account: Int): Boolean {
+        val p = prefs(context)
+        return p.getBoolean("active_$account", false) &&
+            (p.getString("until_$account", null)?.let {
+                runCatching { java.time.Instant.parse(it).toEpochMilli() > System.currentTimeMillis() }.getOrDefault(false)
+            } ?: false)
+    }
+}
