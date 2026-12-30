@@ -156,8 +156,8 @@ object T7PlusApi {
             val result = runCatching {
                 val accessToken = token(app, account) ?: throw IllegalStateException("telegram_not_linked")
                 val body = JSONObject()
-                    .put("frame_asset", frameAsset?.substringAfterLast('/')?.let { frameAsset })
-                    .put("banner_asset", bannerAsset?.let { it })
+                    .put("frame_asset", frameAsset)
+                    .put("banner_asset", bannerAsset)
                     .put("banner_scale", bannerScale.coerceIn(0.25f, 4f).toDouble())
                     .put("banner_x", bannerX.coerceIn(0f, 1f).toDouble())
                     .put("banner_y", bannerY.coerceIn(0f, 1f).toDouble())
