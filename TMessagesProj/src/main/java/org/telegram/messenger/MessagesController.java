@@ -52,6 +52,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.util.Consumer;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.radolyn.ayugram.AyuConfig;
 import com.exteragram.messenger.plugins.hooks.PluginsHooks;
 import com.exteragram.messenger.plugins.PluginsController;
 import com.exteragram.messenger.regdate.RegDateController;
@@ -2621,6 +2622,34 @@ public class MessagesController extends BaseController implements NotificationCe
     public void updateEmojiStatus(long dialogId, TLRPC.EmojiStatus newStatus, TL_stars.StarGift gift) {
         final boolean myself = dialogId == 0 || dialogId == getUserConfig().getClientUserId();
         TLRPC.EmojiStatus new_emoji_status = newStatus;
+        // Local Premium keeps emoji status on this device only. Telegram's server
+        // rejects the update for non-Premium accounts, so persist and apply it locally.
+        if (myself && AyuConfig.localPremium &&
+                (newStatus instanceof TLRPC.TL_emojiStatus || newStatus instanceof TLRPC.TL_emojiStatusEmpty)) {
+            long documentId = newStatus instanceof TLRPC.TL_emojiStatus
+                    ? ((TLRPC.TL_emojiStatus) newStatus).document_id : 0L;
+            int until = newStatus instanceof TLRPC.TL_emojiStatus
+                    ? ((TLRPC.TL_emojiStatus) newStatus).until : 0;
+            SharedPreferences.Editor localStatusEditor = AyuConfig.preferences.edit();
+            if (documentId > 0L) {
+                localStatusEditor.putBoolean("localEmojiStatusSet_" + currentAccount, true)
+                        .putLong("localEmojiStatusDocumentId_" + currentAccount, documentId)
+                        .putInt("localEmojiStatusUntil_" + currentAccount, until);
+            } else {
+                localStatusEditor.remove("localEmojiStatusSet_" + currentAccount)
+                        .remove("localEmojiStatusDocumentId_" + currentAccount)
+                        .remove("localEmojiStatusUntil_" + currentAccount);
+            }
+            localStatusEditor.apply();
+            TLRPC.User localUser = getUserConfig().getCurrentUser();
+            if (localUser != null) {
+                localUser.emoji_status = newStatus;
+                getNotificationCenter().postNotificationName(NotificationCenter.userEmojiStatusUpdated, localUser);
+            }
+            updateEmojiStatusUntilUpdate(dialogId, newStatus);
+            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, UPDATE_MASK_EMOJI_STATUS);
+            return;
+        }
         if (new_emoji_status instanceof TLRPC.TL_inputEmojiStatusCollectible && gift instanceof TL_stars.TL_starGiftUnique) {
             new_emoji_status = emojiStatusCollectibleFromGift((TL_stars.TL_starGiftUnique) gift);
         }

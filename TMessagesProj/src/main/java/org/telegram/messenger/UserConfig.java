@@ -10,6 +10,8 @@ package org.telegram.messenger;
 
 import com.radolyn.ayugram.AyuConfig;
 
+import com.radolyn.ayugram.AyuConfig;
+
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
@@ -273,6 +275,26 @@ public class UserConfig extends BaseController {
             TLRPC.User oldUser = currentUser;
             currentUser = user;
             clientUserId = user.id;
+            // Reapply this account's locally selected emoji status after Telegram
+            // refreshes the current-user object from the server.
+            if (user != null && AyuConfig.localPremium && AyuConfig.preferences != null) {
+                String key = "localEmojiStatusSet_" + currentAccount;
+                if (AyuConfig.preferences.getBoolean(key, false)) {
+                    long documentId = AyuConfig.preferences.getLong("localEmojiStatusDocumentId_" + currentAccount, 0L);
+                    if (documentId > 0L) {
+                        TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
+                        status.document_id = documentId;
+                        status.until = AyuConfig.preferences.getInt("localEmojiStatusUntil_" + currentAccount, 0);
+                        if (status.until > 0L && status.until <= ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
+                            AyuConfig.preferences.edit().remove(key)
+                                    .remove("localEmojiStatusDocumentId_" + currentAccount)
+                                    .remove("localEmojiStatusUntil_" + currentAccount).apply();
+                        } else {
+                            user.emoji_status = status;
+                        }
+                    }
+                }
+            }
             checkPremiumSelf(oldUser, user);
         }
     }

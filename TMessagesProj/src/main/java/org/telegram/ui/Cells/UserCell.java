@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import com.exteragram.messenger.preferences.T7AvatarFrameRenderer;
+
 import org.telegram.messenger.FileLog;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -880,6 +882,16 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     }
 
     @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (dialogId > 0 && avatarImageView != null && avatarImageView.getVisibility() == VISIBLE) {
+            T7AvatarFrameRenderer.draw(canvas, this, currentAccount, dialogId,
+                    avatarImageView.getLeft(), avatarImageView.getTop(),
+                    avatarImageView.getWidth(), avatarImageView.getHeight());
+        }
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
             canvas.drawLine(LocaleController.isRTL ? 0 : dp(68), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(68) : 0), getMeasuredHeight() - 1, Theme.getThemePaint(Theme.key_paint_divider, resourcesProvider));
@@ -947,6 +959,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         emojiStatus.detach();
         emojiStatus2.detach();
         botVerification.detach();
+        T7AvatarFrameRenderer.onDetached(this);
         storyParams.onDetachFromWindow();
     }
 

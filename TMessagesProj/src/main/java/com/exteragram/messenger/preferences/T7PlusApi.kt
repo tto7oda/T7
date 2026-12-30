@@ -2,6 +2,7 @@ package com.exteragram.messenger.preferences
 
 import android.content.Context
 import android.os.Handler
+import android.net.Uri
 import android.os.Looper
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -149,6 +150,7 @@ object T7PlusApi {
         bannerScale: Float = 1f,
         bannerX: Float = 0.5f,
         bannerY: Float = 0.5f,
+        clearCustomBanner: Boolean = false,
         callback: (Result<Unit>) -> Unit = {}
     ) {
         val app = context.applicationContext
@@ -161,9 +163,53 @@ object T7PlusApi {
                     .put("banner_scale", bannerScale.coerceIn(0.25f, 4f).toDouble())
                     .put("banner_x", bannerX.coerceIn(0f, 1f).toDouble())
                     .put("banner_y", bannerY.coerceIn(0f, 1f).toDouble())
+                if (clearCustomBanner) body.put("custom_banner_url", JSONObject.NULL)
                 val response = request("profile-cosmetics", "PUT", body, accessToken)
                 if (!response.optBoolean("success")) throw IllegalStateException(response.optString("error"))
                 Unit
+            }
+            main.post { callback(result) }
+        }
+    }
+
+    fun uploadCustomBanner(context: Context, account: Int, uri: Uri, callback: (Result<String>) -> Unit) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val accessToken = token(app, account) ?: throw IllegalStateException("Сначала привяжите Telegram в T7 Plus")
+                val mime = app.contentResolver.getType(uri)?.lowercase()
+                    ?: throw IllegalStateException("Не удалось определить формат изображения")
+                if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                    throw IllegalStateException("Поддерживаются JPG, PNG и WebP")
+                }
+                val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IllegalStateException("Не удалось прочитать изображение")
+                if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) {
+                    throw IllegalStateException("Размер баннера должен быть не больше 8 МБ")
+                }
+                val connection = (URL("$BASE/profile-banner-upload").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15000
+                    readTimeout = 30000
+                    doOutput = true
+                    setFixedLengthStreamingMode(bytes.size)
+                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    setRequestProperty("Content-Type", mime)
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    connection.outputStream.use { it.write(bytes) }
+                    val status = connection.responseCode
+                    val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                    val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val json = if (response.isBlank()) JSONObject() else JSONObject(response)
+                    if (status !in 200..299 || !json.optBoolean("success")) {
+                        throw IllegalStateException(json.optString("error").ifBlank { "HTTP $status" })
+                    }
+                    json.getString("public_url")
+                } finally {
+                    connection.disconnect()
+                }
             }
             main.post { callback(result) }
         }

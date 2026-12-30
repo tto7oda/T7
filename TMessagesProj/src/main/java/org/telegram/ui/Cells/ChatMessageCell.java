@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Cells;
 
+import com.exteragram.messenger.preferences.T7AvatarFrameRenderer;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.find;
@@ -6268,6 +6270,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        T7AvatarFrameRenderer.onDetached(this);
 
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
@@ -21053,6 +21056,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(avatarImage.getImageWidth(), true));
                 avatarImage.setAlpha(avatarAlpha);
                 avatarImage.draw(canvas);
+                if (!widePostsEmbeddedProfileAvatar && currentMessageObject != null) {
+                    TLObject t7SenderObject = currentMessageObject.getFromPeerObject();
+                    if (t7SenderObject instanceof TLRPC.User) {
+                        T7AvatarFrameRenderer.draw(canvas, this, currentAccount,
+                                ((TLRPC.User) t7SenderObject).id,
+                                avatarImage.getImageX(), avatarImage.getImageY(),
+                                avatarImage.getImageWidth(), avatarImage.getImageHeight());
+                    }
+                }
                 if (widePostsEmbeddedProfileAvatar && drawNameAvatar && nameAlpha > 0f) {
                     nameAvatarBounds.set(avatarX, avatarY, avatarX + avatarSize, avatarY + avatarSize);
                 }

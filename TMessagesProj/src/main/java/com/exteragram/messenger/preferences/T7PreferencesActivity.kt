@@ -491,6 +491,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
                             val savedFrame = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
                             val savedBanner = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
                             T7PlusApi.syncProfileCosmetics(context, currentAccount, savedFrame, savedBanner)
+                            cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null)?.let { savedUri ->
+                                T7PlusApi.uploadCustomBanner(context, currentAccount, Uri.parse(savedUri)) { published ->
+                                    published.onFailure {
+                                        BulletinFactory.of(this).createSimpleBulletin(
+                                            R.raw.error, "Не удалось опубликовать пользовательский баннер: ${it.message ?: "ошибка"}"
+                                        ).show()
+                                    }
+                                }
+                            }
                             T7PlusApi.refreshStatus(context, currentAccount) { refreshed ->
                                 refreshed.onSuccess { statusView.text =
                                     if (it.active) "T7 Plus активен до: ${it.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
@@ -1384,6 +1393,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             .putString(profileCosmeticKey("custom_banner_uri"), uri.toString())
             .remove(profileCosmeticKey("banner_asset"))
             .apply()
+        T7PlusApi.uploadCustomBanner(context, currentAccount, uri) { result ->
+            result.onSuccess {
+                BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.ic_download, "Баннер опубликован и будет виден другим пользователям"
+                ).show()
+            }.onFailure {
+                BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.error, "Баннер сохранён только на устройстве: ${it.message ?: "ошибка публикации"}"
+                ).show()
+            }
+        }
         BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_download, "Свой баннер добавлен в профиль").show()
         screenRoot?.let { buildScreen(context, it) }
     }
@@ -1549,8 +1569,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (category == "banners") {
             actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
             if (!cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
-                actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства", danger = true, action = {
+                actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства и из публичного профиля", danger = true, action = {
                     cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+                    val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+                    val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+                    T7PlusApi.syncProfileCosmetics(
+                        context, currentAccount, framePath, bannerPath, clearCustomBanner = true
+                    )
                     screenRoot?.let { buildScreen(context, it) }
                 })
             }
@@ -1558,6 +1583,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
             danger = true, action = {
                 cosmeticPreferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+                if (category == "frames") {
+                    com.exteragram.messenger.preferences.T7AvatarFrameRenderer.invalidateUser(
+                        UserConfig.getInstance(currentAccount).clientUserId
+                    )
+                }
                 if (category == "banners") {
                     cosmeticPreferences.edit()
                         .remove(profileCosmeticKey("custom_banner_uri"))
@@ -1565,6 +1595,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
                         .remove(profileCosmeticKey("banner_x"))
                         .remove(profileCosmeticKey("banner_y"))
                         .apply()
+                    val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+                    val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+                    T7PlusApi.syncProfileCosmetics(
+                        context, currentAccount, framePath, bannerPath, clearCustomBanner = true
+                    )
                 }
                 screenRoot?.let { buildScreen(context, it) }
             })
@@ -1630,10 +1665,18 @@ class T7PreferencesActivity @JvmOverloads constructor(
             val current = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
             cosmeticPreferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
+            if (category == "frames") {
+                com.exteragram.messenger.preferences.T7AvatarFrameRenderer.invalidateUser(
+                    UserConfig.getInstance(currentAccount).clientUserId
+                )
+            }
             if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
             val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
-            T7PlusApi.syncProfileCosmetics(context, currentAccount, framePath, bannerPath)
+            T7PlusApi.syncProfileCosmetics(
+                context, currentAccount, framePath, bannerPath,
+                clearCustomBanner = category == "banners"
+            )
             gridSelectionUpdate(root, next)
         }
         grid.setOnTouchListener { _, event ->
