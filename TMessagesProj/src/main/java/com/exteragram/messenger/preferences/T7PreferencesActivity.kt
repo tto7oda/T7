@@ -1583,6 +1583,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, reset, "Снять выбор", "Убрать оформление этого раздела из профиля",
             danger = true, action = {
                 cosmeticPreferences.edit().remove(profileCosmeticKey(selectedKey)).apply()
+                if (category == "frames") {
+                    com.exteragram.messenger.preferences.T7AvatarFrameRenderer.invalidateUser(
+                        UserConfig.getInstance(currentAccount).clientUserId
+                    )
+                }
                 if (category == "banners") {
                     cosmeticPreferences.edit()
                         .remove(profileCosmeticKey("custom_banner_uri"))
@@ -1660,6 +1665,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
             val current = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
             cosmeticPreferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
+            if (category == "frames") {
+                com.exteragram.messenger.preferences.T7AvatarFrameRenderer.invalidateUser(
+                    UserConfig.getInstance(currentAccount).clientUserId
+                )
+            }
             if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
             val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
