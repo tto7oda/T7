@@ -81,6 +81,9 @@ public final class T7AvatarFrameRenderer {
         synchronized (ENTRIES) {
             entry = ENTRIES.get(host);
             if (entry == null || entry.userId != userId) {
+                if (entry != null && entry.drawable instanceof Animatable) {
+                    ((Animatable) entry.drawable).stop();
+                }
                 entry = new Entry(userId);
                 ENTRIES.put(host, entry);
             }
