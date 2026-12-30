@@ -102,6 +102,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (changed) editor.commit()
     }
 
+    private var previousStatusBarColor: Int? = null
     private var screenRoot: LinearLayout? = null
     private var pageContainer: FrameLayout? = null
     private val glassEngine = GlassEngine()
@@ -132,6 +133,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
         migrateProfileCosmetics()
         T7AssetsApi.initialize(context)
         T7Theme.apply(context)
+        getParentActivity()?.window?.let { window ->
+            if (previousStatusBarColor == null) previousStatusBarColor = window.statusBarColor
+            // Blend the system status-bar area into the T7 surface instead of leaving
+            // the stock black strip above the custom glass toolbar.
+            window.statusBarColor = T7Theme.backgroundColor(context)
+            window.decorView.systemUiVisibility =
+                window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        }
         currentPage = if (initialPage == "history") "history" else "home"
         swipeBackDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
@@ -383,6 +392,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     override fun onFragmentDestroy() {
+        previousStatusBarColor?.let { color ->
+            getParentActivity()?.window?.statusBarColor = color
+        }
+        previousStatusBarColor = null
         toolbarGlassBackground?.let { glassEngine.unregisterDrawable(it) }
         toolbarGlassBackground = null
         cardGlassBackgrounds.forEach { cardGlassEngine.unregisterDrawable(it) }
