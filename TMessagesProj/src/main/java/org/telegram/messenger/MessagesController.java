@@ -6539,8 +6539,25 @@ public class MessagesController extends BaseController implements NotificationCe
             if (message.peer_id.channel_id == 0) {
                 MessageObject existMessageObject = dialogMessagesByIds.get(message.id);
                 if (existMessageObject != null) {
-                    existMessageObject.messageOwner.media = MessageObject.getMedia(message);
-                    if (MessageObject.getMedia(message).ttl_seconds != 0 && (MessageObject.getMedia(message).photo instanceof TLRPC.TL_photoEmpty || MessageObject.getMedia(message).document instanceof TLRPC.TL_documentEmpty)) {
+                    TLRPC.Message previousMessage = existMessageObject.messageOwner;
+                    TLRPC.MessageMedia previousMedia = previousMessage == null ? null : previousMessage.media;
+                    TLRPC.MessageMedia updatedMedia = MessageObject.getMedia(message);
+                    boolean oneTimeMediaExpired = previousMedia != null && previousMedia.ttl_seconds != 0 &&
+                            updatedMedia != null &&
+                            (updatedMedia.photo instanceof TLRPC.TL_photoEmpty || updatedMedia.document instanceof TLRPC.TL_documentEmpty) &&
+                            (previousMedia.photo != null && !(previousMedia.photo instanceof TLRPC.TL_photoEmpty) ||
+                                    previousMedia.document != null && !(previousMedia.document instanceof TLRPC.TL_documentEmpty));
+                    if (oneTimeMediaExpired) {
+                        // Telegram replaces one-view media with an empty TL object after it
+                        // has been opened. Preserve the original message before swapping the
+                        // media reference so T7's local history can copy the cached attachment.
+                        long historyDialogId = previousMessage.dialog_id != 0 ? previousMessage.dialog_id : message.dialog_id;
+                        com.radolyn.ayugram.messages.AyuHistoryHook.captureDeletedMessage(
+                                currentAccount, historyDialogId, previousMessage
+                        );
+                    }
+                    existMessageObject.messageOwner.media = updatedMedia;
+                    if (updatedMedia.ttl_seconds != 0 && (updatedMedia.photo instanceof TLRPC.TL_photoEmpty || updatedMedia.document instanceof TLRPC.TL_documentEmpty)) {
                         existMessageObject.setType();
                         getNotificationCenter().postNotificationName(NotificationCenter.notificationsSettingsUpdated);
                     }
