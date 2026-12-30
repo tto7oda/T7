@@ -103,6 +103,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private var previousStatusBarColor: Int? = null
+    private var previousSystemUiVisibility: Int? = null
     private var screenRoot: LinearLayout? = null
     private var pageContainer: FrameLayout? = null
     private val glassEngine = GlassEngine()
@@ -135,11 +136,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         T7Theme.apply(context)
         getParentActivity()?.window?.let { window ->
             if (previousStatusBarColor == null) previousStatusBarColor = window.statusBarColor
-            // Blend the system status-bar area into the T7 surface instead of leaving
-            // the stock black strip above the custom glass toolbar.
-            window.statusBarColor = T7Theme.backgroundColor(context)
+            if (previousSystemUiVisibility == null) previousSystemUiVisibility = window.decorView.systemUiVisibility
+            // Let the T7 surface draw behind the status bar so the system area cannot
+            // leave a separate black strip above the custom toolbar.
+            window.statusBarColor = Color.TRANSPARENT
             window.decorView.systemUiVisibility =
-                window.decorView.systemUiVisibility and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+                (window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE) and
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
         }
         currentPage = if (initialPage == "history") "history" else "home"
         swipeBackDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
@@ -164,6 +167,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
+        container.setOnApplyWindowInsetsListener { _, insets ->
+            // The window now draws edge-to-edge. Keep controls below status icons,
+            // while the root background continues seamlessly behind the system bar.
+            root.setPadding(root.paddingLeft, insets.systemWindowInsetTop, root.paddingRight, root.paddingBottom)
+            insets
+        }
         screenRoot = root
         pageContainer = container
         setupPageGlass(context, container, root)
@@ -392,10 +401,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     override fun onFragmentDestroy() {
-        previousStatusBarColor?.let { color ->
-            getParentActivity()?.window?.statusBarColor = color
+        getParentActivity()?.window?.let { window ->
+            previousStatusBarColor?.let { color -> window.statusBarColor = color }
+            previousSystemUiVisibility?.let { flags -> window.decorView.systemUiVisibility = flags }
         }
         previousStatusBarColor = null
+        previousSystemUiVisibility = null
         toolbarGlassBackground?.let { glassEngine.unregisterDrawable(it) }
         toolbarGlassBackground = null
         cardGlassBackgrounds.forEach { cardGlassEngine.unregisterDrawable(it) }
