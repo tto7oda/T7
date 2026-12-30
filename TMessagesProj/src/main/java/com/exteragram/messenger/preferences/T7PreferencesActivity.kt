@@ -298,7 +298,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             // Keep scrolling cards below the fixed glass toolbar instead of drawing through its top padding.
             clipToPadding = true
             isFillViewport = true
-            setPadding(dp(T7DesignSystem.Space.md), dp(76f), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
+            setPadding(dp(T7DesignSystem.Space.md), dp(64f), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
         val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
