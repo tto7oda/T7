@@ -142,9 +142,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         getParentActivity()?.window?.let { window ->
             if (previousStatusBarColor == null) previousStatusBarColor = window.statusBarColor
             if (previousSystemUiVisibility == null) previousSystemUiVisibility = window.decorView.systemUiVisibility
-            window.statusBarColor = Color.TRANSPARENT
+            // Keep the system status bar outside the custom T7 toolbar.
+            // Fullscreen layout made status icons overlap the glass capsule and
+            // caused OEM-dependent inset handling on Android devices.
+            window.statusBarColor = Color.rgb(13, 13, 15)
             window.decorView.systemUiVisibility =
-                (window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE) and
+                window.decorView.systemUiVisibility and
+                    (View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE).inv() and
                     View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
         }
         currentPage = if (initialPage == "history") "history" else "home"
@@ -170,15 +174,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        container.setOnApplyWindowInsetsListener { _, insets ->
-            // The fragment now fills the area released by its hidden ActionBar.
-            // Apply the status-bar inset exactly once to the content root.
-            val topInset = insets.systemWindowInsetTop.coerceAtLeast(0)
-            if (root.paddingTop != topInset) {
-                root.setPadding(root.paddingLeft, topInset, root.paddingRight, root.paddingBottom)
-            }
-            insets
-        }
         screenRoot = root
         pageContainer = container
         setupPageGlass(context, container, root)
