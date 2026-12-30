@@ -238,6 +238,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         root.background = T7DesignSystem.pageBackground(context)
         val titles = mapOf(
             "home" to "Настройки T7",
+            "plus" to "T7 Plus",
             "privacy" to "Приватность",
             "ghost" to "Режим призрака",
             "history" to "История сообщений",
@@ -315,6 +316,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         when (currentPage) {
             "home" -> renderHome(context, content)
+            "plus" -> renderPlus(context, content)
             "general" -> renderGeneral(context, content)
             "privacy" -> renderPrivacy(context, content)
             "ghost" -> renderGhost(context, content)
@@ -423,6 +425,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
         actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
         actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
+        actionRow(context, categories, "T7 Plus", "Подписка, привязка Telegram и активация промокода", action = { navigate("plus") })
         actionRow(context, categories, "Поддержать проект", "Связаться с разработчиком T7", action = {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
@@ -433,6 +436,126 @@ class T7PreferencesActivity @JvmOverloads constructor(
         actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
 
+
+    private fun renderPlus(context: Context, content: LinearLayout) {
+        content.addView(text(context, "T7 Plus", 25f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(
+            context,
+            "Расширенный статус аккаунта T7. Telegram Premium остаётся отдельной подпиской, а рамки и баннеры профиля доступны всем бесплатно.",
+            13f,
+            T7Theme.secondaryTextColor(context),
+            false
+        ).apply { setPadding(0, dp(5f), 0, dp(16f)) })
+
+        val statusCard = card(context, content)
+        val statusView = text(context, "Проверяем подписку…", 15f, T7Theme.primaryTextColor(context), true)
+        statusCard.addView(statusView)
+        T7PlusApi.refreshStatus(context, currentAccount) { result ->
+            statusView.text = result.fold(
+                onSuccess = { status ->
+                    if (status.active) "T7 Plus активен до: ${status.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
+                    else "T7 Plus не активен"
+                },
+                onFailure = { "Не удалось проверить подписку: ${it.message ?: "ошибка сети"}" }
+            )
+        }
+
+        val linkCard = card(context, content)
+        actionRow(context, linkCard, "Привязать Telegram", "Откроется бот @t7_plusbot. Нажмите «Запустить» и вернитесь в T7.", action = {
+            statusView.text = "Создаём защищённую ссылку привязки…"
+            T7PlusApi.startLink(context, currentAccount) { result ->
+                result.fold(
+                    onSuccess = { value ->
+                        if (value.startsWith("https://")) {
+                            statusView.text = "Откройте бота и нажмите «Запустить». Ожидаем подтверждение…"
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value)))
+                            } catch (_: Exception) {
+                                statusView.text = "Не удалось открыть Telegram. Ссылка: $value"
+                            }
+                        } else if (value == "linked") {
+                            statusView.text = "Telegram привязан. Проверяем подписку…"
+                            T7PlusApi.refreshStatus(context, currentAccount) { refreshed ->
+                                refreshed.onSuccess { statusView.text =
+                                    if (it.active) "T7 Plus активен до: ${it.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
+                                    else "Telegram привязан. Активной подписки пока нет."
+                                }
+                            }
+                        }
+                    },
+                    onFailure = { statusView.text = "Ошибка привязки: ${it.message ?: "попробуйте ещё раз"}" }
+                )
+            }
+        })
+
+        content.addView(text(context, "Сроки подписки", 17f, T7Theme.primaryTextColor(context), true).apply {
+            setPadding(dp(2f), dp(12f), 0, dp(8f))
+        })
+        val plans = card(context, content)
+        plans.addView(text(context, "7 дней  ·  30 дней  ·  90 дней  ·  365 дней", 15f, T7Theme.primaryTextColor(context), true))
+        plans.addView(text(
+            context,
+            "Оплата подтверждается вручную. После подтверждения администратор выдаёт одноразовый промокод.",
+            12f,
+            T7Theme.secondaryTextColor(context),
+            false
+        ).apply { setPadding(0, dp(6f), 0, dp(4f)) })
+
+        content.addView(text(context, "Активация промокода", 17f, T7Theme.primaryTextColor(context), true).apply {
+            setPadding(dp(2f), dp(12f), 0, dp(8f))
+        })
+        val promoCard = card(context, content)
+        val codeInput = EditText(context).apply {
+            hint = "T7-XXXX-XXXX-XXXX"
+            singleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            filters = arrayOf(android.text.InputFilter.LengthFilter(19))
+            setTextColor(T7Theme.primaryTextColor(context))
+            setHintTextColor(T7Theme.secondaryTextColor(context))
+            setPadding(dp(12f), dp(11f), dp(12f), dp(11f))
+            background = rounded(T7Theme.backgroundColor(context), 12f, T7Theme.strokeColor(context))
+        }
+        promoCard.addView(codeInput, LinearLayout.LayoutParams(-1, dp(48f)).apply {
+            topMargin = dp(8f)
+            bottomMargin = dp(10f)
+        })
+        val activate = text(context, "Активировать промокод", 14f, T7Theme.primaryTextColor(context), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12f), dp(13f), dp(12f), dp(13f))
+            background = T7DesignSystem.interactive(context, rounded(T7Theme.accentColor(context), 14f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val code = codeInput.text?.toString()?.trim().orEmpty()
+                if (code.isBlank()) {
+                    statusView.text = "Введите промокод"
+                    return@setOnClickListener
+                }
+                statusView.text = "Проверяем промокод…"
+                T7PlusApi.activate(context, currentAccount, code) { result ->
+                    result.fold(
+                        onSuccess = { status ->
+                            codeInput.text?.clear()
+                            statusView.text = "T7 Plus активирован до: ${status.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
+                        },
+                        onFailure = { statusView.text = "Не удалось активировать: ${it.message ?: "проверьте код"}" }
+                    )
+                }
+            }
+        }
+        promoCard.addView(activate, LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(6f)
+        })
+
+        val support = card(context, content)
+        actionRow(context, support, "Получить промокод", "Связаться с администратором для оплаты и подтверждения", action = {
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
+            } catch (_: Exception) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
+            }
+        })
+    }
 
     private fun renderGeneral(context: Context, content: LinearLayout) {
         content.addView(text(context, "Основные настройки", 23f, T7Theme.primaryTextColor(context), true))
