@@ -2628,13 +2628,13 @@ public class MessagesController extends BaseController implements NotificationCe
                 (newStatus instanceof TLRPC.TL_emojiStatus || newStatus instanceof TLRPC.TL_emojiStatusEmpty)) {
             long documentId = newStatus instanceof TLRPC.TL_emojiStatus
                     ? ((TLRPC.TL_emojiStatus) newStatus).document_id : 0L;
-            long until = newStatus instanceof TLRPC.TL_emojiStatus
-                    ? ((TLRPC.TL_emojiStatus) newStatus).until : 0L;
+            int until = newStatus instanceof TLRPC.TL_emojiStatus
+                    ? ((TLRPC.TL_emojiStatus) newStatus).until : 0;
             SharedPreferences.Editor localStatusEditor = AyuConfig.preferences.edit();
             if (documentId > 0L) {
                 localStatusEditor.putBoolean("localEmojiStatusSet_" + currentAccount, true)
                         .putLong("localEmojiStatusDocumentId_" + currentAccount, documentId)
-                        .putLong("localEmojiStatusUntil_" + currentAccount, until);
+                        .putInt("localEmojiStatusUntil_" + currentAccount, until);
             } else {
                 localStatusEditor.remove("localEmojiStatusSet_" + currentAccount)
                         .remove("localEmojiStatusDocumentId_" + currentAccount)
