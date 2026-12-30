@@ -1000,11 +1000,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(dp(12f), dp(9f), dp(12f), dp(7f))
             background = GradientDrawable().apply {
                 cornerRadius = dp(15f).toFloat()
-                setColor(T7Theme.autoColorForCategory(context, "t7_palette_peer_msg"))
+                setColor(if (preferences.contains("t7_palette_peer_msg")) preferences.getInt("t7_palette_peer_msg", T7Theme.autoColorForCategory(context, "t7_palette_peer_msg")) else T7Theme.autoColorForCategory(context, "t7_palette_peer_msg"))
             }
         }
-        bubble.addView(text(context, "Доброе утро! ☀️", 14f, T7Theme.primaryTextColor(context), true))
-        val messageText = text(context, "В Токио сейчас 08:15. Как тебе новая палитра?", 13f, T7Theme.primaryTextColor(context), false)
+        bubble.addView(text(context, "Доброе утро! ☀️", 14f, if (preferences.contains("t7_palette_text_peer")) preferences.getInt("t7_palette_text_peer", T7Theme.primaryTextColor(context)) else T7Theme.primaryTextColor(context), true))
+        val messageText = text(context, "В Токио сейчас 08:15. Как тебе новая палитра?", 13f, if (preferences.contains("t7_palette_text_peer")) preferences.getInt("t7_palette_text_peer", T7Theme.primaryTextColor(context)) else T7Theme.primaryTextColor(context), false)
         messageText.setPadding(0, dp(3f), 0, dp(4f))
         bubble.addView(messageText)
         bubble.addView(text(context, "08:15  ✓✓", 10f, T7Theme.secondaryTextColor(context), false).apply {
