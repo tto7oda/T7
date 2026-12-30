@@ -10899,8 +10899,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             && !bannerUrl.startsWith("https://")
             && !bannerUrl.startsWith("content://")
             && !bannerUrl.startsWith("file://")) {
-            bannerUrl = com.exteragram.messenger.preferences.T7AssetsApi.BASE_URL
-                + (bannerUrl.startsWith("/") ? "" : "/") + bannerUrl;
+            bannerUrl = com.exteragram.messenger.preferences.T7AssetsApi.SUPABASE_BANNER_STORAGE_BASE_URL
+                + (bannerUrl.startsWith("/") ? bannerUrl.substring(1) : bannerUrl);
         }
         player.preparePlayer(Uri.parse(bannerUrl), "other");
         // VideoPlayer only applies repeat mode to an existing ExoPlayer instance.
