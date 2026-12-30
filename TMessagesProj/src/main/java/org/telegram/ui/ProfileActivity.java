@@ -473,6 +473,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private TextView t7PlusBadgeView;
     private int t7CosmeticLoadGeneration;
     private TextureView t7BannerVideoView;
+    private int t7BannerScrollBaseline = -1;
     private VideoPlayer t7BannerVideoPlayer;
     private String t7BannerPlayingPath;
     private boolean t7ProfileResumed;
@@ -6276,6 +6277,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                updateT7BannerScrollPosition();
                 updateT7BannerPlaybackVisibility();
                 if (dy != 0 && fragmentView instanceof SizeNotifierFrameLayout view) {
                     view.updateBlurContent();
@@ -10480,6 +10482,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerContainer.setLayoutParams(lp);
         }
         applyT7BannerTransform();
+        updateT7BannerScrollPosition();
+    }
+
+    /**
+     * The banner is a clipped overlay on the profile root, while Telegram scrolls the
+     * profile header inside listView. Mirror the list's movement so the banner belongs
+     * to the header: it leaves the screen with the header and follows the opening slide.
+     */
+    private void updateT7BannerScrollPosition() {
+        if (t7BannerContainer == null || listView == null) return;
+        if (t7BannerScrollBaseline < 0) {
+            t7BannerScrollBaseline = listView.computeVerticalScrollOffset();
+        }
+        int scrollDelta = listView.computeVerticalScrollOffset() - t7BannerScrollBaseline;
+        t7BannerContainer.setTranslationX(listView.getTranslationX());
+        t7BannerContainer.setTranslationY(-scrollDelta);
     }
 
     private void applyT7BannerTransform() {
@@ -11159,6 +11177,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setAlpha(progress);
 
         listView.setTranslationX(dp(48) - dp(48) * progress);
+        updateT7BannerScrollPosition();
 
         int color;
         if (playProfileAnimation == 2 && avatarColor != 0) {
