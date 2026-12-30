@@ -75,6 +75,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
 ) : BaseFragment() {
     companion object {
         private const val REQUEST_CUSTOM_BANNER = 7307
+        private const val REQUEST_INTERFACE_FONT = 7308
+        private const val KEY_INTERFACE_FONT_PATH = "interface_font_path"
         private const val KEY_SELECTED_GRADIENT = "selected_gradient"
     }
 
@@ -85,6 +87,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private val cosmeticPreferences by lazy {
         context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE)
     }
+
+    private var cachedInterfaceTypefacePath: String? = null
+    private var cachedInterfaceTypeface: Typeface? = null
 
     private fun profileCosmeticKey(name: String): String =
         "profile_${currentAccount}_${UserConfig.getInstance(currentAccount).clientUserId}_$name"
@@ -294,7 +299,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "studio" to "T7 Profile Studio",
             "frames" to "Рамки профиля",
             "banners" to "Баннеры профиля",
-            "general" to "Основные"
+            "general" to "Основные",
+            "font" to "Шрифт интерфейса"
         )
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -368,6 +374,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "home" -> renderHome(context, content)
             "plus" -> renderPlus(context, content)
             "general" -> renderGeneral(context, content)
+            "font" -> renderInterfaceFont(context, content)
             "privacy" -> renderPrivacy(context, content)
             "ghost" -> renderGhost(context, content)
             "history" -> renderHistory(context, content)
@@ -1094,6 +1101,165 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
     }
 
+
+    private fun renderInterfaceFont(context: Context, content: LinearLayout) {
+        content.addView(text(context, "Шрифт интерфейса", 19f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(
+            context,
+            "Собственный шрифт для настроек T7 и экранов T7. Переписка и системные экраны Telegram не затрагиваются.",
+            12f,
+            T7Theme.secondaryTextColor(context),
+            false
+        ).apply { setPadding(0, dp(5f), 0, dp(14f)) })
+
+        val fontCard = card(context, content)
+        val currentPath = preferences.getString(KEY_INTERFACE_FONT_PATH, null)
+        val currentName = currentPath?.let { File(it).name } ?: "Системный шрифт · Roboto"
+        fontCard.addView(text(context, "ТЕКУЩИЙ ШРИФТ", 10f, T7Theme.secondaryTextColor(context), true))
+        fontCard.addView(text(context, currentName, 13f, T7Theme.primaryTextColor(context), true).apply {
+            setPadding(0, dp(5f), 0, dp(12f))
+        })
+        fontCard.addView(text(context, "Aa", 34f, T7Theme.primaryTextColor(context), true).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5f), 0, dp(4f))
+        })
+        fontCard.addView(text(context, "Привет, это шрифт T7", 17f, T7Theme.primaryTextColor(context), false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(14f))
+        })
+
+        val choose = text(context, "Выбрать файл", 14f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = T7DesignSystem.interactive(context, rounded(T7Theme.accentColor(context), 14f))
+            setPadding(dp(16f), dp(13f), dp(16f), dp(13f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openInterfaceFontPicker() }
+        }
+        content.addView(choose, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(12f)
+        })
+        val reset = text(context, "Сбросить · Roboto", 13f, T7Theme.primaryTextColor(context), true).apply {
+            gravity = Gravity.CENTER
+            background = T7DesignSystem.interactive(context, rounded(T7Theme.surfaceColor(context), 14f, T7Theme.strokeColor(context)))
+            setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                preferences.edit().remove(KEY_INTERFACE_FONT_PATH).apply()
+                cachedInterfaceTypefacePath = null
+                cachedInterfaceTypeface = null
+                screenRoot?.let { root -> buildScreen(context, root) }
+                Toast.makeText(context, "Установлен системный шрифт", Toast.LENGTH_SHORT).show()
+            }
+        }
+        content.addView(reset, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(8f)
+            bottomMargin = dp(16f)
+        })
+        content.addView(text(
+            context,
+            "Поддерживаются TTF, OTF и TTC. Максимальный размер файла — 31 МБ. Шрифт копируется в защищённое хранилище приложения.",
+            11f,
+            T7Theme.secondaryTextColor(context),
+            false
+        ))
+    }
+
+    private fun openInterfaceFontPicker() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "font/ttf",
+                "font/otf",
+                "font/ttc",
+                "application/x-font-ttf",
+                "application/x-font-otf",
+                "application/x-font-ttc",
+                "application/octet-stream",
+                "*/*"
+            ))
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivityForResult(intent, REQUEST_INTERFACE_FONT)
+    }
+
+    private fun importInterfaceFont(uri: Uri) {
+        val resolver = context.contentResolver
+        val displayName = try {
+            resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        } catch (_: Exception) { null } ?: "custom-font"
+        val extension = displayName.substringAfterLast('.', "").lowercase()
+        val mime = resolver.getType(uri).orEmpty().lowercase()
+        if (extension !in setOf("ttf", "otf", "ttc") &&
+            !mime.contains("font") && mime != "application/octet-stream") {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Выберите файл TTF, OTF или TTC").show()
+            return
+        }
+
+        val maxBytes = 31L * 1024L * 1024L
+        try {
+            val size = try {
+                resolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else -1L
+                } ?: -1L
+            } catch (_: Exception) { -1L }
+            if (size > maxBytes) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Размер шрифта превышает 31 МБ").show()
+                return
+            }
+
+            val fontsDir = File(context.filesDir, "t7/fonts")
+            if (!fontsDir.exists() && !fontsDir.mkdirs()) throw java.io.IOException("Не удалось создать папку шрифтов")
+            val safeExtension = extension.takeIf { it in setOf("ttf", "otf", "ttc") } ?: when {
+                mime.contains("otf") -> "otf"
+                mime.contains("ttc") -> "ttc"
+                else -> "ttf"
+            }
+            val destination = File(fontsDir, "interface-font.$safeExtension")
+            val temporary = File(fontsDir, "interface-font.$safeExtension.tmp")
+            var copied = 0L
+            resolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(temporary).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        copied += read
+                        if (copied > maxBytes) throw IllegalArgumentException("Размер шрифта превышает 31 МБ")
+                        output.write(buffer, 0, read)
+                    }
+                    output.fd.sync()
+                }
+            } ?: throw java.io.IOException("Не удалось прочитать выбранный файл")
+
+            val validatedTypeface = Typeface.createFromFile(temporary)
+            if (!temporary.renameTo(destination)) {
+                temporary.copyTo(destination, overwrite = true)
+                temporary.delete()
+            }
+            // Validate the final path too, then persist only after it loads successfully.
+            val finalTypeface = Typeface.createFromFile(destination)
+            if (validatedTypeface == null || finalTypeface == null) throw IllegalArgumentException("Неподдерживаемый файл шрифта")
+            preferences.edit().putString(KEY_INTERFACE_FONT_PATH, destination.absolutePath).apply()
+            cachedInterfaceTypefacePath = destination.absolutePath
+            cachedInterfaceTypeface = finalTypeface
+            screenRoot?.let { root -> buildScreen(context, root) }
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_download, "Шрифт интерфейса применён").show()
+        } catch (e: Exception) {
+            fontsDirSafe().listFiles()?.filter { it.name.endsWith(".tmp") }?.forEach { it.delete() }
+            BulletinFactory.of(this).createSimpleBulletin(
+                R.raw.error,
+                if (e is IllegalArgumentException && e.message?.contains("31 МБ") == true) "Размер шрифта превышает 31 МБ" else "Не удалось загрузить шрифт"
+            ).show()
+        }
+    }
+
+    private fun fontsDirSafe(): File = File(context.filesDir, "t7/fonts")
+
     private fun renderAppearance(context: Context, content: LinearLayout) {
         content.addView(text(context, "Оформление T7", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Темы клиента и внешний вид отдельных элементов.", 13f, T7Theme.secondaryTextColor(context), false).apply {
@@ -1101,6 +1267,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         val group = card(context, content)
         actionRow(context, group, "Дизайн", "Акцент, фон и отдельные цвета интерфейса", action = { navigate("design") })
+        actionRow(context, group, "Шрифт интерфейса", "Установить собственный TTF, OTF или TTC", action = { navigate("font") })
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
         actionRow(context, group, "T7 Plus", "Подписка, промокод и статус косметики Plus", action = { navigate("plus") })
         actionRow(context, group, "Иконка приложения", "Выбрать значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
@@ -1774,6 +1941,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
     override fun onActivityResultFragment(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResultFragment(requestCode, resultCode, data)
+        if (requestCode == REQUEST_INTERFACE_FONT) {
+            if (resultCode == -1) {
+                val uri = data?.data
+                if (uri != null) importInterfaceFont(uri)
+            }
+            return
+        }
         if (requestCode != REQUEST_CUSTOM_BANNER || resultCode != -1) return
         val resultData = data ?: return
         val uri = resultData.data ?: return
@@ -2718,6 +2892,19 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 color,
                 if (bold) T7DesignSystem.Emphasis.MEDIUM else T7DesignSystem.Emphasis.REGULAR
             )
+            val path = preferences.getString(KEY_INTERFACE_FONT_PATH, null)
+            if (path != cachedInterfaceTypefacePath) {
+                cachedInterfaceTypefacePath = path
+                cachedInterfaceTypeface = try {
+                    path?.let { Typeface.createFromFile(it) }
+                } catch (_: Exception) {
+                    preferences.edit().remove(KEY_INTERFACE_FONT_PATH).apply()
+                    cachedInterfaceTypefacePath = null
+                    Toast.makeText(context, "Не удалось загрузить шрифт", Toast.LENGTH_SHORT).show()
+                    null
+                }
+            }
+            cachedInterfaceTypeface?.let { typeface = it }
         }
 
     private fun rounded(color: Int, radius: Float, stroke: Int = Color.TRANSPARENT) =
