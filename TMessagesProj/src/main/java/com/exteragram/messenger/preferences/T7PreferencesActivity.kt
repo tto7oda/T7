@@ -491,6 +491,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
                             val savedFrame = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
                             val savedBanner = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
                             T7PlusApi.syncProfileCosmetics(context, currentAccount, savedFrame, savedBanner)
+                            cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null)?.let { savedUri ->
+                                T7PlusApi.uploadCustomBanner(context, currentAccount, Uri.parse(savedUri)) { published ->
+                                    published.onFailure {
+                                        BulletinFactory.of(this).createSimpleBulletin(
+                                            R.raw.error, "Не удалось опубликовать пользовательский баннер: ${it.message ?: "ошибка"}"
+                                        ).show()
+                                    }
+                                }
+                            }
                             T7PlusApi.refreshStatus(context, currentAccount) { refreshed ->
                                 refreshed.onSuccess { statusView.text =
                                     if (it.active) "T7 Plus активен до: ${it.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
@@ -1644,7 +1653,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
             if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
             val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
-            T7PlusApi.syncProfileCosmetics(context, currentAccount, framePath, bannerPath)
+            T7PlusApi.syncProfileCosmetics(
+                context, currentAccount, framePath, bannerPath,
+                clearCustomBanner = category == "banners"
+            )
             gridSelectionUpdate(root, next)
         }
         grid.setOnTouchListener { _, event ->
