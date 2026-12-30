@@ -145,7 +145,12 @@ object T7PlusApi {
         val p = prefs(context)
         return p.getBoolean("active_$account", false) &&
             (p.getString("until_$account", null)?.let {
-                runCatching { java.time.Instant.parse(it).toEpochMilli() > System.currentTimeMillis() }.getOrDefault(false)
+                runCatching {
+                    val normalized = it.replace("Z", "+0000").replace(Regex("([+-]\\d\\d):(\\d\\d)$"), "$1$2")
+                    val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", java.util.Locale.US)
+                    parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
+                    (parser.parse(normalized)?.time ?: 0L) > System.currentTimeMillis()
+                }.getOrDefault(false)
             } ?: false)
     }
 }
