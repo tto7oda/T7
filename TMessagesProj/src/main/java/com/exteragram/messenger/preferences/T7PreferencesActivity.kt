@@ -249,7 +249,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     translationX = dp(64f) * p
                     scaleX = 1f - 0.035f * p
                     scaleY = 1f - 0.035f * p
-                    alpha = 1f - 0.025f * p
+                    alpha = 1f - 0.018f * p
                 }
             }
 
@@ -507,7 +507,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
 
     private fun renderPlus(context: Context, content: LinearLayout) {
-        content.addView(text(context, "T7 Plus", 25f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "T7 Plus", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(
             context,
             "Подписка открывает косметику уровней Plus и Legendary. Предметы Free остаются бесплатными. Telegram Premium не связан с T7 Plus.",
@@ -639,9 +639,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderGeneral(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Основные настройки", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Основные настройки", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Здесь собраны рабочие параметры клиента. Изменения сохраняются в конфигурации движка и применяются сразу там, где это поддерживается.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
 
         section(context, content, "ОТОБРАЖЕНИЕ И УДОБСТВО")
@@ -706,18 +706,18 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderPrivacy(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Управление приватностью", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Управление приватностью", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Настройки активности и видимости собраны внутри отдельных функций.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
         val group = card(context, content)
         actionRow(context, group, "Режим Призрака", "Сеть, прочтение, набор текста и другие сигналы активности", action = { navigate("ghost") })
     }
 
     private fun renderGhost(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Режим Призрака", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Режим Призрака", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Управление сетевыми сигналами активности. Правила применяются к исходящим запросам клиента.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
 
         val enabledRules = listOf(
@@ -766,9 +766,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderHistory(context: Context, content: LinearLayout) {
-        content.addView(text(context, "История сообщений", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "История сообщений", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Все удалённые сообщения, которые клиент успел сохранить. История изменений хранится отдельно.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
         val group = card(context, content)
         switchRow(context, group, "Сохранять удалённые", "Хранить копии удалённых сообщений в локальной истории", AyuConfig.saveDeletedMessages) {
@@ -919,9 +919,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderAppearance(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Оформление T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Оформление T7", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Темы клиента и внешний вид отдельных элементов.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
         val group = card(context, content)
         actionRow(context, group, "Дизайн", "Акцент, фон и отдельные цвета интерфейса", action = { navigate("design") })
@@ -935,7 +935,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
 
     private fun renderDesign(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Дизайн T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Дизайн T7", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Настрой цвета отдельно от выбранной темы. Все изменения сохраняются и применяются сразу.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(15f))
         })
@@ -1122,9 +1122,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     alpha = 0.35f
                     translationY = dp(if (index % 2 == 0) -5f else 5f).toFloat()
                 }
-                snowRow.addView(flake, LinearLayout.LayoutParams(dp(23f), dp(28f)))
+                snowRow.addView(flake, LinearLayout.LayoutParams(dp(18f), dp(28f)))
                 val duration = (1800L * 100L / preferences.getInt("fx_snow_speed", 100).coerceIn(50, 200)).coerceIn(700L, 3600L)
-                ValueAnimator.ofFloat(0.25f, 1f, 0.25f).apply {
+                ValueAnimator.ofFloat(0.18f, 1f, 0.18f).apply {
                     this.duration = duration + index * 110L
                     repeatCount = ValueAnimator.INFINITE
                     interpolator = LinearInterpolator()
@@ -1441,7 +1441,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderInterfaceStyles(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Выбери визуальный язык T7", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Выбери визуальный язык T7", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Стиль меняет поверхности, карточки и панели настроек. Цветовая тема остаётся отдельной настройкой.", 13f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(6f), 0, dp(18f))
         })
@@ -1677,7 +1677,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
         content.addView(text(context, "T7 Profile Studio", 24f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Две отдельные коллекции: рамки профиля и анимированные баннеры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
         val catalog = remoteCosmetics
         if (catalog == null) {
@@ -1716,7 +1716,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 isClickable = true
                 isFocusable = true
                 minimumHeight = dp(150f)
-                addView(text(context, symbol, 25f, T7Theme.accentColor(context), true))
+                addView(text(context, symbol, 18f, T7Theme.accentColor(context), true))
                 addView(text(context, title, 16f, T7Theme.primaryTextColor(context), true).apply {
                     setPadding(0, dp(9f), 0, dp(3f))
                 })
@@ -1802,7 +1802,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
         }
         val collectionTitle = if (category == "frames") "Keep-v5" else "Коллекция баннеров"
-        header.addView(text(context, collectionTitle, 23f, T7Theme.primaryTextColor(context), true))
+        header.addView(text(context, collectionTitle, 18f, T7Theme.primaryTextColor(context), true))
         header.addView(text(
             context,
             "${allAssets.size} предметов · $animatedCount анимированных · $staticCount статичных",
@@ -1943,7 +1943,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val selectedKey = if (category == "frames") "frame_asset" else "banner_asset"
         val selectedPath = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
 
-        content.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, if (category == "frames") "Коллекция рамок" else "Коллекция баннеров", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "${assets.size} предметов · каталог полностью загружен", 12f, T7Theme.secondaryTextColor(context), false).apply {
             setPadding(0, dp(5f), 0, dp(14f))
         })
@@ -2196,9 +2196,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderDeletedCustomization(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Кастомизация удалённых", 23f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context, "Кастомизация удалённых", 18f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Настрой внешний вид метки, которая появляется вместо удалённого сообщения.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(10f))
         })
         val customization = card(context, content)
         val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
@@ -2661,8 +2661,8 @@ private class T7ActionIcon(
         when (kind) {
             Kind.SHIELD -> {
                 val p = Path().apply {
-                    moveTo(0f, -s); lineTo(s * .82f, -s * .62f); lineTo(s * .72f, s * .25f)
-                    quadTo(0f, s * 1.18f, 0f, s * 1.18f); quadTo(-s * .72f, s * .25f, -s * .72f, s * .25f)
+                    moveTo(0f, -s); lineTo(s * .82f, -s * .62f); lineTo(s * .72f, s * .18f)
+                    quadTo(0f, s * 1.18f, 0f, s * 1.18f); quadTo(-s * .72f, s * .18f, -s * .72f, s * .18f)
                     lineTo(-s * .82f, -s * .62f); close()
                 }
                 canvas.drawPath(p, paint)
@@ -2698,7 +2698,7 @@ private class T7ActionIcon(
             }
             Kind.SETTINGS -> {
                 canvas.drawCircle(0f, 0f, s * .72f, paint)
-                canvas.drawCircle(0f, 0f, s * .25f, paint)
+                canvas.drawCircle(0f, 0f, s * .18f, paint)
                 for (i in 0 until 8) {
                     val a = Math.toRadians(i * 45.0)
                     val x1 = kotlin.math.cos(a).toFloat() * s * .78f
@@ -2723,7 +2723,7 @@ private class T7ActionIcon(
             Kind.STYLE -> {
                 canvas.drawRoundRect(RectF(-s, -s, s, s), s * .22f, s * .22f, paint)
                 canvas.drawLine(-s * .52f, -s * .35f, s * .52f, -s * .35f, paint)
-                canvas.drawLine(-s * .52f, 0f, s * .25f, 0f, paint)
+                canvas.drawLine(-s * .52f, 0f, s * .18f, 0f, paint)
                 canvas.drawLine(-s * .52f, s * .35f, s * .4f, s * .35f, paint)
             }
             Kind.HEART -> {
@@ -2755,7 +2755,7 @@ private class T7ActionIcon(
             }
             Kind.STUDIO -> {
                 canvas.drawRoundRect(RectF(-s, -s * .75f, s, s * .75f), s * .18f, s * .18f, paint)
-                canvas.drawCircle(-s * .35f, -s * .25f, s * .16f, paint)
+                canvas.drawCircle(-s * .35f, -s * .18f, s * .16f, paint)
                 canvas.drawLine(-s * .7f, s * .48f, -s * .12f, -s * .08f, paint)
                 canvas.drawLine(-s * .12f, -s * .08f, s * .18f, s * .22f, paint)
                 canvas.drawLine(s * .18f, s * .22f, s * .65f, -s * .28f, paint)
@@ -2768,8 +2768,8 @@ private class T7ActionIcon(
                     lineTo(0f, s * .75f); lineTo(-s * .35f, s * .45f); close()
                 }
                 canvas.drawPath(p, paint)
-                canvas.drawCircle(-s * .25f, -s * .12f, s * .08f, fillPaint)
-                canvas.drawCircle(s * .25f, -s * .12f, s * .08f, fillPaint)
+                canvas.drawCircle(-s * .18f, -s * .12f, s * .08f, fillPaint)
+                canvas.drawCircle(s * .18f, -s * .12f, s * .08f, fillPaint)
             }
             Kind.PRIVACY -> {
                 canvas.drawRoundRect(RectF(-s * .65f, -s * .05f, s * .65f, s * .8f), s * .16f, s * .16f, paint)
