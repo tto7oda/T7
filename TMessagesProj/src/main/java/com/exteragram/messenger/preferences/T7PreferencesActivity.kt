@@ -1974,11 +1974,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val customization = card(context, content)
         val markerColors = listOf(0xFFE35D5B.toInt(), 0xFFB56AA3.toInt(), 0xFF58A6D8.toInt(), 0xFF58B58A.toInt(), 0xFFE0B35B.toInt(), 0xFFE6E2E8.toInt())
         val markerIndex = preferences.getInt("deleted_marker_color", 0).coerceIn(markerColors.indices)
-        val markerIcon = when (preferences.getInt("deleted_marker_icon", 1)) {
+        val markerIcon = when (preferences.getInt("deleted_marker_icon", 3)) {
             0 -> ""
             1 -> "  🗑"
             2 -> "  ✕"
-            3 -> "  👁"
+            3 -> "  👁̸"
             else -> "  🗑"
         }
         val preview = LinearLayout(context).apply {
@@ -2016,9 +2016,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
             markerRow.addView(dot, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(12f) })
         }
         customization.addView(markerRow)
-        actionRow(context, customization, "Значок метки", "Без значка, корзина, крестик или глазик", action = {
+        actionRow(context, customization, "Значок метки", "Без значка, корзина, крестик или перечёркнутый глаз", action = {
             val options = listOf("Без значка", "Корзина", "Крестик", "Глазик")
-            val selected = preferences.getInt("deleted_marker_icon", 1).coerceIn(options.indices)
+            val selected = preferences.getInt("deleted_marker_icon", 3).coerceIn(options.indices)
             val panel = t7DialogPanel(context, "Значок метки")
             lateinit var dialog: AlertDialog
             options.forEachIndexed { index, option ->
@@ -2220,11 +2220,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
             else -> T7ActionIcon.Kind.GRID
         }
         val icon: View = if (title == "Значок метки") {
-            val markerPreview = when (preferences.getInt("deleted_marker_icon", 1).coerceIn(0, 3)) {
+            val markerPreview = when (preferences.getInt("deleted_marker_icon", 3).coerceIn(0, 3)) {
                 0 -> "∅"
                 1 -> "🗑"
                 2 -> "✕"
-                else -> "👁"
+                else -> "👁̸"
             }
             TextView(context).apply {
                 text = markerPreview
