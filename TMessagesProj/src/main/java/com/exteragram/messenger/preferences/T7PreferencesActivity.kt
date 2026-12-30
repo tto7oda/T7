@@ -249,7 +249,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     translationX = dp(64f) * p
                     scaleX = 1f - 0.035f * p
                     scaleY = 1f - 0.035f * p
-                    alpha = 1f - 0.018f * p
+                    alpha = 1f - 0.025f * p
                 }
             }
 
@@ -1122,9 +1122,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     alpha = 0.35f
                     translationY = dp(if (index % 2 == 0) -5f else 5f).toFloat()
                 }
-                snowRow.addView(flake, LinearLayout.LayoutParams(dp(18f), dp(28f)))
+                snowRow.addView(flake, LinearLayout.LayoutParams(dp(23f), dp(28f)))
                 val duration = (1800L * 100L / preferences.getInt("fx_snow_speed", 100).coerceIn(50, 200)).coerceIn(700L, 3600L)
-                ValueAnimator.ofFloat(0.18f, 1f, 0.18f).apply {
+                ValueAnimator.ofFloat(0.25f, 1f, 0.25f).apply {
                     this.duration = duration + index * 110L
                     repeatCount = ValueAnimator.INFINITE
                     interpolator = LinearInterpolator()
@@ -1716,7 +1716,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 isClickable = true
                 isFocusable = true
                 minimumHeight = dp(150f)
-                addView(text(context, symbol, 18f, T7Theme.accentColor(context), true))
+                addView(text(context, symbol, 25f, T7Theme.accentColor(context), true))
                 addView(text(context, title, 16f, T7Theme.primaryTextColor(context), true).apply {
                     setPadding(0, dp(9f), 0, dp(3f))
                 })
@@ -2661,8 +2661,8 @@ private class T7ActionIcon(
         when (kind) {
             Kind.SHIELD -> {
                 val p = Path().apply {
-                    moveTo(0f, -s); lineTo(s * .82f, -s * .62f); lineTo(s * .72f, s * .18f)
-                    quadTo(0f, s * 1.18f, 0f, s * 1.18f); quadTo(-s * .72f, s * .18f, -s * .72f, s * .18f)
+                    moveTo(0f, -s); lineTo(s * .82f, -s * .62f); lineTo(s * .72f, s * .25f)
+                    quadTo(0f, s * 1.18f, 0f, s * 1.18f); quadTo(-s * .72f, s * .25f, -s * .72f, s * .25f)
                     lineTo(-s * .82f, -s * .62f); close()
                 }
                 canvas.drawPath(p, paint)
@@ -2698,7 +2698,7 @@ private class T7ActionIcon(
             }
             Kind.SETTINGS -> {
                 canvas.drawCircle(0f, 0f, s * .72f, paint)
-                canvas.drawCircle(0f, 0f, s * .18f, paint)
+                canvas.drawCircle(0f, 0f, s * .25f, paint)
                 for (i in 0 until 8) {
                     val a = Math.toRadians(i * 45.0)
                     val x1 = kotlin.math.cos(a).toFloat() * s * .78f
@@ -2723,7 +2723,7 @@ private class T7ActionIcon(
             Kind.STYLE -> {
                 canvas.drawRoundRect(RectF(-s, -s, s, s), s * .22f, s * .22f, paint)
                 canvas.drawLine(-s * .52f, -s * .35f, s * .52f, -s * .35f, paint)
-                canvas.drawLine(-s * .52f, 0f, s * .18f, 0f, paint)
+                canvas.drawLine(-s * .52f, 0f, s * .25f, 0f, paint)
                 canvas.drawLine(-s * .52f, s * .35f, s * .4f, s * .35f, paint)
             }
             Kind.HEART -> {
@@ -2755,7 +2755,7 @@ private class T7ActionIcon(
             }
             Kind.STUDIO -> {
                 canvas.drawRoundRect(RectF(-s, -s * .75f, s, s * .75f), s * .18f, s * .18f, paint)
-                canvas.drawCircle(-s * .35f, -s * .18f, s * .16f, paint)
+                canvas.drawCircle(-s * .35f, -s * .25f, s * .16f, paint)
                 canvas.drawLine(-s * .7f, s * .48f, -s * .12f, -s * .08f, paint)
                 canvas.drawLine(-s * .12f, -s * .08f, s * .18f, s * .22f, paint)
                 canvas.drawLine(s * .18f, s * .22f, s * .65f, -s * .28f, paint)
@@ -2768,8 +2768,8 @@ private class T7ActionIcon(
                     lineTo(0f, s * .75f); lineTo(-s * .35f, s * .45f); close()
                 }
                 canvas.drawPath(p, paint)
-                canvas.drawCircle(-s * .18f, -s * .12f, s * .08f, fillPaint)
-                canvas.drawCircle(s * .18f, -s * .12f, s * .08f, fillPaint)
+                canvas.drawCircle(-s * .25f, -s * .12f, s * .08f, fillPaint)
+                canvas.drawCircle(s * .25f, -s * .12f, s * .08f, fillPaint)
             }
             Kind.PRIVACY -> {
                 canvas.drawRoundRect(RectF(-s * .65f, -s * .05f, s * .65f, s * .8f), s * .16f, s * .16f, paint)
