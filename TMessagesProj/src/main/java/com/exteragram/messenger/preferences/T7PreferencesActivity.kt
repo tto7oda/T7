@@ -894,6 +894,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val group = card(context, content)
         actionRow(context, group, "Дизайн", "Акцент, фон и отдельные цвета интерфейса", action = { navigate("design") })
         actionRow(context, group, "Темы T7", "Выбор цветовой палитры и общего оформления", action = { navigate("themes") })
+        actionRow(context, group, "T7 Plus", "Подписка, промокод и статус косметики Plus", action = { navigate("plus") })
         actionRow(context, group, "Иконка приложения", "Выбрать значок T7 на главном экране", action = { presentFragment(AppIconsActivity()) })
         actionRow(context, group, "Пакеты иконок", "Настройка иконок внутри интерфейса", action = { presentFragment(IconPacksActivity()) })
         actionRow(context, group, "Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", action = { navigate("deleted") })
