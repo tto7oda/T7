@@ -454,7 +454,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         content.addView(text(context, "T7 Plus", 25f, T7Theme.primaryTextColor(context), true))
         content.addView(text(
             context,
-            "Расширенный статус аккаунта T7. Telegram Premium остаётся отдельной подпиской, а рамки и баннеры профиля доступны всем бесплатно.",
+            "Подписка открывает косметику уровней Plus и Legendary. Предметы Free остаются бесплатными. Telegram Premium не связан с T7 Plus.",
             13f,
             T7Theme.secondaryTextColor(context),
             false
