@@ -1609,7 +1609,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
             T7PlusEntitlement.isActive(context, currentAccount),
-            { }
+            { navigate("plus") }
         ) { asset ->
             val current = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
             val next = if (current == asset.path) null else asset.path
