@@ -21,6 +21,12 @@ public final class AyuHistoryHook {
         AyuMessagesController.getInstance().onMessageDeleted(preferences);
     }
 
+    public static void captureOneTimeMedia(int accountId, long dialogId, TLRPC.Message message) {
+        if (message == null || message.media == null || message.media.ttl_seconds == 0) return;
+        if (!com.radolyn.ayugram.AyuConfig.saveOneTimeMedia) return;
+        captureDeletedMessage(accountId, dialogId, message);
+    }
+
     public static void captureEditedMessage(int accountId, long dialogId, int messageId) {
         if (!com.radolyn.ayugram.AyuConfig.saveEditedMessageFor(accountId, dialogId)) return;
         MessagesStorage.getInstance(accountId).saveAyuEditedMessageHistory(dialogId, messageId);
