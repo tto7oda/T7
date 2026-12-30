@@ -1789,6 +1789,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     int forwardHeight;
     final float[] forwardNameOffsetX = new float[2];
 
+    private final Paint t7DeletedEyePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF t7DeletedEyeBounds = new RectF();
     private float drawTimeX;
     private float drawTimeY;
     public StaticLayout timeLayout;
@@ -23574,38 +23576,50 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         if (currentMessageObject != null && currentMessageObject.t7Deleted && drawTimeX > 0 && timeLayout != null) {
             android.content.SharedPreferences t7Prefs = getContext().getSharedPreferences("t7_settings", android.content.Context.MODE_PRIVATE);
-            int markerType = t7Prefs.getInt("deleted_marker_icon", 1);
-            String deletedMarker;
-            switch (markerType) {
-                case 0:
-                    deletedMarker = "";
-                    break;
-                case 1:
-                    deletedMarker = "🗑";
-                    break;
-                case 2:
-                    deletedMarker = "✕";
-                    break;
-                case 3:
-                    deletedMarker = "👁";
-                    break;
-                default:
-                    deletedMarker = "🗑";
-                    break;
-            }
-            if (!deletedMarker.isEmpty()) {
-                int[] markerColors = new int[] {
-                    0xFFE35D5B, 0xFFB56AA3, 0xFF58A6D8,
-                    0xFF58B58A, 0xFFE0B35B, 0xFFE6E2E8
-                };
-                int colorIndex = Math.max(0, Math.min(markerColors.length - 1, t7Prefs.getInt("deleted_marker_color", 0)));
-                Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                markerPaint.setTextSize(dp(11));
-                markerPaint.setTypeface(Typeface.DEFAULT);
-                markerPaint.setColor(markerColors[colorIndex]);
-                float markerAlpha = t7Prefs.getBoolean("deleted_translucent", true) ? 0.62f : 1f;
-                markerPaint.setAlpha((int) (255 * Math.max(0f, Math.min(1f, alpha * markerAlpha))));
-                canvas.drawText(deletedMarker, drawTimeX - dp(13), drawTimeY + timeLayout.getHeight() - dp(1), markerPaint);
+            int markerType = t7Prefs.getInt("deleted_marker_icon", 3);
+            int markerColor = 0xFFE35D5B;
+            float markerAlpha = t7Prefs.getBoolean("deleted_translucent", true) ? 0.62f : 1f;
+            int alphaValue = (int) (255 * Math.max(0f, Math.min(1f, alpha * markerAlpha)));
+            float centerY = drawTimeY + timeLayout.getHeight() - dp(6f);
+            float left = drawTimeX - dp(13f);
+            if (markerType == 3) {
+                Paint markerPaint = t7DeletedEyePaint;
+                markerPaint.setColor(markerColor);
+                markerPaint.setAlpha(alphaValue);
+                markerPaint.setStyle(Paint.Style.STROKE);
+                markerPaint.setStrokeWidth(dp(1.25f));
+                markerPaint.setStrokeCap(Paint.Cap.ROUND);
+                markerPaint.setStrokeJoin(Paint.Join.ROUND);
+                t7DeletedEyeBounds.set(left, centerY - dp(3.5f), left + dp(9f), centerY + dp(3.5f));
+                canvas.drawOval(t7DeletedEyeBounds, markerPaint);
+                markerPaint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(left + dp(4.5f), centerY, dp(1.35f), markerPaint);
+                markerPaint.setStyle(Paint.Style.STROKE);
+                canvas.drawLine(left - dp(1f), centerY + dp(5f), left + dp(10f), centerY - dp(5f), markerPaint);
+            } else {
+                String deletedMarker;
+                switch (markerType) {
+                    case 0:
+                        deletedMarker = "";
+                        break;
+                    case 1:
+                        deletedMarker = "🗑";
+                        break;
+                    case 2:
+                        deletedMarker = "✕";
+                        break;
+                    default:
+                        deletedMarker = "🗑";
+                        break;
+                }
+                if (!deletedMarker.isEmpty()) {
+                    Paint markerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    markerPaint.setTextSize(dp(11));
+                    markerPaint.setTypeface(Typeface.DEFAULT);
+                    markerPaint.setColor(markerColor);
+                    markerPaint.setAlpha(alphaValue);
+                    canvas.drawText(deletedMarker, left, drawTimeY + timeLayout.getHeight() - dp(1), markerPaint);
+                }
             }
         }
 
