@@ -479,6 +479,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private boolean t7ProfileResumed;
     private com.exteragram.messenger.preferences.T7RemoteAsset t7BannerAsset;
     private int t7BannerAssetGeneration;
+    // Measured transparent aperture of the selected frame (diameter / source canvas).
+    // Keep the decorative canvas bounded so horns/smoke never collide with the name.
+    private float t7FrameInnerDiameterRatio = 230f / 288f;
     private View avatarOverlay;
     private AnimatorSet avatarAnimation;
     private RadialProgressView avatarProgressView;
@@ -5703,6 +5706,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             // T7 banner preview is drawn in a dedicated clipped 16:9 landscape viewport.
             int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
             t7BannerContainer = new FrameLayout(context);
+            // Keep a visible Aurora placeholder behind the poster while a local or
+            // remote cosmetic is loading, and when its source is unavailable.
+            t7BannerContainer.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[] { 0xFF123B35, 0xFF081C1D, 0xFF090B0D }
+            ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
             t7BannerContainer.setClickable(false);
@@ -10461,8 +10470,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * is not a reliable refresh point.
      */
     private void updateT7BannerBounds() {
-        if (!(fragmentView instanceof ViewGroup) || t7BannerContainer == null) return;
-        int width = ((ViewGroup) fragmentView).getWidth();
+        if (t7BannerContainer == null) return;
+        // Measure the hero against the actual parent that owns it. fragmentView can
+        // still be zero-sized during the first header layout pass.
+        android.view.ViewParent bannerParent = t7BannerContainer.getParent();
+        int width = bannerParent instanceof View ? ((View) bannerParent).getWidth() : 0;
+        if (width <= 0 && fragmentView != null) width = fragmentView.getWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
@@ -10551,10 +10564,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
 
-        // Render the frame larger than the avatar and keep it centered around it.
-        // The parent avatar containers disable child clipping so the decorative
-        // border remains visible outside the 100dp avatar viewport.
-        final float frameScale = 1.28f;
+        // The 100dp avatar starts at x=0 and the profile name starts at x=109dp.
+        // A 118dp full-canvas frame therefore has 9dp of safe overhang on each side.
+        // Its transparent inner aperture, not the artwork's outer alpha bounds, sets
+        // the avatar scale below.
+        final float frameScale = 1.18f;
         final int frameWidth = Math.round(width * frameScale);
         final int frameHeight = Math.round(height * frameScale);
         android.view.ViewGroup.LayoutParams raw = t7AssetFrameView.getLayoutParams();
@@ -10576,6 +10590,46 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7AssetFrameView.setScaleY(1f);
         t7AssetFrameView.setTranslationX(0f);
         t7AssetFrameView.setTranslationY(0f);
+
+        // Match the visible avatar diameter to the transparent center aperture.
+        float apertureRatio = Math.max(0.68f, Math.min(0.90f, t7FrameInnerDiameterRatio));
+        float avatarScale = Math.min(1f, frameScale * apertureRatio);
+        avatarImage.setPivotX(width * 0.5f);
+        avatarImage.setPivotY(height * 0.5f);
+        avatarImage.setScaleX(avatarScale);
+        avatarImage.setScaleY(avatarScale);
+    }
+
+    private float measureT7FrameInnerDiameterRatio(Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()) return 230f / 288f;
+        final int size = Math.min(bitmap.getWidth(), bitmap.getHeight());
+        if (size < 32) return 230f / 288f;
+        final float centerX = bitmap.getWidth() * 0.5f;
+        final float centerY = bitmap.getHeight() * 0.5f;
+        final float maxRadius = size * 0.48f;
+        final float step = Math.max(1f, size / 512f);
+        final float[] radii = new float[72];
+        int found = 0;
+        for (int ray = 0; ray < 72; ray++) {
+            double angle = Math.PI * 2.0 * ray / 72.0;
+            float dx = (float) Math.cos(angle);
+            float dy = (float) Math.sin(angle);
+            for (float radius = 0f; radius <= maxRadius; radius += step) {
+                int x = Math.max(0, Math.min(bitmap.getWidth() - 1, Math.round(centerX + dx * radius)));
+                int y = Math.max(0, Math.min(bitmap.getHeight() - 1, Math.round(centerY + dy * radius)));
+                if (Color.alpha(bitmap.getPixel(x, y)) > 48) {
+                    radii[found++] = radius;
+                    break;
+                }
+            }
+        }
+        // Some assets contain intentional details near the center. If too few rays
+        // describe a transparent circular opening, use the catalog's 230/288 ratio.
+        if (found < 48) return 230f / 288f;
+        java.util.Arrays.sort(radii, 0, found);
+        float radius = radii[Math.max(0, Math.min(found - 1, (int) (found * 0.20f)))];
+        float ratio = (radius * 2f) / size;
+        return ratio >= 0.62f && ratio <= 0.94f ? ratio : 230f / 288f;
     }
 
     private void refreshT7ProfileCosmetics() {
@@ -10665,37 +10719,46 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             );
         }
         if (t7AssetFrameView != null) {
-            // Avoid a blank frame while the selected asset is resolved from cache/network.
-            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrameAnimation(
-                cosmeticContext, currentAccount, userId, drawable ->
+            // Load the static poster first. Its alpha channel describes the true inner
+            // avatar aperture even for animated assets; then replace it with animation.
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
+                cosmeticContext, currentAccount, userId, bitmap ->
                     AndroidUtilities.runOnUIThread(() -> {
                         if (generation != t7CosmeticLoadGeneration
-                            || t7AssetFrameView == null || t7AssetFrameView.getParent() == null) return;
-                        if (drawable != null) {
-                            t7AssetFrameView.setImageDrawable(drawable);
-                            t7AssetFrameView.setVisibility(View.VISIBLE);
-                            t7AssetFrameView.bringToFront();
-                            updateT7FrameGeometry();
-                            updateT7FrameAnimationState();
-                        } else {
-                            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrame(
-                                cosmeticContext, currentAccount, userId, bitmap ->
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        if (generation != t7CosmeticLoadGeneration
-                                            || t7AssetFrameView == null
-                                            || t7AssetFrameView.getParent() == null) return;
-                                        if (bitmap != null && !bitmap.isRecycled()) {
-                                            t7AssetFrameView.setImageBitmap(bitmap);
-                                            t7AssetFrameView.setVisibility(View.VISIBLE);
-                                            t7AssetFrameView.bringToFront();
-                                            updateT7FrameGeometry();
-                                        } else {
-                                            t7AssetFrameView.setImageDrawable(null);
-                                            t7AssetFrameView.setVisibility(View.INVISIBLE);
-                                        }
-                                    })
-                            );
+                            || t7AssetFrameView == null
+                            || t7AssetFrameView.getParent() == null) return;
+                        if (bitmap == null || bitmap.isRecycled()) {
+                            t7FrameInnerDiameterRatio = 230f / 288f;
+                            t7AssetFrameView.setImageDrawable(null);
+                            t7AssetFrameView.setVisibility(View.INVISIBLE);
+                            if (avatarImage != null) {
+                                avatarImage.setScaleX(1f);
+                                avatarImage.setScaleY(1f);
+                            }
+                            return;
                         }
+
+                        t7FrameInnerDiameterRatio = measureT7FrameInnerDiameterRatio(bitmap);
+                        t7AssetFrameView.setImageBitmap(bitmap);
+                        t7AssetFrameView.setVisibility(View.VISIBLE);
+                        t7AssetFrameView.bringToFront();
+                        updateT7FrameGeometry();
+
+                        com.exteragram.messenger.preferences.T7ProfileCosmetics.loadFrameAnimation(
+                            cosmeticContext, currentAccount, userId, drawable ->
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (generation != t7CosmeticLoadGeneration
+                                        || t7AssetFrameView == null
+                                        || t7AssetFrameView.getParent() == null) return;
+                                    if (drawable != null) {
+                                        t7AssetFrameView.setImageDrawable(drawable);
+                                        t7AssetFrameView.setVisibility(View.VISIBLE);
+                                        t7AssetFrameView.bringToFront();
+                                        updateT7FrameGeometry();
+                                        updateT7FrameAnimationState();
+                                    }
+                                })
+                        );
                     })
             );
         }

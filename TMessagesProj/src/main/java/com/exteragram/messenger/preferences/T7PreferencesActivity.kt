@@ -311,10 +311,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
         root.addView(pageLayer, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(context).apply {
-            // Keep scrolling cards below the fixed glass toolbar instead of drawing through its top padding.
-            clipToPadding = true
-            isFillViewport = true
-            setPadding(dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg + T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.xl))
+            // The toolbar is a fixed overlay above the scroll viewport. Start the list below it,
+            // but allow content to scroll underneath the glass surface after the first row.
+            clipToPadding = false
+            isFillViewport = false
+            setPadding(dp(12f), dp(64f), dp(12f), dp(12f))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
         val content = LinearLayout(context).apply {
@@ -451,10 +452,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderHome(context: Context, content: LinearLayout) {
-        content.addView(text(context, "Твой клиент. Твои правила.", 25f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context, "Каждый раздел открывает собственные подразделы и параметры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(4f), 0, dp(T7DesignSystem.Space.sm))
-        })
+        // The toolbar already names this screen. A second hero title only pushes
+        // the actual settings below the fold on phone-sized displays.
         section(context, content, "КЛИЕНТ")
         val core = card(context, content)
         actionRow(context, core, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
@@ -2288,21 +2287,18 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun section(context: Context, parent: LinearLayout, title: String) {
-        parent.addView(text(context, title, 11f, T7Theme.accentColor(context), true).apply {
+        parent.addView(text(context, title, 10f, T7Theme.accentColor(context), true).apply {
             letterSpacing = 0.12f
-            setPadding(dp(2f), dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.xxs))
+            includeFontPadding = false
+            setPadding(dp(2f), dp(8f), 0, dp(2f))
         })
     }
 
     private fun card(context: Context, parent: LinearLayout): LinearLayout {
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(
-                dp(T7DesignSystem.Space.sm),
-                dp(T7DesignSystem.Space.xs),
-                dp(T7DesignSystem.Space.sm),
-                dp(T7DesignSystem.Space.xs)
-            )
+            // Card dimensions are driven by their rows, never by the viewport.
+            setPadding(dp(8f), dp(2f), dp(8f), dp(2f))
             val blur = if (T7DesignSystem.isLiquidGlass(context) && preferences.getBoolean("style_glass_cards", true)) {
                 cardGlass?.createGlassBackground(
                     this,
@@ -2312,8 +2308,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 null
             }
             if (blur != null) {
-                blur.setPadding(dp(7f))
-                blur.setRadius(dp(18f).toFloat())
+                blur.setRadius(dp(16f).toFloat())
                 cardGlassBackgrounds.add(blur)
             }
             background = blur ?: T7DesignSystem.glassCard(context)
@@ -2386,12 +2381,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
-        val compact = context.resources.configuration.screenWidthDp <= 360
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val verticalPadding = if (compact) T7DesignSystem.Space.xs else T7DesignSystem.Space.sm
-            setPadding(0, dp(verticalPadding), 0, dp(verticalPadding))
+            minimumHeight = dp(56f)
+            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
             isClickable = true
             isFocusable = true
             background = T7DesignSystem.interactive(
@@ -2404,6 +2398,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
             }
         }
         val iconKind = when {
+            title.contains("Внешний вид", true) -> T7ActionIcon.Kind.PALETTE
+            title.contains("Поддержать проект", true) -> T7ActionIcon.Kind.HEART
             title.contains("Стиль интерфейса", true) -> T7ActionIcon.Kind.STYLE
             title.contains("Темы", true) || title.contains("оформ", true) -> T7ActionIcon.Kind.PALETTE
             title.contains("Иконка приложения", true) -> T7ActionIcon.Kind.APP_ICON
@@ -2441,14 +2437,21 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 T7Theme.backgroundColor(context)
             )
         }
-        val iconSize = if (compact) dp(28f) else dp(34f)
+        val iconSize = dp(28f)
         row.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize).apply {
-            marginEnd = dp(if (compact) T7DesignSystem.Space.xs else T7DesignSystem.Space.sm)
+            marginEnd = dp(10f)
         })
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(text(context, title, if (compact) 12f else 13.5f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
-        labels.addView(text(context, subtitle, if (compact) 10.5f else 11.5f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(T7DesignSystem.Space.xxs), 0, 0)
+        labels.addView(text(context, title, 13f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true).apply {
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
+        labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(1f), 0, 0)
         })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(text(context, "›", 22f, T7Theme.secondaryTextColor(context), false))
@@ -2549,7 +2552,7 @@ private class T7ActionIcon(
     private val tint: Int,
     surface: Int
 ) : View(context) {
-    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID, STYLE, APP_ICON, ICON_PACK, DELETED, STUDIO, GHOST, PRIVACY }
+    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID, STYLE, APP_ICON, ICON_PACK, DELETED, STUDIO, GHOST, PRIVACY, HEART }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -2647,6 +2650,17 @@ private class T7ActionIcon(
                 canvas.drawLine(-s * .52f, -s * .35f, s * .52f, -s * .35f, paint)
                 canvas.drawLine(-s * .52f, 0f, s * .25f, 0f, paint)
                 canvas.drawLine(-s * .52f, s * .35f, s * .4f, s * .35f, paint)
+            }
+            Kind.HEART -> {
+                val heart = Path().apply {
+                    moveTo(0f, s * .82f)
+                    cubicTo(-s * .2f, s * .62f, -s, s * .02f, -s, -s * .42f)
+                    cubicTo(-s, -s * 1.02f, -s * .22f, -s * 1.08f, 0f, -s * .48f)
+                    cubicTo(s * .22f, -s * 1.08f, s, -s * 1.02f, s, -s * .42f)
+                    cubicTo(s, s * .02f, s * .2f, s * .62f, 0f, s * .82f)
+                    close()
+                }
+                canvas.drawPath(heart, paint)
             }
             Kind.APP_ICON -> {
                 canvas.drawRoundRect(RectF(-s, -s, s, s), s * .38f, s * .38f, paint)
