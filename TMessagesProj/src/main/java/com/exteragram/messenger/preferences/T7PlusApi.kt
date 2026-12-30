@@ -206,7 +206,20 @@ object T7PlusApi {
                     if (status !in 200..299 || !json.optBoolean("success")) {
                         throw IllegalStateException(json.optString("error").ifBlank { "HTTP $status" })
                     }
-                    json.getString("public_url")
+                    val publicUrl = json.getString("public_url")
+                    // Uploading the bytes is not enough: publish the returned URL
+                    // in the user's public profile metadata so other T7 accounts
+                    // can resolve and render the same banner.
+                    val published = request(
+                        "profile-cosmetics",
+                        "PUT",
+                        JSONObject().put("custom_banner_url", publicUrl),
+                        accessToken
+                    )
+                    if (!published.optBoolean("success")) {
+                        throw IllegalStateException(published.optString("error").ifBlank { "Не удалось опубликовать баннер" })
+                    }
+                    publicUrl
                 } finally {
                     connection.disconnect()
                 }
