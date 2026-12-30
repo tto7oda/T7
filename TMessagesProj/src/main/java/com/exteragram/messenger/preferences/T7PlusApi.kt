@@ -141,6 +141,34 @@ object T7PlusApi {
         }
     }
 
+    fun syncProfileCosmetics(
+        context: Context,
+        account: Int,
+        frameAsset: String?,
+        bannerAsset: String?,
+        bannerScale: Float = 1f,
+        bannerX: Float = 0.5f,
+        bannerY: Float = 0.5f,
+        callback: (Result<Unit>) -> Unit = {}
+    ) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val accessToken = token(app, account) ?: throw IllegalStateException("telegram_not_linked")
+                val body = JSONObject()
+                    .put("frame_asset", frameAsset?.substringAfterLast('/')?.let { frameAsset })
+                    .put("banner_asset", bannerAsset?.let { it })
+                    .put("banner_scale", bannerScale.coerceIn(0.25f, 4f).toDouble())
+                    .put("banner_x", bannerX.coerceIn(0f, 1f).toDouble())
+                    .put("banner_y", bannerY.coerceIn(0f, 1f).toDouble())
+                val response = request("profile-cosmetics", "PUT", body, accessToken)
+                if (!response.optBoolean("success")) throw IllegalStateException(response.optString("error"))
+                Unit
+            }
+            main.post { callback(result) }
+        }
+    }
+
     fun isActive(context: Context, account: Int): Boolean {
         val p = prefs(context)
         return p.getBoolean("active_$account", false) &&
