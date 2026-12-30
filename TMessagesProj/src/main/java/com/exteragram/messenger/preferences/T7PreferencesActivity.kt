@@ -1056,10 +1056,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
         section(context, content, "СНЕГ")
         val snow = card(context, content)
         switchRow(context, snow, "Показывать снег", "Лёгкие частицы поверх интерфейса", preferences.getBoolean("fx_snow_enabled", false)) {
-            preferences.edit().putBoolean("fx_snow_enabled", it).apply(); T7SeasonalEffects.refresh(context)
+            preferences.edit().putBoolean("fx_snow_enabled", it).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
         }
         switchRow(context, snow, "Снег на чатах", "Показывать частицы внутри переписки", preferences.getBoolean("fx_snow_chats", true)) {
-            preferences.edit().putBoolean("fx_snow_chats", it).apply(); T7SeasonalEffects.refresh(context)
+            preferences.edit().putBoolean("fx_snow_chats", it).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
         }
         effectSegments(context, snow, "FPS снега", listOf("30", "60", "90", "120", "144"), listOf(30,60,90,120,144).indexOf(preferences.getInt("fx_snow_fps",60)).coerceAtLeast(0), "fx_snow_fps", listOf(30,60,90,120,144))
         effectSlider(context, snow, "Скорость снега", "0,5× – 2×", "fx_snow_speed", 50, 200, 100, true)
@@ -1068,7 +1068,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         section(context, content, "ГИРЛЯНДА")
         val garland = card(context, content)
         switchRow(context, garland, "Показывать гирлянду", "Лампочки вдоль верхнего края экрана", preferences.getBoolean("fx_garland_enabled", false)) {
-            preferences.edit().putBoolean("fx_garland_enabled", it).apply(); T7SeasonalEffects.refresh(context)
+            preferences.edit().putBoolean("fx_garland_enabled", it).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
         }
         effectSegments(context, garland, "Цвета лампочек", listOf("Динамика", "Тёплая", "Холодная", "Разноцветная"), preferences.getInt("fx_garland_colors",0), "fx_garland_colors", listOf(0,1,2,3))
         effectSegments(context, garland, "Анимация гирлянды", listOf("Дыхание", "Мигание", "Волна", "Статичная"), preferences.getInt("fx_garland_animation",0), "fx_garland_animation", listOf(0,1,2,3))
@@ -1077,7 +1077,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val row = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(8f), 0, dp(8f)) }
         row.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true))
         row.addView(T7SegmentedControl(context, labels, selected.coerceIn(labels.indices)) { index ->
-            preferences.edit().putInt(key, values[index]).apply(); T7SeasonalEffects.refresh(context)
+            preferences.edit().putInt(key, values[index]).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
         }, LinearLayout.LayoutParams(-1, dp(38f)))
         parent.addView(row)
     }
@@ -1097,7 +1097,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     if (fromUser) {
                         val v = min + progress
                         value.text = range + " · " + display(v)
-                        preferences.edit().putInt(key, v).apply(); T7SeasonalEffects.refresh(context)
+                        preferences.edit().putInt(key, v).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
                     }
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
