@@ -6,6 +6,7 @@ import android.graphics.drawable.Animatable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.os.SystemClock;
 
 import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
@@ -30,6 +31,7 @@ public final class T7AvatarFrameRenderer {
         Drawable drawable;
         boolean loading;
         boolean resolved;
+        long resolvedAt;
 
         Entry(long userId) {
             this.userId = userId;
@@ -88,6 +90,11 @@ public final class T7AvatarFrameRenderer {
                 entry = new Entry(userId);
                 ENTRIES.put(host, entry);
             }
+            if (entry.resolved && SystemClock.elapsedRealtime() - entry.resolvedAt > 60_000L) {
+                if (entry.drawable instanceof Animatable) ((Animatable) entry.drawable).stop();
+                entry.drawable = null;
+                entry.resolved = false;
+            }
             if (!entry.resolved && !entry.loading) {
                 entry.loading = true;
                 request = true;
@@ -110,6 +117,7 @@ public final class T7AvatarFrameRenderer {
                                     if (ENTRIES.get(host) == target) {
                                         target.loading = false;
                                         target.resolved = true;
+                                        target.resolvedAt = SystemClock.elapsedRealtime();
                                     }
                                 }
                             }
@@ -150,6 +158,7 @@ public final class T7AvatarFrameRenderer {
             target.drawable = drawable;
             target.loading = false;
             target.resolved = true;
+            target.resolvedAt = SystemClock.elapsedRealtime();
         }
         drawable.setCallback(new HostCallback(host));
         host.invalidate();
@@ -166,6 +175,7 @@ public final class T7AvatarFrameRenderer {
                     entry.drawable = null;
                     entry.loading = false;
                     entry.resolved = false;
+                    entry.resolvedAt = 0L;
                     item.getKey().invalidate();
                 }
             }
