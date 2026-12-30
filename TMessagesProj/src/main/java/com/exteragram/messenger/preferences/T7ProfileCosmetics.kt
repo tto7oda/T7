@@ -86,6 +86,40 @@ object T7ProfileCosmetics {
         }
     }
 
+    /**
+     * Public T7 Plus entitlement for profile presentation. This is intentionally
+     * independent from Telegram Premium and is resolved from the owner's public profile.
+     */
+    @JvmStatic
+    fun loadPlusStatus(context: Context, userId: Long, callback: Consumer<Boolean>) {
+        val appContext = context.applicationContext
+        t7RemoteProfileWorker.execute {
+            var active = false
+            try {
+                val url = URL("$T7_PROFILE_API/profile-cosmetics?user_id=" +
+                    URLEncoder.encode(userId.toString(), "UTF-8"))
+                val connection = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (connection.responseCode in 200..299) {
+                        val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        active = response.optBoolean("plus_active", false)
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Throwable) {
+                active = false
+            }
+            val result = active
+            t7ProfileMain.post { callback.accept(result) }
+        }
+    }
+
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
