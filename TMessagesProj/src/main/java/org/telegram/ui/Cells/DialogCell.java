@@ -984,6 +984,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        T7AvatarFrameRenderer.onDetached(this);
         isSliding = false;
         drawRevealBackground = false;
         currentRevealProgress = 0.0f;
