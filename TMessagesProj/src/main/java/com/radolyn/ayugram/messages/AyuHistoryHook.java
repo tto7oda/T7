@@ -24,7 +24,10 @@ public final class AyuHistoryHook {
     public static void captureOneTimeMedia(int accountId, long dialogId, TLRPC.Message message) {
         if (message == null || message.media == null || message.media.ttl_seconds == 0) return;
         if (!com.radolyn.ayugram.AyuConfig.saveOneTimeMedia) return;
-        captureDeletedMessage(accountId, dialogId, message);
+        long topicId = MessageObject.getTopicId(accountId, message, false);
+        int now = (int) (System.currentTimeMillis() / 1000L);
+        AyuSavePreferences preferences = new AyuSavePreferences(message, accountId, dialogId, topicId, message.id, now);
+        AyuMessagesController.getInstance().onOneTimeMediaCaptured(preferences);
     }
 
     public static void captureEditedMessage(int accountId, long dialogId, int messageId) {
