@@ -284,7 +284,7 @@ public class UserConfig extends BaseController {
                     if (documentId > 0L) {
                         TLRPC.TL_emojiStatus status = new TLRPC.TL_emojiStatus();
                         status.document_id = documentId;
-                        status.until = AyuConfig.preferences.getLong("localEmojiStatusUntil_" + currentAccount, 0L);
+                        status.until = AyuConfig.preferences.getInt("localEmojiStatusUntil_" + currentAccount, 0);
                         if (status.until > 0L && status.until <= ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
                             AyuConfig.preferences.edit().remove(key)
                                     .remove("localEmojiStatusDocumentId_" + currentAccount)
