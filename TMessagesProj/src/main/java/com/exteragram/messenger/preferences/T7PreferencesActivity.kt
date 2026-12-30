@@ -314,10 +314,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
             // Keep scrolling cards below the fixed glass toolbar instead of drawing through its top padding.
             clipToPadding = true
             isFillViewport = true
-            setPadding(dp(T7DesignSystem.Space.md), dp(64f), dp(T7DesignSystem.Space.md), dp(T7DesignSystem.Space.xxl))
+            setPadding(dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg + T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.xl))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
-        val content = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val compactSettings = context.resources.configuration.screenWidthDp <= 360
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            val maxWidth = if (context.resources.configuration.smallestScreenWidthDp >= 600) dp(600f) else -1
+            layoutParams = FrameLayout.LayoutParams(maxWidth, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        }
         scroll.setOnTouchListener { _, event ->
             swipeBackDetector?.onTouchEvent(event)
             false
@@ -449,22 +454,24 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun renderHome(context: Context, content: LinearLayout) {
         content.addView(text(context, "Твой клиент. Твои правила.", 25f, T7Theme.primaryTextColor(context), true))
         content.addView(text(context, "Каждый раздел открывает собственные подразделы и параметры.", 13f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(5f), 0, dp(18f))
+            setPadding(0, dp(4f), 0, dp(T7DesignSystem.Space.sm))
         })
-        val categories = card(context, content)
-        actionRow(context, categories, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
-        actionRow(context, categories, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
-        actionRow(context, categories, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
-        actionRow(context, categories, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
-        actionRow(context, categories, "T7 Plus", "Подписка, привязка Telegram и активация промокода", action = { navigate("plus") })
-        actionRow(context, categories, "Поддержать проект", "Связаться с разработчиком T7", action = {
+        section(context, content, "КЛИЕНТ")
+        val core = card(context, content)
+        actionRow(context, core, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
+        actionRow(context, core, "Приватность", "Режим призрака и управление видимостью", action = { navigate("privacy") })
+        actionRow(context, core, "История сообщений", "Сохранение удалённых и изменённых сообщений", action = { navigate("history") })
+        section(context, content, "КОНТЕНТ И ВИД")
+        val appearance = card(context, content)
+        actionRow(context, appearance, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
+        actionRow(context, appearance, "Поддержать проект", "Связаться с разработчиком T7", action = {
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
             } catch (_: Exception) {
                 BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
             }
         })
-        actionRow(context, categories, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
+        actionRow(context, appearance, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
 
 
@@ -2273,7 +2280,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun section(context: Context, parent: LinearLayout, title: String) {
         parent.addView(text(context, title, 11f, T7Theme.accentColor(context), true).apply {
             letterSpacing = 0.12f
-            setPadding(dp(2f), dp(19f), 0, dp(9f))
+            setPadding(dp(2f), dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.xxs))
         })
     }
 
@@ -2303,7 +2310,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             elevation = dp(6f).toFloat()
         }
         parent.addView(view, LinearLayout.LayoutParams(-1, -2).apply {
-            bottomMargin = dp(T7DesignSystem.Space.sm)
+            bottomMargin = dp(T7DesignSystem.Space.xs)
         })
         return view
     }
@@ -2372,7 +2379,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(10f), 0, dp(10f))
+            setPadding(0, dp(T7DesignSystem.Space.xs), 0, dp(T7DesignSystem.Space.xs))
             isClickable = true
             isFocusable = true
             background = T7DesignSystem.interactive(
@@ -2422,11 +2429,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 T7Theme.backgroundColor(context)
             )
         }
-        row.addView(icon, LinearLayout.LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(10f) })
+        val compact = context.resources.configuration.screenWidthDp <= 360
+        val iconSize = if (compact) dp(28f) else dp(34f)
+        row.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize).apply {
+            marginEnd = dp(if (compact) T7DesignSystem.Space.xs else T7DesignSystem.Space.sm)
+        })
         val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        labels.addView(text(context, title, 14f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
-        labels.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(4f), 0, 0)
+        labels.addView(text(context, title, if (compact) 12f else 13.5f, if (danger) T7Theme.dangerColor(context) else T7Theme.primaryTextColor(context), true))
+        labels.addView(text(context, subtitle, if (compact) 10.5f else 11.5f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(0, dp(T7DesignSystem.Space.xxs), 0, 0)
         })
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(text(context, "›", 22f, T7Theme.secondaryTextColor(context), false))
