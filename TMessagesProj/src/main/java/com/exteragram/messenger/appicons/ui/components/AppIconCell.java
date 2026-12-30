@@ -48,7 +48,7 @@ import org.telegram.ui.Components.UniversalRecyclerView;
 @SuppressLint("ViewConstructor")
 public class AppIconCell extends LinearLayout implements Theme.Colorable {
 
-    public static final int PREVIEW_SIZE_DP = 68;
+    public static final int PREVIEW_SIZE_DP = 80;
     private static final int CHECKBOX_SIZE_DP = 21;
     private static final float SELECTION_BLEND = 0.07f;
 
