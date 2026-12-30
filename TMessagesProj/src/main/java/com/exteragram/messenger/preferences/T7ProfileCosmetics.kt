@@ -6,12 +6,24 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.webkit.MimeTypeMap
+import android.os.Handler
+import android.os.Looper
+import org.telegram.messenger.UserConfig
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.concurrent.Executors
 import java.util.function.Consumer
 import java.util.concurrent.Executors
 
 data class T7LocalBanner(val uri: String, val mimeType: String)
 
 private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
+private val t7RemoteProfileWorker = Executors.newCachedThreadPool()
+private val t7ProfileMain = Handler(Looper.getMainLooper())
+
+private const val T7_PROFILE_API = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1"
 
 /**
  * Resolves the selected frame from the persistent T7 asset catalog.
@@ -27,6 +39,44 @@ object T7ProfileCosmetics {
             .getString(key, null) ?: return null
         current.edit().putString(key, legacyValue).apply()
         return legacyValue
+    }
+
+    private fun resolveSelectedValue(
+        context: Context,
+        account: Int,
+        userId: Long,
+        name: String,
+        callback: Consumer<String?>
+    ) {
+        val ownId = UserConfig.getInstance(account).clientUserId.toLong()
+        if (userId == ownId) {
+            callback.accept(getSelectedValue(context, account, userId, name))
+            return
+        }
+        t7RemoteProfileWorker.execute {
+            var value: String? = null
+            try {
+                val url = URL("$T7_PROFILE_API/profile-cosmetics?user_id=" +
+                    URLEncoder.encode(userId.toString(), "UTF-8"))
+                val connection = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                    setRequestProperty("Accept", "application/json")
+                }
+                try {
+                    if (connection.responseCode in 200..299) {
+                        val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        val cosmetics = response.optJSONObject("cosmetics")
+                        value = cosmetics?.optString(name)?.takeIf { !it.isNullOrBlank() && it != "null" }
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+            } catch (_: Throwable) { }
+            val resolved = value
+            t7ProfileMain.post { callback.accept(resolved) }
+        }
     }
 
     private fun isTierUnlocked(context: Context, account: Int, tier: String): Boolean {
@@ -111,95 +161,80 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadBannerAsset(context: Context, account: Int, userId: Long, callback: Consumer<T7RemoteAsset?>) {
         val appContext = context.applicationContext
-        val path = getSelectedValue(appContext, account, userId, "banner_asset")
-        if (path.isNullOrBlank()) {
-            callback.accept(null)
-            return
-        }
-
-        T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext, callback = { result ->
-            val asset = result.getOrNull()?.firstOrNull {
-                it.path == path && it.category == "banners"
+        resolveSelectedValue(appContext, account, userId, "banner_asset", Consumer { path ->
+            if (path.isNullOrBlank()) {
+                callback.accept(null)
+                return@Consumer
             }
-            callback.accept(asset?.takeIf { isTierUnlocked(appContext, account, it.tier) })
-        }, notifyRefresh = true)
+            T7AssetsApi.initialize(appContext)
+            T7AssetsApi.loadCatalog(appContext, callback = { result ->
+                val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "banners" }
+                callback.accept(asset?.takeIf { isTierUnlocked(appContext, account, it.tier) })
+            }, notifyRefresh = true)
+        })
     }
 
     @JvmStatic
     fun loadBannerPreview(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
-        val path = getSelectedValue(appContext, account, userId, "banner_asset")
-        if (path.isNullOrBlank()) {
-            callback.accept(null)
-            return
-        }
-
-        T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext, callback = { result ->
-            val asset = result.getOrNull()?.firstOrNull {
-                it.path == path && it.category == "banners"
-            }
-            if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
+        resolveSelectedValue(appContext, account, userId, "banner_asset", Consumer { path ->
+            if (path.isNullOrBlank()) {
                 callback.accept(null)
-            } else {
-                T7AssetsApi.loadPreview(appContext, asset) { bitmap ->
-                    callback.accept(bitmap)
-                }
+                return@Consumer
             }
-        }, notifyRefresh = true)
+            T7AssetsApi.initialize(appContext)
+            T7AssetsApi.loadCatalog(appContext, callback = { result ->
+                val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "banners" }
+                if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
+                    callback.accept(null)
+                } else {
+                    T7AssetsApi.loadPreview(appContext, asset) { bitmap -> callback.accept(bitmap) }
+                }
+            }, notifyRefresh = true)
+        })
     }
 
     @JvmStatic
     fun loadFrameAnimation(context: Context, account: Int, userId: Long, callback: Consumer<android.graphics.drawable.Drawable?>) {
         val appContext = context.applicationContext
-        val path = getSelectedValue(appContext, account, userId, "frame_asset")
-        if (path.isNullOrBlank()) {
-            callback.accept(null)
-            return
-        }
-        T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext, callback = { result ->
-            val asset = result.getOrNull()?.firstOrNull {
-                it.path == path && it.category == "frames"
-            }
-            if (asset == null || !asset.isAnimated ||
-                !isTierUnlocked(appContext, account, asset.tier) ||
-                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
+        resolveSelectedValue(appContext, account, userId, "frame_asset", Consumer { path ->
+            if (path.isNullOrBlank()) {
                 callback.accept(null)
-            } else {
-                T7AssetsApi.loadAnimatedPreview(appContext, asset) { drawable ->
-                    callback.accept(drawable)
-                }
+                return@Consumer
             }
-        }, notifyRefresh = true)
+            T7AssetsApi.initialize(appContext)
+            T7AssetsApi.loadCatalog(appContext, callback = { result ->
+                val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "frames" }
+                if (asset == null || !asset.isAnimated ||
+                    !isTierUnlocked(appContext, account, asset.tier) ||
+                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
+                    callback.accept(null)
+                } else {
+                    T7AssetsApi.loadAnimatedPreview(appContext, asset) { drawable -> callback.accept(drawable) }
+                }
+            }, notifyRefresh = true)
+        })
     }
 
     @JvmStatic
     fun loadFrame(context: Context, account: Int, userId: Long, callback: Consumer<Bitmap?>) {
         val appContext = context.applicationContext
-        val path = getSelectedValue(appContext, account, userId, "frame_asset")
-        if (path.isNullOrBlank()) {
-            callback.accept(null)
-            return
-        }
-
-        T7AssetsApi.initialize(appContext)
-        T7AssetsApi.loadCatalog(appContext, callback = { result ->
-            val asset = result.getOrNull()?.firstOrNull {
-                it.path == path && it.category == "frames"
-            }
-            if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
+        resolveSelectedValue(appContext, account, userId, "frame_asset", Consumer { path ->
+            if (path.isNullOrBlank()) {
                 callback.accept(null)
-            } else if (asset.isAnimated) {
-                T7AssetsApi.loadStaticFallback(appContext, asset) { bitmap ->
-                    callback.accept(bitmap)
-                }
-            } else {
-                T7AssetsApi.loadPreview(appContext, asset) { bitmap ->
-                    callback.accept(bitmap)
-                }
+                return@Consumer
             }
-        }, notifyRefresh = true)
+            T7AssetsApi.initialize(appContext)
+            T7AssetsApi.loadCatalog(appContext, callback = { result ->
+                val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "frames" }
+                if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
+                    callback.accept(null)
+                } else if (asset.isAnimated) {
+                    T7AssetsApi.loadStaticFallback(appContext, asset) { bitmap -> callback.accept(bitmap) }
+                } else {
+                    T7AssetsApi.loadPreview(appContext, asset) { bitmap -> callback.accept(bitmap) }
+                }
+            }, notifyRefresh = true)
+        })
     }
 }
