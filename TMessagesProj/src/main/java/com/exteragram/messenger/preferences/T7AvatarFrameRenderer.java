@@ -29,6 +29,7 @@ public final class T7AvatarFrameRenderer {
         final long userId;
         Drawable drawable;
         boolean loading;
+        boolean resolved;
 
         Entry(long userId) {
             this.userId = userId;
@@ -87,7 +88,7 @@ public final class T7AvatarFrameRenderer {
                 entry = new Entry(userId);
                 ENTRIES.put(host, entry);
             }
-            if (entry.drawable == null && !entry.loading) {
+            if (!entry.resolved && !entry.loading) {
                 entry.loading = true;
                 request = true;
             }
@@ -106,7 +107,10 @@ public final class T7AvatarFrameRenderer {
                                 install(host, target, new BitmapDrawable(host.getResources(), bitmap));
                             } else {
                                 synchronized (ENTRIES) {
-                                    if (ENTRIES.get(host) == target) target.loading = false;
+                                    if (ENTRIES.get(host) == target) {
+                                        target.loading = false;
+                                        target.resolved = true;
+                                    }
                                 }
                             }
                         });
@@ -145,9 +149,27 @@ public final class T7AvatarFrameRenderer {
             if (ENTRIES.get(host) != target) return;
             target.drawable = drawable;
             target.loading = false;
+            target.resolved = true;
         }
         drawable.setCallback(new HostCallback(host));
         host.invalidate();
+    }
+
+    public static void invalidateUser(long userId) {
+        synchronized (ENTRIES) {
+            for (Map.Entry<View, Entry> item : ENTRIES.entrySet()) {
+                Entry entry = item.getValue();
+                if (entry.userId == userId) {
+                    if (entry.drawable instanceof Animatable) {
+                        ((Animatable) entry.drawable).stop();
+                    }
+                    entry.drawable = null;
+                    entry.loading = false;
+                    entry.resolved = false;
+                    item.getKey().invalidate();
+                }
+            }
+        }
     }
 
     public static void onDetached(View host) {
