@@ -134,11 +134,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
         migrateProfileCosmetics()
         T7AssetsApi.initialize(context)
         T7Theme.apply(context)
+        // This screen owns its glass toolbar. Detach the empty BaseFragment ActionBar,
+        // otherwise its reserved 56dp slot becomes the persistent black gap above T7.
+        actionBar?.setAddToContainer(false)
+        actionBar?.setOccupyStatusBar(false)
+        actionBar?.visibility = View.GONE
         getParentActivity()?.window?.let { window ->
             if (previousStatusBarColor == null) previousStatusBarColor = window.statusBarColor
             if (previousSystemUiVisibility == null) previousSystemUiVisibility = window.decorView.systemUiVisibility
-            // Let the T7 surface draw behind the status bar so the system area cannot
-            // leave a separate black strip above the custom toolbar.
             window.statusBarColor = Color.TRANSPARENT
             window.decorView.systemUiVisibility =
                 (window.decorView.systemUiVisibility or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE) and
@@ -168,9 +171,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
             FrameLayout.LayoutParams.MATCH_PARENT
         ))
         container.setOnApplyWindowInsetsListener { _, insets ->
-            // The window now draws edge-to-edge. Keep controls below status icons,
-            // while the root background continues seamlessly behind the system bar.
-            root.setPadding(root.paddingLeft, insets.systemWindowInsetTop, root.paddingRight, root.paddingBottom)
+            // The fragment now fills the area released by its hidden ActionBar.
+            // Apply the status-bar inset exactly once to the content root.
+            val topInset = insets.systemWindowInsetTop.coerceAtLeast(0)
+            if (root.paddingTop != topInset) {
+                root.setPadding(root.paddingLeft, topInset, root.paddingRight, root.paddingBottom)
+            }
             insets
         }
         screenRoot = root
