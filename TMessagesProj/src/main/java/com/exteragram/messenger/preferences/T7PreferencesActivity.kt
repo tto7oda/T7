@@ -1097,11 +1097,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     if (fromUser) {
                         val v = min + progress
                         value.text = range + " · " + display(v)
-                        preferences.edit().putInt(key, v).apply(); T7SeasonalEffects.refresh(context); screenRoot?.let { root -> buildScreen(context, root) }
+                        preferences.edit().putInt(key, v).apply(); T7SeasonalEffects.refresh(context)
                     }
                 }
                 override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
-                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) { screenRoot?.let { root -> buildScreen(context, root) } }
             })
         }, LinearLayout.LayoutParams(-1, dp(38f)))
         parent.addView(row)
