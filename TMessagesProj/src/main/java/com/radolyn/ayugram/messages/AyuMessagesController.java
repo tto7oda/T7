@@ -143,21 +143,28 @@ public class AyuMessagesController {
     }
 
     public void onMessageDeleted(AyuSavePreferences prefs) {
-        if (prefs.getMessage() == null) {
+        saveDeletedSnapshot(prefs, false);
+    }
+
+    public void onOneTimeMediaCaptured(AyuSavePreferences prefs) {
+        saveDeletedSnapshot(prefs, true);
+    }
+
+    private void saveDeletedSnapshot(AyuSavePreferences prefs, boolean forceForOneTimeMedia) {
+        if (prefs == null || prefs.getMessage() == null) {
             Log.w("AyuGram", "null msg ?");
             return;
         }
-
         try {
-            onMessageDeletedInner(prefs);
+            onMessageDeletedInner(prefs, forceForOneTimeMedia);
         } catch (Exception e) {
-            Log.e("AyuGram", "error onMessageDeleted", e);
-            FileLog.e("onMessageDeleted", e);
+            Log.e("AyuGram", "error saving deleted message", e);
+            FileLog.e("saveDeletedSnapshot", e);
         }
     }
 
-    private void onMessageDeletedInner(AyuSavePreferences prefs) {
-        if (!AyuConfig.saveDeletedMessageFor(prefs.getAccountId(), prefs.getDialogId())) {
+    private void onMessageDeletedInner(AyuSavePreferences prefs, boolean forceForOneTimeMedia) {
+        if (!forceForOneTimeMedia && !AyuConfig.saveDeletedMessageFor(prefs.getAccountId(), prefs.getDialogId())) {
             return;
         }
 
