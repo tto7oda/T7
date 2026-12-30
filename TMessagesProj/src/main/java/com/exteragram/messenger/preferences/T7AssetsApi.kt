@@ -297,9 +297,8 @@ object T7AssetsApi {
     }
 
     /**
-     * All frame cosmetics are sourced exclusively from Yandex Keep-v5.
-     * Vercel remains enabled for profile banners only. Legacy Vercel frames
-     * are deliberately filtered out, including from the persisted cache.
+     * Frames are sourced exclusively from Yandex Keep-v5 and profile banners
+     * exclusively from Supabase. Legacy cached banner entries are filtered out.
      */
     private fun filterVisibleAssets(assets: List<T7RemoteAsset>): List<T7RemoteAsset> =
         assets.filterNot {
