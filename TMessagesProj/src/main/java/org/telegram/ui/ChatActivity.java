@@ -40435,6 +40435,9 @@ public class ChatActivity extends BaseFragment implements
     }
 
     void openPhotoViewerForMessage(ChatMessageCell cell, MessageObject message) {
+        if (message != null && message.messageOwner != null && message.messageOwner.media != null && message.messageOwner.media.ttl_seconds != 0) {
+            com.radolyn.ayugram.messages.AyuHistoryHook.captureOneTimeMedia(currentAccount, message.getDialogId(), message.messageOwner);
+        }
         if (cell == null) {
             int count = chatListView.getChildCount();
             for (int a = 0; a < count; a++) {
@@ -43225,6 +43228,9 @@ public class ChatActivity extends BaseFragment implements
                 showDialog(secretVoicePlayer);
                 return false;
             } else if (messageObject.isVoice() || messageObject.isRoundVideo()) {
+                if (messageObject.messageOwner != null && messageObject.messageOwner.media != null && messageObject.messageOwner.media.ttl_seconds != 0) {
+                    com.radolyn.ayugram.messages.AyuHistoryHook.captureOneTimeMedia(currentAccount, messageObject.getDialogId(), messageObject.messageOwner);
+                }
                 boolean result = MediaController.getInstance().playMessage(messageObject, muted);
                 MediaController.getInstance().setVoiceMessagesPlaylist(result ? createVoiceMessagesPlaylist(messageObject, false) : null, false);
                 return result;
@@ -45476,6 +45482,9 @@ public class ChatActivity extends BaseFragment implements
                 emojiAnimationsOverlay.onTapItem(cell, ChatActivity.this, true);
                 chatListView.cancelClickRunnables(false);
             } else if (message.needDrawBluredPreview()) {
+                if (message.messageOwner != null && message.messageOwner.media != null && message.messageOwner.media.ttl_seconds != 0) {
+                    com.radolyn.ayugram.messages.AyuHistoryHook.captureOneTimeMedia(currentAccount, message.getDialogId(), message.messageOwner);
+                }
                 Runnable openAction = sendSecretMessageRead(message, false);
                 Runnable closeAction = sendSecretMediaDelete(message);
                 cell.invalidate();
