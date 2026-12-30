@@ -58,7 +58,7 @@ public final class T7AvatarFrameRenderer {
             if (view == null) return;
             Runnable previous = scheduled.put(who, what);
             if (previous != null) view.removeCallbacks(previous);
-            view.postAtTime(what, when);
+            view.postDelayed(what, Math.max(0L, when - SystemClock.uptimeMillis()));
         }
 
         @Override
