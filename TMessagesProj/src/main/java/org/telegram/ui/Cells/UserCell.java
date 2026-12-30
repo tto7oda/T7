@@ -185,10 +185,6 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 } else {
                     super.onDraw(canvas);
                 }
-                if (dialogId > 0) {
-                    T7AvatarFrameRenderer.draw(canvas, this, currentAccount, dialogId,
-                            0, 0, getMeasuredWidth(), getMeasuredHeight());
-                }
             }
 
             @Override
@@ -886,6 +882,16 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     }
 
     @Override
+    protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
+        if (dialogId > 0 && avatarImageView != null && avatarImageView.getVisibility() == VISIBLE) {
+            T7AvatarFrameRenderer.draw(canvas, this, currentAccount, dialogId,
+                    avatarImageView.getLeft(), avatarImageView.getTop(),
+                    avatarImageView.getWidth(), avatarImageView.getHeight());
+        }
+    }
+
+    @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
             canvas.drawLine(LocaleController.isRTL ? 0 : dp(68), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(68) : 0), getMeasuredHeight() - 1, Theme.getThemePaint(Theme.key_paint_divider, resourcesProvider));
@@ -953,7 +959,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         emojiStatus.detach();
         emojiStatus2.detach();
         botVerification.detach();
-        T7AvatarFrameRenderer.onDetached(avatarImageView);
+        T7AvatarFrameRenderer.onDetached(this);
         storyParams.onDetachFromWindow();
     }
 
