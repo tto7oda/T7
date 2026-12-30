@@ -302,7 +302,10 @@ object T7AssetsApi {
      * are deliberately filtered out, including from the persisted cache.
      */
     private fun filterVisibleAssets(assets: List<T7RemoteAsset>): List<T7RemoteAsset> =
-        assets.filterNot { it.category == "frames" && it.source != "keep-v5" }
+        assets.filterNot {
+            (it.category == "frames" && it.source != "keep-v5") ||
+                (it.category == "banners" && it.source != "supabase")
+        }
     private fun fetchCatalog(): List<T7RemoteAsset> {
         val context = appContext
         val prefs = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
