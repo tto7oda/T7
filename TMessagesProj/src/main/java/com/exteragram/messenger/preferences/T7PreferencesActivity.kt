@@ -487,7 +487,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
                                 statusView.text = "Не удалось открыть Telegram. Ссылка: $value"
                             }
                         } else if (value == "linked") {
-                            statusView.text = "Telegram привязан. Проверяем подписку…"
+                            statusView.text = "Telegram привязан. Публикуем выбранные рамку и баннер…"
+                            val savedFrame = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+                            val savedBanner = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+                            T7PlusApi.syncProfileCosmetics(context, currentAccount, savedFrame, savedBanner)
                             T7PlusApi.refreshStatus(context, currentAccount) { refreshed ->
                                 refreshed.onSuccess { statusView.text =
                                     if (it.active) "T7 Plus активен до: ${it.until?.replace("T", " ")?.take(16) ?: "неизвестно"}"
