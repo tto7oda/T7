@@ -38,6 +38,12 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import com.exteragram.messenger.*
 import com.radolyn.ayugram.AyuConfig
 import com.radolyn.ayugram.messages.AyuMessagesController
@@ -785,6 +791,38 @@ class T7PreferencesActivity @JvmOverloads constructor(
             ).apply {
                 setPadding(dp(16f), dp(14f), dp(16f), dp(14f))
             })
+            val savedMediaPath = selectedEntry.message.attachPath?.takeIf { it.isNotBlank() }
+            if (savedMediaPath != null) {
+                actionRow(context, detail, "Сохранить вложение", "Скопировать файл в Загрузки/T7Gram", action = {
+                    try {
+                        val source = File(savedMediaPath)
+                        if (!source.isFile) {
+                            Toast.makeText(context, "Файл вложения не найден", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val targetDir = File(
+                                android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                                "T7Gram"
+                            )
+                            if (!targetDir.exists() && !targetDir.mkdirs()) throw java.io.IOException("Не удалось создать папку T7Gram")
+                            val baseName = source.name.ifBlank { "T7_media_${selectedEntry.message.id}" }
+                            var target = File(targetDir, baseName)
+                            var suffix = 1
+                            while (target.exists()) {
+                                val dot = baseName.lastIndexOf('.')
+                                val candidate = if (dot > 0) baseName.substring(0, dot) + "_${suffix}" + baseName.substring(dot) else "${baseName}_${suffix}"
+                                target = File(targetDir, candidate)
+                                suffix++
+                            }
+                            FileInputStream(source).use { input ->
+                                FileOutputStream(target).use { output -> input.copyTo(output) }
+                            }
+                            Toast.makeText(context, "Сохранено: Загрузки/T7Gram/${target.name}", Toast.LENGTH_LONG).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Не удалось сохранить: ${e.message ?: "ошибка файла"}", Toast.LENGTH_LONG).show()
+                    }
+                })
+            }
             if (edited) {
                 val revisions = AyuMessagesController.getInstance().getRevisions(
                     UserConfig.getInstance(currentAccount).clientUserId,
@@ -1034,16 +1072,67 @@ class T7PreferencesActivity @JvmOverloads constructor(
             leftMargin = dp(42f)
         })
         if (preferences.getBoolean("fx_snow_enabled", false)) {
-            messageArea.addView(text(context, "❄  Эффект снега включён", 10f, T7Theme.accentColor(context), true).apply {
+            val snowRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.END
-                setPadding(0, dp(7f), 0, 0)
-            })
+                setPadding(0, dp(8f), 0, 0)
+            }
+            val snowCount = (3 + preferences.getInt("fx_snow_intensity", 55).coerceIn(0, 100) / 20).coerceIn(3, 8)
+            repeat(snowCount) { index ->
+                val flake = text(context, "❄", 13f, T7Theme.accentColor(context), true).apply {
+                    alpha = 0.35f
+                    translationY = dp(if (index % 2 == 0) -5f else 5f).toFloat()
+                }
+                snowRow.addView(flake, LinearLayout.LayoutParams(dp(23f), dp(28f)))
+                val duration = (1800L * 100L / preferences.getInt("fx_snow_speed", 100).coerceIn(50, 200)).coerceIn(700L, 3600L)
+                ValueAnimator.ofFloat(0.25f, 1f, 0.25f).apply {
+                    this.duration = duration + index * 110L
+                    repeatCount = ValueAnimator.INFINITE
+                    interpolator = LinearInterpolator()
+                    addUpdateListener { flake.alpha = it.animatedValue as Float }
+                    start()
+                    flake.setTag(this)
+                }
+            }
+            messageArea.addView(snowRow)
         }
         if (preferences.getBoolean("fx_garland_enabled", false)) {
-            messageArea.addView(text(context, "✦  Эффект гирлянды включён", 10f, T7Theme.accentColor(context), true).apply {
-                gravity = Gravity.END
-                setPadding(0, dp(4f), 0, 0)
-            })
+            val bulbs = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(0, dp(5f), 0, dp(2f))
+            }
+            val colors = when (preferences.getInt("fx_garland_colors", 0)) {
+                1 -> listOf(0xFFFFB74D.toInt(), 0xFFFF7043.toInt(), 0xFFFFD54F.toInt())
+                2 -> listOf(0xFF80DEEA.toInt(), 0xFF90CAF9.toInt(), 0xFFB39DDB.toInt())
+                3 -> listOf(0xFFFF5252.toInt(), 0xFF69F0AE.toInt(), 0xFF40C4FF.toInt(), 0xFFFFD740.toInt())
+                else -> listOf(T7Theme.accentColor(context), 0xFFFFC857.toInt(), 0xFF67D5B5.toInt())
+            }
+            repeat(9) { index ->
+                val bulb = View(context).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(colors[index % colors.size])
+                    }
+                    alpha = 0.55f
+                }
+                bulbs.addView(bulb, LinearLayout.LayoutParams(dp(8f), dp(8f)).apply {
+                    marginStart = dp(5f); marginEnd = dp(5f)
+                })
+                val mode = preferences.getInt("fx_garland_animation", 0)
+                if (mode != 3) {
+                    ValueAnimator.ofFloat(0.35f, 1f, 0.35f).apply {
+                        duration = if (mode == 1) 520L else if (mode == 2) 900L else 1500L
+                        startDelay = if (mode == 2) index * 90L else index * 65L
+                        repeatCount = ValueAnimator.INFINITE
+                        interpolator = LinearInterpolator()
+                        addUpdateListener { bulb.alpha = it.animatedValue as Float }
+                        start()
+                        bulb.setTag(this)
+                    }
+                } else bulb.alpha = 0.9f
+            }
+            messageArea.addView(bulbs)
         }
         preview.addView(messageArea, LinearLayout.LayoutParams(-1, -2))
         content.addView(text(context, "Пример обновляется при повторном построении экрана после выбора цвета или эффекта.", 11f, T7Theme.secondaryTextColor(context), false).apply {
