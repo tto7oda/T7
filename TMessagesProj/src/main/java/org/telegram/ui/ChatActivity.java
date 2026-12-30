@@ -801,6 +801,7 @@ public class ChatActivity extends BaseFragment implements
 
     public String quickReplyShortcut;
     private boolean t7DeletedOnlyMode;
+    private ActionBarMenuSubItem t7DeletedFilterRow;
     private int chatMode;
     private int scheduledMessagesCount = -1;
     public boolean isSubscriberSuggestions;
@@ -46898,10 +46899,13 @@ public class ChatActivity extends BaseFragment implements
 
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
-        addT7ToolNavigationRow(root, context,
-                t7DeletedOnlyMode ? "Показать все сообщения" : "Посмотреть удалёнки",
-                t7DeletedOnlyMode ? "Вернуться к полной переписке" : "Открыть этот чат только с удалёнными сообщениями",
-                R.drawable.msg_recent, () -> showT7DeletedMessagesInChat());
+        t7DeletedFilterRow = new ActionBarMenuSubItem(context, false, false, themeDelegate);
+        t7DeletedFilterRow.setTextAndIcon(t7DeletedOnlyMode ? "Показать все сообщения" : "Посмотреть удалёнки", R.drawable.msg_recent);
+        t7DeletedFilterRow.setSubtext(t7DeletedOnlyMode ? "Вернуться к полной переписке" : "Открыть этот чат только с удалёнными сообщениями");
+        t7DeletedFilterRow.setItemHeight(60);
+        t7DeletedFilterRow.setRightIcon(R.drawable.msg_arrowright);
+        t7DeletedFilterRow.setOnClickListener(v -> showT7DeletedMessagesInChat());
+        root.addView(t7DeletedFilterRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
         addT7ToolToggleRow(root, context, prefs, "exclude_save_", suffix,
@@ -46950,6 +46954,13 @@ public class ChatActivity extends BaseFragment implements
         parent.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
     }
 
+    private void updateT7DeletedFilterRow() {
+        if (t7DeletedFilterRow != null) {
+            t7DeletedFilterRow.setTextAndIcon(t7DeletedOnlyMode ? "Показать все сообщения" : "Посмотреть удалёнки", R.drawable.msg_recent);
+            t7DeletedFilterRow.setSubtext(t7DeletedOnlyMode ? "Вернуться к полной переписке" : "Открыть этот чат только с удалёнными сообщениями");
+        }
+    }
+
     private void showT7DeletedMessagesInChat() {
         if (headerItem != null) {
             headerItem.closeSubMenu();
@@ -46960,8 +46971,11 @@ public class ChatActivity extends BaseFragment implements
 
         if (t7DeletedOnlyMode) {
             t7DeletedOnlyMode = false;
+            updateT7DeletedFilterRow();
             chatAdapter.isFiltered = false;
             chatAdapter.filteredMessages.clear();
+            if (filteredMessagesDict != null) filteredMessagesDict.clear();
+            if (filteredMessagesByDays != null) filteredMessagesByDays.clear();
             chatAdapter.filteredEndReached = false;
             chatAdapter.updateRowsSafe();
             chatAdapter.notifyDataSetChanged(true);
@@ -47019,6 +47033,16 @@ public class ChatActivity extends BaseFragment implements
         chatAdapter.isFiltered = true;
         chatAdapter.filteredMessages.clear();
         chatAdapter.filteredEndReached = true;
+        if (filteredMessagesDict == null) {
+            filteredMessagesDict = new LongSparseArray<>();
+        } else {
+            filteredMessagesDict.clear();
+        }
+        if (filteredMessagesByDays == null) {
+            filteredMessagesByDays = new LongSparseArray<>();
+        } else {
+            filteredMessagesByDays.clear();
+        }
         createEmptyView(true);
 
         int lastDateKey = Integer.MIN_VALUE;
@@ -47031,9 +47055,11 @@ public class ChatActivity extends BaseFragment implements
                 lastDateKey = message.dateKeyInt;
             }
             chatAdapter.filteredMessages.add(message);
+            filteredMessagesDict.put(message.getId(), message);
         }
 
         t7DeletedOnlyMode = true;
+        updateT7DeletedFilterRow();
         chatAdapter.updateRowsSafe();
         chatAdapter.notifyDataSetChanged(true);
         createEmptyView(false);
