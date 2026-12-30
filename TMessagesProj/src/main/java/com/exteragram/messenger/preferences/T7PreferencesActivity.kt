@@ -121,6 +121,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var swipeBackDetector: GestureDetector? = null
     private var currentPage = "home"
     private var pageEnterFromBack = false
+    private var pageTransitionPending = false
     private var ghostOptionsExpanded = false
     private val pageStack = ArrayList<String>()
     private var remoteCosmetics: List<T7RemoteAsset>? = null
@@ -174,6 +175,16 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = T7DesignSystem.pageBackground(context)
+            // BaseFragment hides its own ActionBar. Reserve the real system-bar inset
+            // here so the custom back button never sits beside the clock.
+            setPadding(0, AndroidUtilities.statusBarHeight, 0, 0)
+            clipToPadding = false
+            setOnApplyWindowInsetsListener { view, insets ->
+                val topInset = insets.systemWindowInsetTop.takeIf { it > 0 }
+                    ?: AndroidUtilities.statusBarHeight
+                view.setPadding(0, topInset, 0, 0)
+                insets
+            }
         }
         val container = FrameLayout(context)
         container.addView(root, FrameLayout.LayoutParams(
@@ -192,6 +203,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun navigate(page: String) {
         pageStack.add(currentPage)
         currentPage = page
+        pageTransitionPending = true
+        pageEnterFromBack = false
         // Revalidate an already loaded catalog whenever the user re-enters Profile Studio
         // or one of its collections. loadCatalog() serves the cached list immediately and
         // then delivers the refreshed list when the background request completes.
@@ -208,6 +221,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (pageStack.isNotEmpty()) {
             currentPage = pageStack.removeAt(pageStack.lastIndex)
             pageEnterFromBack = true
+            pageTransitionPending = true
             screenRoot?.let { buildScreen(context, it) }
         } else {
             finishFragment()
@@ -253,6 +267,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun buildScreen(context: Context, root: LinearLayout) {
+        // Same-page updates (palette, segmented choices, expanded sections) keep the
+        // current scroll position. Navigation starts the destination at the top.
+        val savedScrollY = if (!pageTransitionPending) {
+            ((root.getChildAt(0) as? FrameLayout)?.getChildAt(0) as? ScrollView)?.scrollY ?: 0
+        } else 0
         toolbarGlassBackground?.let {
             glassEngine.unregisterDrawable(it)
             toolbarGlassBackground = null
@@ -261,6 +280,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         cardGlassBackgrounds.clear()
         root.removeAllViews()
         root.background = T7DesignSystem.pageBackground(context)
+        root.setPadding(0, AndroidUtilities.statusBarHeight, 0, 0)
         val titles = mapOf(
             "home" to "Настройки T7",
             "plus" to "T7 Plus",
@@ -360,6 +380,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "banners" -> renderCosmeticLibrary(context, content, "banners")
             else -> renderHome(context, content)
         }
+        if (savedScrollY > 0) {
+            scroll.post { scroll.scrollTo(0, savedScrollY) }
+        }
         animatePageIn(root)
     }
 
@@ -432,20 +455,30 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun animatePageIn(view: View) {
+        // Rebuilding a setting after a tap is not page navigation. Animating the
+        // entire root here caused the visible flash/jump on every theme or option change.
+        if (!pageTransitionPending) {
+            view.animate().cancel()
+            view.alpha = 1f
+            view.translationX = 0f
+            pageEnterFromBack = false
+            return
+        }
         val fromBack = pageEnterFromBack
         pageEnterFromBack = false
+        pageTransitionPending = false
         if (!T7DesignSystem.animationsEnabled(view.context)) {
             view.alpha = 1f
             view.translationX = 0f
             return
         }
         view.animate().cancel()
-        view.alpha = 0.96f
-        view.translationX = dp(if (fromBack) -10f else 10f).toFloat()
+        view.alpha = 0.985f
+        view.translationX = dp(if (fromBack) -8f else 8f).toFloat()
         view.animate().alpha(1f).translationX(0f)
             .setDuration(T7DesignSystem.Motion.standard).start()
         val root = view as? ViewGroup ?: return
-        val pageLayer = root.getChildAt(1) as? FrameLayout
+        val pageLayer = root.getChildAt(0) as? FrameLayout
         val scroll = pageLayer?.getChildAt(0) as? ScrollView
         val content = scroll?.getChildAt(0) as? LinearLayout
         content?.let { T7DesignSystem.animateVisibleChildren(it) }
@@ -2331,7 +2364,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.sm))
+            minimumHeight = dp(60f)
+            setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
             isClickable = true
             isFocusable = true
         }
@@ -2339,9 +2373,16 @@ class T7PreferencesActivity @JvmOverloads constructor(
             orientation = LinearLayout.VERTICAL
             setPadding(0, 0, dp(10f), 0)
         }
-        copy.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
+        copy.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true).apply {
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        })
         copy.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(4f), 0, 0)
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(1f), 0, 0)
         })
         val checkBox = CheckBox(context).apply {
             buttonTintList = ColorStateList.valueOf(T7Theme.accentColor(context))
@@ -2367,17 +2408,51 @@ class T7PreferencesActivity @JvmOverloads constructor(
         onChanged: (Boolean) -> Unit
     ) {
         val row = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(T7DesignSystem.Space.sm), 0, dp(T7DesignSystem.Space.sm))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(60f)
+            setPadding(dp(14f), dp(8f), dp(14f), dp(8f))
         }
-        row.addView(text(context, title, 14f, T7Theme.primaryTextColor(context), true))
-        row.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
-            setPadding(0, dp(4f), 0, dp(9f))
+        val copy = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, dp(10f), 0)
+        }
+        copy.addView(text(context, title, 13f, T7Theme.primaryTextColor(context), true).apply {
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        row.addView(T7SegmentedControl(context, listOf("Выкл.", "Включено"), if (checked) 1 else 0) { index ->
-            onChanged(index == 1)
-        }, LinearLayout.LayoutParams(-1, dp(40f)))
-        parent.addView(row)
+        copy.addView(text(context, subtitle, 11f, T7Theme.secondaryTextColor(context), false).apply {
+            includeFontPadding = false
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(1f), 0, 0)
+        })
+        val tint = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(T7Theme.accentColor(context), T7Theme.secondaryTextColor(context))
+        )
+        val trackTint = ColorStateList(
+            arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+            intArrayOf(ColorUtilsBlend(T7Theme.accentColor(context), Color.WHITE, 0.28f),
+                T7Theme.strokeColor(context))
+        )
+        val toggle = Switch(context).apply {
+            isChecked = checked
+            thumbTintList = tint
+            trackTintList = trackTint
+            contentDescription = title
+            setOnCheckedChangeListener { _, value -> onChanged(value) }
+        }
+        row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(toggle, LinearLayout.LayoutParams(-2, dp(48f)))
+        row.setOnClickListener {
+            if (toggle.isEnabled) {
+                toggle.isChecked = !toggle.isChecked
+                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+            }
+        }
+        parent.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
     private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
@@ -2385,7 +2460,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(56f)
-            setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+            setPadding(dp(6f), dp(4f), dp(6f), dp(4f))
             isClickable = true
             isFocusable = true
             background = T7DesignSystem.interactive(
