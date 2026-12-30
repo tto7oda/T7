@@ -1384,6 +1384,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             .putString(profileCosmeticKey("custom_banner_uri"), uri.toString())
             .remove(profileCosmeticKey("banner_asset"))
             .apply()
+        T7PlusApi.uploadCustomBanner(context, currentAccount, uri) { result ->
+            result.onSuccess {
+                BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.ic_download, "Баннер опубликован и будет виден другим пользователям"
+                ).show()
+            }.onFailure {
+                BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.error, "Баннер сохранён только на устройстве: ${it.message ?: "ошибка публикации"}"
+                ).show()
+            }
+        }
         BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_download, "Свой баннер добавлен в профиль").show()
         screenRoot?.let { buildScreen(context, it) }
     }
