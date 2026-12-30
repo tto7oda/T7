@@ -1019,11 +1019,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(dp(12f), dp(9f), dp(12f), dp(7f))
             background = GradientDrawable().apply {
                 cornerRadius = dp(15f).toFloat()
-                setColor(T7Theme.accentColor(context))
+                setColor(if (preferences.contains("t7_palette_my_msg")) preferences.getInt("t7_palette_my_msg", T7Theme.accentColor(context)) else T7Theme.accentColor(context))
             }
         }
-        myBubble.addView(text(context, "Доброе утро! Выглядит отлично ✨", 13f, Color.WHITE, false))
-        myBubble.addView(text(context, "08:16  ✓✓", 10f, 0xCCFFFFFF.toInt(), false).apply {
+        val myTextColor = if (preferences.contains("t7_palette_text_my")) preferences.getInt("t7_palette_text_my", Color.WHITE) else Color.WHITE
+        myBubble.addView(text(context, "Доброе утро! Выглядит отлично ✨", 13f, myTextColor, false))
+        myBubble.addView(text(context, "08:16  ✓✓", 10f, if (androidx.core.graphics.ColorUtils.calculateLuminance(myTextColor) > 0.55) 0x99000000.toInt() else 0xCCFFFFFF.toInt(), false).apply {
             gravity = Gravity.END
             setPadding(0, dp(4f), 0, 0)
         })
