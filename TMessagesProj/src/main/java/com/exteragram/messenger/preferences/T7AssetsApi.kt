@@ -78,6 +78,7 @@ object T7AssetsApi {
     private val catalogLoadCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
     private var catalogRefreshInFlight = false
     private val catalogRefreshCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
+    const val SUPABASE_BANNER_STORAGE_BASE_URL = "https://zwojhnrxjiodytelnhyz.supabase.co/storage/v1/object/public/t7-banner-catalog/"
     private const val SUPABASE_BANNER_CATALOG_URL = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1/profile-banner-catalog"
 
     fun initialize(context: Context) {
