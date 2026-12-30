@@ -6552,7 +6552,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         // has been opened. Preserve the original message before swapping the
                         // media reference so T7's local history can copy the cached attachment.
                         long historyDialogId = previousMessage.dialog_id != 0 ? previousMessage.dialog_id : message.dialog_id;
-                        com.radolyn.ayugram.messages.AyuHistoryHook.captureDeletedMessage(
+                        com.radolyn.ayugram.messages.AyuHistoryHook.captureOneTimeMedia(
                                 currentAccount, historyDialogId, previousMessage
                         );
                     }
