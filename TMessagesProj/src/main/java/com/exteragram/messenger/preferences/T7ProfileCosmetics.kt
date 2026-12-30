@@ -88,6 +88,7 @@ object T7ProfileCosmetics {
 
         t7RemoteProfileWorker.execute {
             var value: String? = null
+            var requestSucceeded = false
             try {
                 val url = URL("$T7_PROFILE_API/profile-cosmetics?user_id=" +
                     URLEncoder.encode(userId.toString(), "UTF-8"))
@@ -100,9 +101,10 @@ object T7ProfileCosmetics {
                 try {
                     if (connection.responseCode in 200..299) {
                         val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                        requestSucceeded = response.optBoolean("success", false)
                         val cosmetics = response.optJSONObject("cosmetics")
                         value = cosmetics?.optString(name)?.takeIf { !it.isNullOrBlank() && it != "null" }
-                        if (cosmetics != null) {
+                        if (requestSucceeded && cosmetics != null) {
                             // One profile request supplies every cosmetic field. Cache them together
                             // so loading a custom banner and then the catalog banner does not make
                             // a second round trip for the same profile.
@@ -131,7 +133,13 @@ object T7ProfileCosmetics {
                 }
             } catch (_: Throwable) { }
             val resolved = value
-            t7ProfileValueCache[cacheKey] = T7CachedProfileValue(resolved, System.currentTimeMillis())
+            if (requestSucceeded) {
+                t7ProfileValueCache[cacheKey] = T7CachedProfileValue(resolved, System.currentTimeMillis())
+            } else {
+                // A failed request is not proof that the profile has no cosmetics.
+                // Leave it uncached so the next profile open can retry.
+                t7ProfileValueCache.remove(cacheKey)
+            }
             t7ProfileMain.post {
                 val callbacks = synchronized(t7ProfileValuePending) {
                     t7ProfileValuePending.remove(cacheKey)?.toList().orEmpty()
