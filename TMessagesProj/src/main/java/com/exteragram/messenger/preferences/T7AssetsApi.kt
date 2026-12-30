@@ -38,7 +38,7 @@ data class T7RemoteAsset @JvmOverloads constructor(
     val previewUrl: String? = null,
     val staticUrl: String? = null,
     val collectionId: String? = null,
-    val source: String = "vercel"
+    val source: String = "supabase"
 ) {
     val isAnimated: Boolean
         get() = format.equals("webp_anim", ignoreCase = true) ||
@@ -78,7 +78,7 @@ object T7AssetsApi {
     private val catalogLoadCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
     private var catalogRefreshInFlight = false
     private val catalogRefreshCallbacks = ArrayList<(Result<List<T7RemoteAsset>>) -> Unit>()
-    const val BASE_URL = "https://t7-assets-api.vercel.app"
+    private const val SUPABASE_BANNER_CATALOG_URL = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1/profile-banner-catalog"
 
     fun initialize(context: Context) {
         appContext = context.applicationContext
@@ -306,11 +306,11 @@ object T7AssetsApi {
     private fun fetchCatalog(): List<T7RemoteAsset> {
         val context = appContext
         val prefs = context?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        var keepV5Warning: String? = null
         val keepV5 = try {
             val json = fetchJson(KEEP_V5_CATALOG_URL, "Yandex Keep-v5")
             val parsed = parseKeepV5Catalog(json)
             prefs?.edit()?.putString(KEEP_V5_CATALOG_KEY, json.toString())?.apply()
-            lastCatalogWarning = null
             parsed
         } catch (error: Throwable) {
             val reason = error.message ?: "неизвестная ошибка сети"
@@ -321,25 +321,35 @@ object T7AssetsApi {
             } catch (_: Throwable) {
                 emptyList()
             }
-            lastCatalogWarning = if (cachedKeepV5.isNotEmpty()) {
+            keepV5Warning = if (cachedKeepV5.isNotEmpty()) {
                 "Yandex Keep-v5 временно недоступен. Показана последняя сохранённая версия каталога. $reason"
             } else {
-                "Yandex Keep-v5 недоступен; коллекция временно не обновлена: $reason"
+                "Yandex Keep-v5 недоступен; коллекция рамок временно не обновлена: $reason"
             }
             cachedKeepV5
         }
-        if (keepV5.isEmpty() && !lastCatalogWarning.isNullOrBlank()) {
+
+        var bannerWarning: String? = null
+        val banners = try {
+            parseCatalog(fetchJson(SUPABASE_BANNER_CATALOG_URL, "Supabase banners"))
+                .filter { it.category == "banners" && it.source == "supabase" }
+        } catch (error: Throwable) {
+            bannerWarning = "Каталог баннеров Supabase временно недоступен: ${error.message ?: "ошибка сети"}"
+            emptyList()
+        }
+
+        lastCatalogWarning = listOfNotNull(keepV5Warning, bannerWarning).joinToString(" ")
+            .takeIf { it.isNotBlank() }
+        if (keepV5.isEmpty() && banners.isEmpty() && !lastCatalogWarning.isNullOrBlank()) {
             throw IllegalStateException(lastCatalogWarning)
         }
-        // Frames are loaded only from Yandex Keep-v5. Profile banners are now
-        // user-owned local media and are never fetched from the legacy Vercel API.
-        return keepV5.sortedWith(
+
+        // Frames remain on Yandex Keep-v5. The shared banner catalogue and all
+        // banner media are served from Supabase; the legacy catalogue is no longer used.
+        return (keepV5 + banners).sortedWith(
             compareBy<T7RemoteAsset> { it.category }.thenBy { it.name.lowercase() }
         )
     }
-
-    private fun fetchLegacyCatalog(): List<T7RemoteAsset> =
-        parseCatalog(fetchJson("$BASE_URL/api/catalog", "Legacy assets"))
 
     private fun fetchJson(url: String, label: String): JSONObject {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -509,6 +519,9 @@ object T7AssetsApi {
             }
         }
         if (!animated) return source
+        if (source.endsWith(".webm", ignoreCase = true) || source.endsWith(".mp4", ignoreCase = true)) {
+            return source
+        }
         val fileName = source.substringAfterLast('/')
         val stem = fileName.substringBeforeLast('.', fileName)
         if (stem.isBlank()) return null
@@ -571,9 +584,9 @@ object T7AssetsApi {
                 }
 
                 if (bitmap == null && isVideo) {
-                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
+                    val url = if (previewUrl.startsWith("http")) previewUrl else KEEP_V5_BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
 
-                    // The asset API supports HTTP Range requests. Let the platform retriever
+                    // Supabase Storage supports HTTP Range requests. Let the platform retriever
                     // seek remotely first, so opening a banner does not require downloading
                     // the complete WEBM just to obtain its first frame.
                     bitmap = try {
@@ -607,7 +620,7 @@ object T7AssetsApi {
                     }
                     bitmap?.let { savePreview(it, posterFile, preserveAlpha) }
                 } else if (bitmap == null) {
-                    val url = if (previewUrl.startsWith("http")) previewUrl else BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
+                    val url = if (previewUrl.startsWith("http")) previewUrl else KEEP_V5_BASE_URL.trimEnd() + "/" + previewUrl.trimStart('/')
                     val destination = posterFile
                     if (destination != null && downloadToFile(url, destination)) {
                         bitmap = decodeSampled(destination)
