@@ -312,7 +312,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         toolbar.clipToOutline = true
         pageLayer.addView(toolbar, FrameLayout.LayoutParams(-1, dp(56f), Gravity.TOP).apply {
             leftMargin = dp(12f)
-            topMargin = dp(8f)
+            topMargin = 0
             rightMargin = dp(12f)
         })
         applyToolbarGlass(context, toolbar)
