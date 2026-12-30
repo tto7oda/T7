@@ -1569,8 +1569,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (category == "banners") {
             actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
             if (!cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
-                actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства", danger = true, action = {
+                actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства и из публичного профиля", danger = true, action = {
                     cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+                    val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+                    val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+                    T7PlusApi.syncProfileCosmetics(
+                        context, currentAccount, framePath, bannerPath, clearCustomBanner = true
+                    )
                     screenRoot?.let { buildScreen(context, it) }
                 })
             }
@@ -1585,6 +1590,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
                         .remove(profileCosmeticKey("banner_x"))
                         .remove(profileCosmeticKey("banner_y"))
                         .apply()
+                    val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+                    val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+                    T7PlusApi.syncProfileCosmetics(
+                        context, currentAccount, framePath, bannerPath, clearCustomBanner = true
+                    )
                 }
                 screenRoot?.let { buildScreen(context, it) }
             })
