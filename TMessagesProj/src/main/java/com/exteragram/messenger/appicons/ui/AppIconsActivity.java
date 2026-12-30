@@ -75,8 +75,8 @@ public class AppIconsActivity extends BaseFragment {
     private static final int PANEL_RADIUS_DP = 20;
     private static final int TOP_FADE_HEIGHT_DP = 24;
     private static final int TOP_FADE_SCROLL_DP = 16;
-    private static final int COLUMN_WIDTH_DP = 100;
-    private static final int CELL_MAX_WIDTH_DP = 112;
+    private static final int COLUMN_WIDTH_DP = 112;
+    private static final int CELL_MAX_WIDTH_DP = 124;
     private static final int LIST_PADDING_DP = 8;
 
     private ContentView contentView;
