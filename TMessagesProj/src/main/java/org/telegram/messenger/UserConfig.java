@@ -291,8 +291,19 @@ public class UserConfig extends BaseController {
                                     .remove("localEmojiStatusUntil_" + currentAccount).apply();
                         } else {
                             user.emoji_status = status;
-                            NotificationCenter.getInstance(currentAccount).postNotificationName(
-                                    NotificationCenter.userEmojiStatusUpdated, user);
+                            // Emoji-status observers touch views and must only be notified on
+                            // the main thread. User updates can arrive from storage/network threads.
+                            AndroidUtilities.runOnUIThread(() -> {
+                                if (getCurrentUser() == user) {
+                                    MessagesController.getInstance(currentAccount)
+                                            .updateEmojiStatusUntilUpdate(user.id, user.emoji_status);
+                                    NotificationCenter.getInstance(currentAccount).postNotificationName(
+                                            NotificationCenter.userEmojiStatusUpdated, user);
+                                    NotificationCenter.getInstance(currentAccount).postNotificationName(
+                                            NotificationCenter.updateInterfaces,
+                                            MessagesController.UPDATE_MASK_EMOJI_STATUS);
+                                }
+                            });
                         }
                     }
                 }
