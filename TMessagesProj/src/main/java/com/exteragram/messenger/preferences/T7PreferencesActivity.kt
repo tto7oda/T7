@@ -2298,9 +2298,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val view = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(
-                dp(T7DesignSystem.Space.md),
+                dp(T7DesignSystem.Space.sm),
                 dp(T7DesignSystem.Space.xs),
-                dp(T7DesignSystem.Space.md),
+                dp(T7DesignSystem.Space.sm),
                 dp(T7DesignSystem.Space.xs)
             )
             val blur = if (T7DesignSystem.isLiquidGlass(context) && preferences.getBoolean("style_glass_cards", true)) {
@@ -2386,10 +2386,12 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
+        val compact = context.resources.configuration.screenWidthDp <= 360
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(T7DesignSystem.Space.xs), 0, dp(T7DesignSystem.Space.xs))
+            val verticalPadding = if (compact) T7DesignSystem.Space.xs else T7DesignSystem.Space.sm
+            setPadding(0, dp(verticalPadding), 0, dp(verticalPadding))
             isClickable = true
             isFocusable = true
             background = T7DesignSystem.interactive(
@@ -2439,7 +2441,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 T7Theme.backgroundColor(context)
             )
         }
-        val compact = context.resources.configuration.screenWidthDp <= 360
         val iconSize = if (compact) dp(28f) else dp(34f)
         row.addView(icon, LinearLayout.LayoutParams(iconSize, iconSize).apply {
             marginEnd = dp(if (compact) T7DesignSystem.Space.xs else T7DesignSystem.Space.sm)
