@@ -15,7 +15,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
 import java.util.function.Consumer
-import java.util.concurrent.Executors
 
 data class T7LocalBanner(val uri: String, val mimeType: String)
 
@@ -69,6 +68,14 @@ object T7ProfileCosmetics {
                         val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
                         val cosmetics = response.optJSONObject("cosmetics")
                         value = cosmetics?.optString(name)?.takeIf { !it.isNullOrBlank() && it != "null" }
+                        if (cosmetics != null) {
+                            val prefix = "profile_${account}_${userId}_"
+                            context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
+                                .putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
+                                .putInt(prefix + "banner_x", (cosmetics.optDouble("banner_x", 0.5) * 100.0).toInt())
+                                .putInt(prefix + "banner_y", (cosmetics.optDouble("banner_y", 0.5) * 100.0).toInt())
+                                .apply()
+                        }
                     }
                 } finally {
                     connection.disconnect()
