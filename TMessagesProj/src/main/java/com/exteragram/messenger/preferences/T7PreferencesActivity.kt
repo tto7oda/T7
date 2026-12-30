@@ -523,7 +523,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val promoCard = card(context, content)
         val codeInput = EditText(context).apply {
             hint = "T7-XXXX-XXXX-XXXX"
-            singleLine = true
+            setSingleLine(true)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             filters = arrayOf(android.text.InputFilter.LengthFilter(19))
             setTextColor(T7Theme.primaryTextColor(context))
