@@ -10567,21 +10567,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                             t7BannerAsset = null;
                                             releaseT7BannerPlayer();
                                             t7BannerPreviewView.setImageDrawable(null);
-                                        } else if (asset.mimeType != null && asset.mimeType.startsWith("video/")) {
+                                        } else if (asset.getMimeType() != null && asset.getMimeType().startsWith("video/")) {
                                             t7BannerPreviewView.setImageDrawable(null);
                                             startT7BannerPlayback(asset, generation);
                                         } else {
                                             t7BannerAsset = null;
                                             releaseT7BannerPlayer();
-                                            com.exteragram.messenger.preferences.T7AssetsApi.loadPreview(
-                                                cosmeticContext, asset, bitmap ->
+                                            com.exteragram.messenger.preferences.T7AssetsApi.INSTANCE.loadPreview(
+                                                cosmeticContext, asset, bitmap -> {
                                                     AndroidUtilities.runOnUIThread(() -> {
                                                         if (generation == t7CosmeticLoadGeneration
                                                             && t7BannerPreviewView != null
                                                             && t7BannerPreviewView.getParent() != null) {
                                                             t7BannerPreviewView.setImageBitmap(bitmap);
                                                         }
-                                                    })
+                                                        return kotlin.Unit.INSTANCE;
+                                                    });
+                                                    return kotlin.Unit.INSTANCE;
+                                                }
                                             );
                                         }
                                     })
