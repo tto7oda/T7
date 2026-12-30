@@ -735,6 +735,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
             AyuConfig.saveMessagesHistory = it
             AyuConfig.editor.putBoolean("saveMessagesHistory", it).apply()
         }
+        switchRow(context, group, "Сохранять одноразовые медиа", "Копировать фото, видео и голосовые с таймером в локальную историю T7 до их исчезновения", AyuConfig.saveOneTimeMedia) {
+            AyuConfig.saveOneTimeMedia = it
+            AyuConfig.editor.putBoolean("saveOneTimeMedia", it).apply()
+        }
         actionRow(context, group, if (historyEntries == null) "Открыть историю" else "Обновить историю", "Просмотреть все сохранённые удалённые сообщения", action = {
             historyLoadStarted = false
             showT7MessageHistory()
