@@ -150,6 +150,7 @@ object T7PlusApi {
         bannerScale: Float = 1f,
         bannerX: Float = 0.5f,
         bannerY: Float = 0.5f,
+        clearCustomBanner: Boolean = false,
         callback: (Result<Unit>) -> Unit = {}
     ) {
         val app = context.applicationContext
@@ -162,6 +163,7 @@ object T7PlusApi {
                     .put("banner_scale", bannerScale.coerceIn(0.25f, 4f).toDouble())
                     .put("banner_x", bannerX.coerceIn(0f, 1f).toDouble())
                     .put("banner_y", bannerY.coerceIn(0f, 1f).toDouble())
+                if (clearCustomBanner) body.put("custom_banner_url", JSONObject.NULL)
                 val response = request("profile-cosmetics", "PUT", body, accessToken)
                 if (!response.optBoolean("success")) throw IllegalStateException(response.optString("error"))
                 Unit
