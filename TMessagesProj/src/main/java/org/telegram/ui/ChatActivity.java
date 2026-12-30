@@ -23039,6 +23039,9 @@ public class ChatActivity extends BaseFragment implements
             MessageObject restored = new MessageObject(currentAccount, message, false, true);
             restored.t7Deleted = true;
             restored.deleted = false;
+            if (restored.stableId == 0) {
+                restored.stableId = lastStableId++;
+            }
 
             int insertAt = loadedMessages.size();
             for (int i = 0; i < loadedMessages.size(); i++) {
@@ -47022,6 +47025,9 @@ public class ChatActivity extends BaseFragment implements
             }
             restored.t7Deleted = true;
             restored.deleted = false;
+            if (restored.stableId == 0) {
+                restored.stableId = lastStableId++;
+            }
             deletedById.put(saved.messageId, restored);
         }
 
@@ -47070,6 +47076,12 @@ public class ChatActivity extends BaseFragment implements
                 chatListView.checkIfEmpty();
             } else {
                 chatListView.setEmptyView(null);
+                final int targetPosition = chatAdapter.messagesStartRow + (reversed ? 0 : chatAdapter.filteredMessages.size() - 1);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (t7DeletedOnlyMode && chatListView != null && chatAdapter != null) {
+                        chatListView.scrollToPosition(targetPosition);
+                    }
+                }, 80);
             }
         }
     }
