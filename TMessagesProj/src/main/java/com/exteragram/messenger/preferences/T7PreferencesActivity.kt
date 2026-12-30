@@ -2434,7 +2434,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         )
         val trackTint = ColorStateList(
             arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-            intArrayOf(ColorUtilsBlend(T7Theme.accentColor(context), Color.WHITE, 0.28f),
+            intArrayOf(androidx.core.graphics.ColorUtils.blendARGB(T7Theme.accentColor(context), Color.WHITE, 0.28f),
                 T7Theme.strokeColor(context))
         )
         val toggle = Switch(context).apply {
@@ -2449,7 +2449,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         row.setOnClickListener {
             if (toggle.isEnabled) {
                 toggle.isChecked = !toggle.isChecked
-                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                row.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
             }
         }
         parent.addView(row, LinearLayout.LayoutParams(-1, -2))
