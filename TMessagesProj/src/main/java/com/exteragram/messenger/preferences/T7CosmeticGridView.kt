@@ -67,8 +67,8 @@ class T7CosmeticGridView(
             holder.name.text = asset.name.substringBeforeLast('.')
             val isSelected = selected == asset.path
             val tier = asset.tier.lowercase(java.util.Locale.ROOT).ifBlank { "free" }
-            // T7 Plus no longer gates profile cosmetics: all published cosmetics are free.
-            val locked = false
+            val requiresPlus = tier == "plus" || tier == "legendary"
+            val locked = requiresPlus && !plusEnabled
             holder.state.text = when {
                 locked -> "🔒 T7 Plus · разблокировать"
                 tier == "legendary" -> "LEGENDARY" + if (isSelected) " · ✓ Выбрано" else ""
