@@ -484,9 +484,114 @@ class T7PreferencesActivity @JvmOverloads constructor(
         content?.let { T7DesignSystem.animateVisibleChildren(it) }
     }
 
-    private fun renderHome(context: Context, content: LinearLayout) {
-        // The toolbar already names this screen. A second hero title only pushes
-        // the actual settings below the fold on phone-sized displays.
+
+    private data class T7SettingsSearchEntry(
+        val title: String,
+        val subtitle: String,
+        val path: String,
+        val target: String
+    )
+
+    // Keep this index aligned with the real destinations rendered by T7 settings.
+    // Search is local and intentionally indexes only implemented controls/screens.
+    private val settingsSearchIndex = listOf(
+        T7SettingsSearchEntry("Основные", "Перевод, время, уведомления, производительность и хранение", "Настройки T7", "general"),
+        T7SettingsSearchEntry("Не округлять большие числа", "Показывать точное значение вместо 1,2K", "Основные", "general"),
+        T7SettingsSearchEntry("Вибрация внутри приложения", "Тактильный отклик интерфейса", "Основные", "general"),
+        T7SettingsSearchEntry("Отключить задержку уведомлений", "Не применять дополнительную задержку клиента", "Основные", "general"),
+        T7SettingsSearchEntry("Фильтровать Zalgo", "Убирать чрезмерные комбинируемые символы", "Основные", "general"),
+        T7SettingsSearchEntry("Ускорение загрузки", "Быстро, ультра, скорость загрузки файлов", "Основные → Производительность", "general"),
+        T7SettingsSearchEntry("Ускорение отправки", "Ускоренный режим отправки файлов", "Основные → Производительность", "general"),
+        T7SettingsSearchEntry("Локальный Telegram Premium", "Premium-интерфейс и клиентские возможности", "Основные", "general"),
+        T7SettingsSearchEntry("Приватность", "Режим призрака и управление видимостью", "Настройки T7", "privacy"),
+        T7SettingsSearchEntry("Режим Призрака", "Сеть, прочтение, набор текста и сигналы активности", "Приватность", "ghost"),
+        T7SettingsSearchEntry("Не читать сообщения", "Не отправлять подтверждения прочтения", "Приватность → Режим Призрака", "ghost"),
+        T7SettingsSearchEntry("Не читать истории", "Не отправлять readStories и просмотры историй", "Приватность → Режим Призрака", "ghost"),
+        T7SettingsSearchEntry("Не отправлять онлайн", "Блокировать отправку статуса онлайн", "Приватность → Режим Призрака", "ghost"),
+        T7SettingsSearchEntry("Не отправлять печатает", "Отключить typing и upload progress", "Приватность → Режим Призрака", "ghost"),
+        T7SettingsSearchEntry("Автоматический офлайн", "Повторно отправлять offline после активности", "Приватность → Режим Призрака", "ghost"),
+        T7SettingsSearchEntry("История сообщений", "Сохранение удалённых и изменённых сообщений", "Настройки T7", "history"),
+        T7SettingsSearchEntry("Сохранять удалённые", "Хранить копии удалённых сообщений", "История сообщений", "history"),
+        T7SettingsSearchEntry("Сохранять историю изменений", "Предыдущие версии отредактированных сообщений", "История сообщений", "history"),
+        T7SettingsSearchEntry("Сохранять одноразовые медиа", "Фото, видео и голосовые с таймером", "История сообщений", "history"),
+        T7SettingsSearchEntry("Очистить историю", "Удалить сохранённые записи", "История сообщений", "history"),
+        T7SettingsSearchEntry("Внешний вид", "Темы, оформление и кастомизация сообщений", "Настройки T7", "appearance"),
+        T7SettingsSearchEntry("Дизайн", "Акцент, фон и отдельные цвета интерфейса", "Внешний вид → Оформление T7", "design"),
+        T7SettingsSearchEntry("Темы T7", "Палитра, цветовая схема и общее оформление", "Внешний вид → Оформление T7", "themes"),
+        T7SettingsSearchEntry("T7 Plus", "Подписка, промокод и статус косметики Plus", "Внешний вид → Оформление T7", "plus"),
+        T7SettingsSearchEntry("Иконка приложения", "Значок T7 на главном экране", "Внешний вид → Оформление T7", "app_icons"),
+        T7SettingsSearchEntry("Пакеты иконок", "Настройка иконок внутри интерфейса", "Внешний вид → Оформление T7", "icon_packs"),
+        T7SettingsSearchEntry("Кастомизация удалённых", "Превью, прозрачность, цвет и значок метки", "Внешний вид → Оформление T7", "deleted"),
+        T7SettingsSearchEntry("T7 Profile Studio", "Коллекция рамок и анимированных баннеров профиля", "Внешний вид → Оформление T7", "studio"),
+        T7SettingsSearchEntry("Рамки профиля", "Коллекция рамок, оформление аватара", "Внешний вид → T7 Profile Studio", "frames"),
+        T7SettingsSearchEntry("Баннеры профиля", "Анимированные и статичные баннеры", "Внешний вид → T7 Profile Studio", "banners"),
+        T7SettingsSearchEntry("Плагины T7", "Каталог, установленные расширения и настройки", "Настройки T7", "plugins"),
+        T7SettingsSearchEntry("Поддержать проект", "Связаться с разработчиком T7", "Настройки T7", "support")
+    )
+
+    private fun openSettingsSearchTarget(target: String) {
+        when (target) {
+            "plugins" -> presentFragment(PluginsActivity())
+            "app_icons" -> presentFragment(AppIconsActivity())
+            "icon_packs" -> presentFragment(IconPacksActivity())
+            "support" -> try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
+            } catch (_: Exception) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
+            }
+            else -> navigate(target)
+        }
+    }
+
+    private fun settingsSearchIcon(title: String): T7ActionIcon.Kind = when {
+        title.contains("призрак", true) || title.contains("онлайн", true) || title.contains("проч", true) -> T7ActionIcon.Kind.GHOST
+        title.contains("истори", true) || title.contains("удалён", true) -> T7ActionIcon.Kind.HISTORY
+        title.contains("плагин", true) -> T7ActionIcon.Kind.PLUGINS
+        title.contains("профил", true) || title.contains("рамк", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.STUDIO
+        title.contains("тем", true) || title.contains("дизайн", true) || title.contains("внешний вид", true) -> T7ActionIcon.Kind.PALETTE
+        title.contains("plus", true) || title.contains("премиум", true) -> T7ActionIcon.Kind.HEART
+        title.contains("икон", true) -> T7ActionIcon.Kind.APP_ICON
+        title.contains("приват", true) -> T7ActionIcon.Kind.PRIVACY
+        title.contains("сброс", true) || title.contains("очист", true) -> T7ActionIcon.Kind.RESET
+        title.contains("основ", true) || title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
+        else -> T7ActionIcon.Kind.GRID
+    }
+
+    private fun renderSettingsSearchResult(context: Context, parent: LinearLayout, entry: T7SettingsSearchEntry) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(52f)
+            setPadding(dp(6f), dp(5f), dp(6f), dp(5f))
+            isClickable = true
+            isFocusable = true
+            background = T7DesignSystem.interactive(context, rounded(Color.TRANSPARENT, T7DesignSystem.Shape.control))
+            setOnClickListener {
+                val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+                imm?.hideSoftInputFromWindow(windowToken, 0)
+                openSettingsSearchTarget(entry.target)
+            }
+        }
+        val icon = T7ActionIcon(
+            context,
+            settingsSearchIcon(entry.title),
+            T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
+            T7Theme.backgroundColor(context)
+        )
+        row.addView(icon, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(10f) })
+        val labels = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        labels.addView(text(context, entry.title, 13f, T7Theme.primaryTextColor(context), true))
+        labels.addView(text(context, entry.path, 10.5f, T7Theme.secondaryTextColor(context), false).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(2f), 0, 0)
+        })
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(text(context, "›", 20f, T7Theme.secondaryTextColor(context), false))
+        parent.addView(row, LinearLayout.LayoutParams(-1, -2))
+    }
+
+    private fun renderHomeSections(context: Context, content: LinearLayout) {
         section(context, content, "КЛИЕНТ")
         val core = card(context, content)
         actionRow(context, core, "Основные", "Перевод, время, уведомления, производительность и хранение", action = { navigate("general") })
@@ -496,15 +601,86 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val appearance = card(context, content)
         actionRow(context, appearance, "Внешний вид", "Темы, оформление и кастомизация сообщений", action = { navigate("appearance") })
         actionRow(context, appearance, "Поддержать проект", "Связаться с разработчиком T7", action = {
-            try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/tto7oda")))
-            } catch (_: Exception) {
-                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Не удалось открыть Telegram").show()
-            }
+            openSettingsSearchTarget("support")
         })
         actionRow(context, appearance, "Плагины T7", "Каталог, установленные расширения и их настройки", action = { presentFragment(PluginsActivity()) })
     }
 
+    private fun renderHome(context: Context, content: LinearLayout) {
+        val searchShell = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(44f)
+            setPadding(dp(12f), 0, dp(12f), 0)
+            background = T7DesignSystem.rounded(
+                context,
+                T7Theme.surfaceColor(context),
+                14f,
+                T7Theme.strokeColor(context)
+            )
+        }
+        searchShell.addView(text(context, "⌕", 24f, T7Theme.accentColor(context), true).apply {
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(24f), dp(44f)).apply { marginEnd = dp(8f) })
+        val searchInput = EditText(context).apply {
+            hint = "Поиск по настройкам"
+            textSize = 13f
+            setTextColor(T7Theme.primaryTextColor(context))
+            setHintTextColor(T7Theme.secondaryTextColor(context))
+            setSingleLine(true)
+            maxLines = 1
+            background = ColorDrawable(Color.TRANSPARENT)
+            setPadding(0, 0, 0, 0)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+            includeFontPadding = false
+        }
+        searchShell.addView(searchInput, LinearLayout.LayoutParams(0, dp(44f), 1f))
+        content.addView(searchShell, LinearLayout.LayoutParams(-1, dp(44f)).apply {
+            bottomMargin = dp(10f)
+        })
+
+        val results = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        val sections = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        content.addView(results, LinearLayout.LayoutParams(-1, -2))
+        content.addView(sections, LinearLayout.LayoutParams(-1, -2))
+        renderHomeSections(context, sections)
+
+        searchInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val query = s?.toString()?.trim().orEmpty()
+                results.removeAllViews()
+                if (query.isEmpty()) {
+                    results.visibility = View.GONE
+                    sections.visibility = View.VISIBLE
+                    return
+                }
+                sections.visibility = View.GONE
+                results.visibility = View.VISIBLE
+                val matches = settingsSearchIndex.filter { entry ->
+                    entry.title.contains(query, ignoreCase = true) ||
+                        entry.subtitle.contains(query, ignoreCase = true) ||
+                        entry.path.contains(query, ignoreCase = true) ||
+                        entry.target.contains(query, ignoreCase = true)
+                }
+                if (matches.isEmpty()) {
+                    results.addView(text(context, "Ничего не найдено", 13f, T7Theme.secondaryTextColor(context), false).apply {
+                        gravity = Gravity.CENTER
+                        setPadding(0, dp(24f), 0, dp(24f))
+                    }, LinearLayout.LayoutParams(-1, -2))
+                } else {
+                    val resultCard = card(context, results)
+                    matches.forEach { renderSettingsSearchResult(context, resultCard, it) }
+                }
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+    }
 
     private fun renderPlus(context: Context, content: LinearLayout) {
         content.addView(text(context, "T7 Plus", 18f, T7Theme.primaryTextColor(context), true))
