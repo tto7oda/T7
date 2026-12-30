@@ -291,6 +291,8 @@ public class UserConfig extends BaseController {
                                     .remove("localEmojiStatusUntil_" + currentAccount).apply();
                         } else {
                             user.emoji_status = status;
+                            NotificationCenter.getInstance(currentAccount).postNotificationName(
+                                    NotificationCenter.userEmojiStatusUpdated, user);
                         }
                     }
                 }
