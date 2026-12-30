@@ -10581,7 +10581,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                                             && t7BannerPreviewView.getParent() != null) {
                                                             t7BannerPreviewView.setImageBitmap(bitmap);
                                                         }
-                                                        return kotlin.Unit.INSTANCE;
+
                                                     });
                                                     return kotlin.Unit.INSTANCE;
                                                 }
