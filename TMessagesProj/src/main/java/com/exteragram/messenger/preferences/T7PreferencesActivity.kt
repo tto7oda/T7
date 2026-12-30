@@ -317,11 +317,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
             setPadding(dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.lg + T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.sm), dp(T7DesignSystem.Space.xl))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
-        val compactSettings = context.resources.configuration.screenWidthDp <= 360
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val maxWidth = if (context.resources.configuration.smallestScreenWidthDp >= 600) dp(600f) else -1
-            layoutParams = FrameLayout.LayoutParams(maxWidth, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+            layoutParams = ScrollView.LayoutParams(maxWidth, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
         }
         scroll.setOnTouchListener { _, event ->
             swipeBackDetector?.onTouchEvent(event)
