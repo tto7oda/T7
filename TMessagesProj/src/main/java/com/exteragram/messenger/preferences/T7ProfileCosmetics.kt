@@ -14,6 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 import java.util.concurrent.Executors
+import java.util.concurrent.ConcurrentHashMap
 import java.util.function.Consumer
 
 data class T7LocalBanner(val uri: String, val mimeType: String)
@@ -21,6 +22,10 @@ data class T7LocalBanner(val uri: String, val mimeType: String)
 private val t7LocalBannerPreviewWorker = Executors.newSingleThreadExecutor()
 private val t7RemoteProfileWorker = Executors.newCachedThreadPool()
 private val t7ProfileMain = Handler(Looper.getMainLooper())
+private data class T7CachedProfileValue(val value: String?, val fetchedAt: Long)
+private val t7ProfileValueCache = ConcurrentHashMap<String, T7CachedProfileValue>()
+private val t7ProfileValuePending = HashMap<String, MutableList<Consumer<String?>>>()
+private const val T7_PROFILE_VALUE_CACHE_MS = 30_000L
 
 private const val T7_PROFILE_API = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1"
 
@@ -52,6 +57,23 @@ object T7ProfileCosmetics {
             callback.accept(getSelectedValue(context, account, userId, name))
             return
         }
+
+        val cacheKey = "$account:$userId:$name"
+        val now = System.currentTimeMillis()
+        val cached = t7ProfileValueCache[cacheKey]
+        if (cached != null && now - cached.fetchedAt < T7_PROFILE_VALUE_CACHE_MS) {
+            callback.accept(cached.value)
+            return
+        }
+        synchronized(t7ProfileValuePending) {
+            val waiting = t7ProfileValuePending[cacheKey]
+            if (waiting != null) {
+                waiting.add(callback)
+                return
+            }
+            t7ProfileValuePending[cacheKey] = mutableListOf(callback)
+        }
+
         t7RemoteProfileWorker.execute {
             var value: String? = null
             try {
@@ -82,7 +104,13 @@ object T7ProfileCosmetics {
                 }
             } catch (_: Throwable) { }
             val resolved = value
-            t7ProfileMain.post { callback.accept(resolved) }
+            t7ProfileValueCache[cacheKey] = T7CachedProfileValue(resolved, System.currentTimeMillis())
+            t7ProfileMain.post {
+                val callbacks = synchronized(t7ProfileValuePending) {
+                    t7ProfileValuePending.remove(cacheKey)?.toList().orEmpty()
+                }
+                callbacks.forEach { it.accept(resolved) }
+            }
         }
     }
 
