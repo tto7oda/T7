@@ -6270,6 +6270,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        T7AvatarFrameRenderer.onDetached(this);
 
         if (observersGroup != null) {
             observersGroup.removeAllObservers();
