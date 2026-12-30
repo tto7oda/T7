@@ -1606,6 +1606,21 @@ class T7PreferencesActivity @JvmOverloads constructor(
         screenRoot?.let { buildScreen(context, it) }
     }
 
+    private fun publishProfileCosmetics(framePath: String?, bannerPath: String?, clearCustomBanner: Boolean = false) {
+        T7PlusApi.syncProfileCosmetics(
+            context, currentAccount, framePath, bannerPath, clearCustomBanner = clearCustomBanner
+        ) { result ->
+            result.onFailure { error ->
+                AndroidUtilities.runOnUIThread {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.error,
+                        "Косметика сохранена локально, но не опубликована: ${error.message ?: "ошибка связи с T7 Plus"}"
+                    ).show()
+                }
+            }
+        }
+    }
+
     private fun renderStudio(context: Context, content: LinearLayout) {
         val assetUpdates = context.getSharedPreferences("t7_asset_cache", Context.MODE_PRIVATE)
         if (assetUpdates.getBoolean("catalog_has_updates", false)) {
@@ -1771,9 +1786,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
                     val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
                     val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
-                    T7PlusApi.syncProfileCosmetics(
-                        context, currentAccount, framePath, bannerPath, clearCustomBanner = true
-                    )
+                    publishProfileCosmetics(framePath, bannerPath, clearCustomBanner = true)
                     screenRoot?.let { buildScreen(context, it) }
                 })
             }
@@ -1871,10 +1884,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
             val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
             val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
-            T7PlusApi.syncProfileCosmetics(
-                context, currentAccount, framePath, bannerPath,
-                clearCustomBanner = category == "banners"
-            )
+            publishProfileCosmetics(framePath, bannerPath, clearCustomBanner = category == "banners")
             gridSelectionUpdate(root, next)
         }
         grid.setOnTouchListener { _, event ->
