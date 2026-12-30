@@ -1615,6 +1615,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
             val next = if (current == asset.path) null else asset.path
             cosmeticPreferences.edit().putString(profileCosmeticKey(selectedKey), next).apply()
             if (category == "banners" && next != null) cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
+            val framePath = cosmeticPreferences.getString(profileCosmeticKey("frame_asset"), null)
+            val bannerPath = cosmeticPreferences.getString(profileCosmeticKey("banner_asset"), null)
+            T7PlusApi.syncProfileCosmetics(context, currentAccount, framePath, bannerPath)
             gridSelectionUpdate(root, next)
         }
         grid.setOnTouchListener { _, event ->
