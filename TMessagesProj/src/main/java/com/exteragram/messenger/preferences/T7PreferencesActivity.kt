@@ -864,6 +864,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             preferences.edit().putInt("design_tab", index).apply()
             screenRoot?.let { buildScreen(context, it) }
         }, LinearLayout.LayoutParams(-1, dp(42f)))
+        renderDesignMessagePreview(context, content)
         if (selectedTab == 1) {
             renderInterfaceStyles(context, content)
             renderDesignStyleOptions(context, content)
@@ -958,6 +959,90 @@ class T7PreferencesActivity @JvmOverloads constructor(
             gravity = Gravity.CENTER_HORIZONTAL
             topMargin = dp(12f)
             bottomMargin = dp(24f)
+        })
+    }
+
+    private fun renderDesignMessagePreview(context: Context, content: LinearLayout) {
+        section(context, content, "ПРЕДПРОСМОТР СООБЩЕНИЯ")
+        val preview = card(context, content)
+        preview.setPadding(dp(12f), dp(12f), dp(12f), dp(12f))
+        val chatHeader = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val avatar = text(context, "Т", 14f, Color.WHITE, true).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(T7Theme.accentColor(context))
+            }
+        }
+        chatHeader.addView(avatar, LinearLayout.LayoutParams(dp(34f), dp(34f)))
+        val identity = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(9f), 0, 0, 0)
+        }
+        identity.addView(text(context, "Алина", 14f, T7Theme.primaryTextColor(context), true))
+        identity.addView(text(context, "была недавно", 11f, T7Theme.secondaryTextColor(context), false))
+        chatHeader.addView(identity, LinearLayout.LayoutParams(0, -2, 1f))
+        chatHeader.addView(text(context, "онлайн", 10f, T7Theme.accentColor(context), true))
+        preview.addView(chatHeader, LinearLayout.LayoutParams(-1, -2))
+        val messageArea = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(14f), 0, dp(2f))
+        }
+        val bubble = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12f), dp(9f), dp(12f), dp(7f))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(15f).toFloat()
+                setColor(T7Theme.autoColorForCategory(context, "t7_palette_peer_msg"))
+            }
+        }
+        bubble.addView(text(context, "Доброе утро! ☀️", 14f, T7Theme.primaryTextColor(context), true))
+        val messageText = text(context, "В Токио сейчас 08:15. Как тебе новая палитра?", 13f, T7Theme.primaryTextColor(context), false)
+        messageText.setPadding(0, dp(3f), 0, dp(4f))
+        bubble.addView(messageText)
+        bubble.addView(text(context, "08:15  ✓✓", 10f, T7Theme.secondaryTextColor(context), false).apply {
+            gravity = Gravity.END
+        })
+        messageArea.addView(bubble, LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.START
+            rightMargin = dp(42f)
+        })
+        val myBubble = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12f), dp(9f), dp(12f), dp(7f))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(15f).toFloat()
+                setColor(T7Theme.accentColor(context))
+            }
+        }
+        myBubble.addView(text(context, "Доброе утро! Выглядит отлично ✨", 13f, Color.WHITE, false))
+        myBubble.addView(text(context, "08:16  ✓✓", 10f, 0xCCFFFFFF.toInt(), false).apply {
+            gravity = Gravity.END
+            setPadding(0, dp(4f), 0, 0)
+        })
+        messageArea.addView(myBubble, LinearLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.END
+            topMargin = dp(8f)
+            leftMargin = dp(42f)
+        })
+        if (preferences.getBoolean("fx_snow_enabled", false)) {
+            messageArea.addView(text(context, "❄  Эффект снега включён", 10f, T7Theme.accentColor(context), true).apply {
+                gravity = Gravity.END
+                setPadding(0, dp(7f), 0, 0)
+            })
+        }
+        if (preferences.getBoolean("fx_garland_enabled", false)) {
+            messageArea.addView(text(context, "✦  Эффект гирлянды включён", 10f, T7Theme.accentColor(context), true).apply {
+                gravity = Gravity.END
+                setPadding(0, dp(4f), 0, 0)
+            })
+        }
+        preview.addView(messageArea, LinearLayout.LayoutParams(-1, -2))
+        content.addView(text(context, "Пример обновляется при повторном построении экрана после выбора цвета или эффекта.", 11f, T7Theme.secondaryTextColor(context), false).apply {
+            setPadding(dp(2f), dp(5f), dp(2f), dp(10f))
         })
     }
 
