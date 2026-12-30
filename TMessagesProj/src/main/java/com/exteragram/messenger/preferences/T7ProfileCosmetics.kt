@@ -86,11 +86,6 @@ object T7ProfileCosmetics {
         }
     }
 
-    private fun isTierUnlocked(context: Context, account: Int, tier: String): Boolean {
-        val normalized = tier.lowercase(java.util.Locale.ROOT)
-        return normalized.isBlank() || normalized == "free" || T7PlusEntitlement.isActive(context, account)
-    }
-
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
@@ -176,7 +171,7 @@ object T7ProfileCosmetics {
             T7AssetsApi.initialize(appContext)
             T7AssetsApi.loadCatalog(appContext, callback = { result ->
                 val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "banners" }
-                callback.accept(asset?.takeIf { isTierUnlocked(appContext, account, it.tier) })
+                callback.accept(asset)
             }, notifyRefresh = true)
         })
     }
@@ -192,7 +187,7 @@ object T7ProfileCosmetics {
             T7AssetsApi.initialize(appContext)
             T7AssetsApi.loadCatalog(appContext, callback = { result ->
                 val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "banners" }
-                if (asset == null || !isTierUnlocked(appContext, account, asset.tier)) {
+                if (asset == null) {
                     callback.accept(null)
                 } else {
                     T7AssetsApi.loadPreview(appContext, asset) { bitmap -> callback.accept(bitmap) }
@@ -213,7 +208,6 @@ object T7ProfileCosmetics {
             T7AssetsApi.loadCatalog(appContext, callback = { result ->
                 val asset = result.getOrNull()?.firstOrNull { it.path == path && it.category == "frames" }
                 if (asset == null || !asset.isAnimated ||
-                    !isTierUnlocked(appContext, account, asset.tier) ||
                     android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) {
                     callback.accept(null)
                 } else {
