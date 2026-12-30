@@ -67,8 +67,14 @@ public final class T7AvatarFrameRenderer {
     }
 
     public static void draw(Canvas canvas, View host, int account, long userId, RectF avatarBounds) {
-        if (host == null || userId <= 0 || avatarBounds == null ||
-                avatarBounds.width() <= 0 || avatarBounds.height() <= 0) return;
+        if (avatarBounds == null) return;
+        draw(canvas, host, account, userId, avatarBounds.left, avatarBounds.top,
+                avatarBounds.width(), avatarBounds.height());
+    }
+
+    public static void draw(Canvas canvas, View host, int account, long userId,
+                            float avatarX, float avatarY, float avatarWidth, float avatarHeight) {
+        if (host == null || userId <= 0 || avatarWidth <= 0 || avatarHeight <= 0) return;
 
         Entry entry;
         boolean request = false;
@@ -113,10 +119,10 @@ public final class T7AvatarFrameRenderer {
         }
         if (drawable == null) return;
 
-        float width = avatarBounds.width() * 1.34f;
-        float height = avatarBounds.height() * 1.34f;
-        float cx = avatarBounds.centerX();
-        float cy = avatarBounds.centerY();
+        float width = avatarWidth * 1.34f;
+        float height = avatarHeight * 1.34f;
+        float cx = avatarX + avatarWidth * 0.5f;
+        float cy = avatarY + avatarHeight * 0.5f;
         int left = Math.round(cx - width * 0.5f);
         int top = Math.round(cy - height * 0.5f);
         int right = Math.round(cx + width * 0.5f);
