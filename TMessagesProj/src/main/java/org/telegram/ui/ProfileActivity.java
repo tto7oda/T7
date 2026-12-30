@@ -470,6 +470,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ImageView t7BannerPreviewView;
     private View t7BannerFadeView;
     private ImageView t7AssetFrameView;
+    private TextView t7PlusBadgeView;
     private int t7CosmeticLoadGeneration;
     private TextureView t7BannerVideoView;
     private VideoPlayer t7BannerVideoPlayer;
@@ -6074,6 +6075,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameTextView.setLongClickable(true);
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
 
+        // T7 Plus is a separate entitlement from Telegram Premium.
+        t7PlusBadgeView = new TextView(context);
+        t7PlusBadgeView.setText("T7 PLUS");
+        t7PlusBadgeView.setTextSize(9.5f);
+        t7PlusBadgeView.setTypeface(AndroidUtilities.bold());
+        t7PlusBadgeView.setTextColor(Color.WHITE);
+        t7PlusBadgeView.setLetterSpacing(0.08f);
+        t7PlusBadgeView.setPadding(AndroidUtilities.dp(7), AndroidUtilities.dp(3), AndroidUtilities.dp(7), AndroidUtilities.dp(3));
+        android.graphics.drawable.GradientDrawable t7PlusBadgeBackground = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[] { 0xFF176B58, 0xFF0B3C35 });
+        t7PlusBadgeBackground.setCornerRadius(AndroidUtilities.dp(10));
+        t7PlusBadgeView.setBackground(t7PlusBadgeBackground);
+        t7PlusBadgeView.setVisibility(View.GONE);
+        avatarContainer2.addView(t7PlusBadgeView, LayoutHelper.createFrame(
+                LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
+                Gravity.LEFT | Gravity.TOP, 109, 31, 0, 0));
+
         onlineTextView = new AnimatedClickableSmallTextView(context) {
             @Override
             public void setAlpha(float alpha) {
@@ -10543,6 +10562,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void refreshT7ProfileCosmetics() {
         if (userId == 0) {
             return;
+        }
+        final TextView plusBadge = t7PlusBadgeView;
+        if (plusBadge != null) {
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadPlusStatus(
+                plusBadge.getContext(), userId, active ->
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (t7PlusBadgeView == plusBadge && plusBadge.getParent() != null) {
+                            plusBadge.setVisibility(active ? View.VISIBLE : View.GONE);
+                        }
+                    })
+            );
         }
         final int generation = ++t7CosmeticLoadGeneration;
         final Context cosmeticContext = t7AssetFrameView != null
