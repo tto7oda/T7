@@ -172,10 +172,9 @@ public final class T7AvatarFrameRenderer {
                     if (entry.drawable instanceof Animatable) {
                         ((Animatable) entry.drawable).stop();
                     }
-                    entry.drawable = null;
-                    entry.loading = false;
-                    entry.resolved = false;
-                    entry.resolvedAt = 0L;
+                    // Replace the entry so any in-flight callback for the old
+                    // selection cannot install a stale frame after the user changes it.
+                    item.setValue(new Entry(userId));
                     item.getKey().invalidate();
                 }
             }
