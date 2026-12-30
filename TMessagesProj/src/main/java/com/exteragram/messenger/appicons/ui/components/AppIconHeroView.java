@@ -50,7 +50,7 @@ import org.telegram.ui.Components.LayoutHelper;
 @SuppressLint("ViewConstructor")
 public class AppIconHeroView extends LinearLayout implements Theme.Colorable {
 
-    public static final int PREVIEW_SIZE_DP = 128;
+    public static final int PREVIEW_SIZE_DP = 144;
     public static final int PREVIEW_MIN_SIZE_DP = 64;
 
     private static final int COLLAPSED_PREVIEW_SIZE_DP = 40;
