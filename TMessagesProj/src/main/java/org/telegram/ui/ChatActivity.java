@@ -800,6 +800,7 @@ public class ChatActivity extends BaseFragment implements
     public TL_account.TL_businessChatLink businessLink = null;
 
     public String quickReplyShortcut;
+    private boolean t7DeletedOnlyMode;
     private int chatMode;
     private int scheduledMessagesCount = -1;
     public boolean isSubscriberSuggestions;
@@ -46897,7 +46898,9 @@ public class ChatActivity extends BaseFragment implements
 
         SharedPreferences prefs = context.getSharedPreferences("t7_history", Context.MODE_PRIVATE);
         String suffix = Long.toString(dialog_id);
-        addT7ToolNavigationRow(root, context, "Посмотреть удалёнки", "Показать сохранённые сообщения прямо в переписке",
+        addT7ToolNavigationRow(root, context,
+                t7DeletedOnlyMode ? "Показать все сообщения" : "Посмотреть удалёнки",
+                t7DeletedOnlyMode ? "Вернуться к полной переписке" : "Открыть этот чат только с удалёнными сообщениями",
                 R.drawable.msg_recent, () -> showT7DeletedMessagesInChat());
         root.addView(new ActionBarPopupWindow.GapView(context, themeDelegate),
                 LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
@@ -46951,32 +46954,97 @@ public class ChatActivity extends BaseFragment implements
         if (headerItem != null) {
             headerItem.closeSubMenu();
         }
+        if (chatAdapter == null) {
+            return;
+        }
 
-        int targetMessageId = 0;
+        if (t7DeletedOnlyMode) {
+            t7DeletedOnlyMode = false;
+            chatAdapter.isFiltered = false;
+            chatAdapter.filteredMessages.clear();
+            chatAdapter.filteredEndReached = false;
+            chatAdapter.updateRowsSafe();
+            chatAdapter.notifyDataSetChanged(true);
+            createEmptyView(false);
+            if (chatListView != null) {
+                chatListView.setEmptyView(null);
+            }
+            return;
+        }
+
+        if (chatMode != MODE_DEFAULT || currentEncryptedChat != null || isFeedSearch()) {
+            return;
+        }
+
+        java.util.List<com.radolyn.ayugram.database.entities.DeletedMessage> savedMessages =
+                com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
+                        .getAllDeletedMessagesForDialog(currentAccount, getUserConfig().getClientUserId(), dialog_id);
+        if (savedMessages == null) {
+            savedMessages = java.util.Collections.emptyList();
+        }
+
+        java.util.HashMap<Integer, MessageObject> deletedById = new java.util.HashMap<>();
         if (messages != null) {
             for (MessageObject message : messages) {
-                if (message != null && message.t7Deleted && message.getId() > targetMessageId) {
-                    targetMessageId = message.getId();
+                if (message != null && message.messageOwner != null && message.t7Deleted) {
+                    deletedById.put(message.getId(), message);
                 }
             }
         }
 
-        if (targetMessageId == 0) {
-            java.util.List<com.radolyn.ayugram.database.entities.DeletedMessage> saved =
-                    com.radolyn.ayugram.messages.AyuMessagesController.getInstance()
-                            .getAllDeletedMessagesForDialog(currentAccount, getUserConfig().getClientUserId(), dialog_id);
-            if (saved != null) {
-                for (com.radolyn.ayugram.database.entities.DeletedMessage message : saved) {
-                    if (message != null && message.messageId > targetMessageId) {
-                        targetMessageId = message.messageId;
-                    }
-                }
+        for (com.radolyn.ayugram.database.entities.DeletedMessage saved : savedMessages) {
+            if (saved == null || saved.messageId <= 0 || (isTopic && saved.topicId != getTopicId())) {
+                continue;
             }
+            MessageObject restored = deletedById.get(saved.messageId);
+            if (restored == null) {
+                TLRPC.Message message = new TLRPC.TL_message();
+                com.radolyn.ayugram.messages.AyuMessageUtils.map(saved, message, currentAccount);
+                com.radolyn.ayugram.messages.AyuMessageUtils.mapMedia(saved, message);
+                message.dialog_id = dialog_id;
+                message.id = saved.messageId;
+                message.date = saved.date;
+                restored = new MessageObject(currentAccount, message, false, true);
+            }
+            restored.t7Deleted = true;
+            restored.deleted = false;
+            deletedById.put(saved.messageId, restored);
         }
 
-        if (targetMessageId > 0) {
-            final int messageId = targetMessageId;
-            AndroidUtilities.runOnUIThread(() -> scrollToMessageId(messageId, 0, true, 0, true, 0), 160);
+        java.util.ArrayList<MessageObject> onlyDeleted = new java.util.ArrayList<>(deletedById.values());
+        onlyDeleted.sort((a, b) -> reversed
+                ? Integer.compare(b.getId(), a.getId())
+                : Integer.compare(a.getId(), b.getId()));
+
+        chatAdapter.isFiltered = true;
+        chatAdapter.filteredMessages.clear();
+        chatAdapter.filteredEndReached = true;
+        createEmptyView(true);
+
+        int lastDateKey = Integer.MIN_VALUE;
+        for (MessageObject message : onlyDeleted) {
+            if (message == null || message.messageOwner == null) {
+                continue;
+            }
+            if (lastDateKey != message.dateKeyInt) {
+                putFilteredDate(chatAdapter.filteredMessages.size(), message);
+                lastDateKey = message.dateKeyInt;
+            }
+            chatAdapter.filteredMessages.add(message);
+        }
+
+        t7DeletedOnlyMode = true;
+        chatAdapter.updateRowsSafe();
+        chatAdapter.notifyDataSetChanged(true);
+        createEmptyView(false);
+        showProgressView(false);
+        if (chatListView != null) {
+            if (chatAdapter.filteredMessages.isEmpty()) {
+                chatListView.setEmptyView(emptyViewContainer);
+                chatListView.checkIfEmpty();
+            } else {
+                chatListView.setEmptyView(null);
+            }
         }
     }
 
