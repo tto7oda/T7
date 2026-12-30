@@ -91,11 +91,23 @@ object T7ProfileCosmetics {
                         val cosmetics = response.optJSONObject("cosmetics")
                         value = cosmetics?.optString(name)?.takeIf { !it.isNullOrBlank() && it != "null" }
                         if (cosmetics != null) {
+                            // One profile request supplies every cosmetic field. Cache them together
+                            // so loading a custom banner and then the catalog banner does not make
+                            // a second round trip for the same profile.
+                            val fetchedAt = System.currentTimeMillis()
+                            listOf("banner_asset", "custom_banner_url", "frame_asset").forEach { field ->
+                                val cachedValue = cosmetics.optString(field)
+                                    .takeIf { it.isNotBlank() && it != "null" }
+                                t7ProfileValueCache["$account:$userId:$field"] =
+                                    T7CachedProfileValue(cachedValue, fetchedAt)
+                            }
                             val prefix = "profile_${account}_${userId}_"
                             context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
                                 .putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
-                                .putInt(prefix + "banner_x", (cosmetics.optDouble("banner_x", 0.5) * 100.0).toInt())
-                                .putInt(prefix + "banner_y", (cosmetics.optDouble("banner_y", 0.5) * 100.0).toInt())
+                                // API coordinates are normalized (0.0..1.0); the renderer expects
+                                // offsets around the center (0 = centered), not absolute coordinates.
+                                .putInt(prefix + "banner_x", ((cosmetics.optDouble("banner_x", 0.5) - 0.5) * 100.0).toInt())
+                                .putInt(prefix + "banner_y", ((cosmetics.optDouble("banner_y", 0.5) - 0.5) * 100.0).toInt())
                                 .apply()
                         }
                     }
@@ -153,38 +165,16 @@ object T7ProfileCosmetics {
         val appContext = context.applicationContext
         val ownId = UserConfig.getInstance(account).clientUserId.toLong()
         if (userId != ownId) {
-            t7RemoteProfileWorker.execute {
-                var banner: T7LocalBanner? = null
-                try {
-                    val url = URL("$T7_PROFILE_API/profile-cosmetics?user_id=" +
-                        URLEncoder.encode(userId.toString(), "UTF-8"))
-                    val connection = (url.openConnection() as HttpURLConnection).apply {
-                        requestMethod = "GET"
-                        connectTimeout = 8000
-                        readTimeout = 10000
-                        setRequestProperty("Accept", "application/json")
-                    }
-                    try {
-                        if (connection.responseCode in 200..299) {
-                            val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-                            val cosmetics = response.optJSONObject("cosmetics")
-                            val remoteUrl = cosmetics?.optString("custom_banner_url")
-                                ?.takeIf { !it.isNullOrBlank() && it != "null" }
-                            if (remoteUrl != null && remoteUrl.startsWith("https://")) {
-                                val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
-                                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
-                                if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
-                                    banner = T7LocalBanner(remoteUrl, mime)
-                                }
-                            }
-                        }
-                    } finally {
-                        connection.disconnect()
-                    }
-                } catch (_: Throwable) { }
-                val result = banner
-                t7ProfileMain.post { callback.accept(result) }
-            }
+            // Share the same per-profile metadata cache used by the catalog banner and frame.
+            // The first request warms all three values, avoiding serial API calls on profile open.
+            resolveSelectedValue(appContext, account, userId, "custom_banner_url", Consumer { remoteUrl ->
+                val banner = if (!remoteUrl.isNullOrBlank() && remoteUrl.startsWith("https://")) {
+                    val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+                    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+                    if (mime in setOf("image/jpeg", "image/png", "image/webp")) T7LocalBanner(remoteUrl, mime) else null
+                } else null
+                callback.accept(banner)
+            })
             return
         }
         val value = getSelectedValue(appContext, account, userId, "custom_banner_uri")

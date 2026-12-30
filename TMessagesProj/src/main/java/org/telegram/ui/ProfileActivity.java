@@ -5709,7 +5709,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            avatarContainer2.addView(t7BannerContainer, heroParams);
+            // Keep the banner anchored to the profile screen, not the avatar transition layer.
+            // avatarContainer2 is translated/scaled during profile expansion and must not own the banner.
+            frameLayout.addView(t7BannerContainer, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -5732,7 +5734,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerContainer.addView(t7BannerFadeView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
-            avatarContainer2.addOnLayoutChangeListener((view, left, top, right, bottom,
+            frameLayout.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerBounds());
         }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
@@ -10457,14 +10459,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * is not a reliable refresh point.
      */
     private void updateT7BannerBounds() {
-        if (avatarContainer2 == null || t7BannerContainer == null) return;
-        int width = avatarContainer2.getWidth();
+        if (frameLayout == null || t7BannerContainer == null) return;
+        int width = frameLayout.getWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
-        // Keep the landscape 16:9 banner in its own clipped viewport. avatarContainer2
-        // disables child clipping for avatar transitions, so banner media must never
-        // be attached directly to it.
+        // Keep the 16:9 banner in a clipped viewport anchored to the profile root.
+        // It must not inherit avatarContainer2's expansion transforms or scroll with its contents.
         int height = Math.round(width * 9f / 16f);
         ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
         FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
