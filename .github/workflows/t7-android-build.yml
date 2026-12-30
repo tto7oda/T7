@@ -8,6 +8,7 @@ on:
       - main
       - t7/phase5-work
       - t7/plus-free-local
+      - t7/settings-plus-cosmetics-fixes
       - main
   workflow_dispatch:
 
