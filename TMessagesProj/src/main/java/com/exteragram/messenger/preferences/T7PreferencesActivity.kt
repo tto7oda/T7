@@ -320,7 +320,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             val maxWidth = if (context.resources.configuration.smallestScreenWidthDp >= 600) dp(600f) else -1
-            layoutParams = ScrollView.LayoutParams(maxWidth, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+            layoutParams = FrameLayout.LayoutParams(maxWidth, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL)
         }
         scroll.setOnTouchListener { _, event ->
             swipeBackDetector?.onTouchEvent(event)
