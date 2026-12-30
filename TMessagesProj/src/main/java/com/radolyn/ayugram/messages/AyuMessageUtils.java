@@ -299,7 +299,7 @@ public final class AyuMessageUtils {
             source = new File(message.attachPath);
         }
         if (source == null || !source.isFile()) return null;
-        if (!preserve || !AyuConfig.saveMedia || isInsideAttachments(source)) return source.getAbsolutePath();
+        if (!preserve || (!AyuConfig.saveMedia && (message.media == null || message.media.ttl_seconds == 0)) || isInsideAttachments(source)) return source.getAbsolutePath();
 
         File directory = AyuMessagesController.attachmentsPath;
         if (!directory.exists() && !directory.mkdirs()) return null;
@@ -336,7 +336,7 @@ public final class AyuMessageUtils {
 
         File source = FileLoader.getInstance(accountId).getPathToAttach(best, false);
         if (source == null || !source.isFile()) return null;
-        if (!preserve || !AyuConfig.saveMedia || isInsideAttachments(source)) return source.getAbsolutePath();
+        if (!preserve || (!AyuConfig.saveMedia && (message.media == null || message.media.ttl_seconds == 0)) || isInsideAttachments(source)) return source.getAbsolutePath();
 
         File directory = AyuMessagesController.attachmentsPath;
         if (!directory.exists() && !directory.mkdirs()) return null;
