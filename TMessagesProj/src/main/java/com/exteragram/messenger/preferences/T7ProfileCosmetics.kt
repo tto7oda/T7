@@ -123,6 +123,42 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
+        val ownId = UserConfig.getInstance(account).clientUserId.toLong()
+        if (userId != ownId) {
+            t7RemoteProfileWorker.execute {
+                var banner: T7LocalBanner? = null
+                try {
+                    val url = URL("$T7_PROFILE_API/profile-cosmetics?user_id=" +
+                        URLEncoder.encode(userId.toString(), "UTF-8"))
+                    val connection = (url.openConnection() as HttpURLConnection).apply {
+                        requestMethod = "GET"
+                        connectTimeout = 8000
+                        readTimeout = 10000
+                        setRequestProperty("Accept", "application/json")
+                    }
+                    try {
+                        if (connection.responseCode in 200..299) {
+                            val response = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+                            val cosmetics = response.optJSONObject("cosmetics")
+                            val remoteUrl = cosmetics?.optString("custom_banner_url")
+                                ?.takeIf { !it.isNullOrBlank() && it != "null" }
+                            if (remoteUrl != null && remoteUrl.startsWith("https://")) {
+                                val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+                                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+                                if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
+                                    banner = T7LocalBanner(remoteUrl, mime)
+                                }
+                            }
+                        }
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (_: Throwable) { }
+                val result = banner
+                t7ProfileMain.post { callback.accept(result) }
+            }
+            return
+        }
         val value = getSelectedValue(appContext, account, userId, "custom_banner_uri")
         if (value.isNullOrBlank()) {
             callback.accept(null)
@@ -132,9 +168,7 @@ object T7ProfileCosmetics {
         val mime = appContext.contentResolver.getType(uri)
             ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
             ?: ""
-        // ProfileActivity already has a video player and a poster-preview path.
-        // Return supported local media instead of silently clearing video/GIF banners.
-        if (mime.startsWith("image/") || mime.startsWith("video/")) {
+        if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
             callback.accept(T7LocalBanner(value, mime))
         } else {
             callback.accept(null)
@@ -148,27 +182,40 @@ object T7ProfileCosmetics {
             var bitmap: Bitmap? = null
             try {
                 val uri = Uri.parse(uriValue)
-                val mime = appContext.contentResolver.getType(uri).orEmpty()
-                if (mime.startsWith("video/")) {
-                    val retriever = MediaMetadataRetriever()
-                    try {
-                        retriever.setDataSource(appContext, uri)
-                        bitmap = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                    } finally {
-                        retriever.release()
-                    }
-                } else if (mime.startsWith("image/")) {
+                if (uri.scheme == "https" || uri.scheme == "http") {
+                    val bytes = URL(uriValue).openStream().use { it.readBytes() }
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    appContext.contentResolver.openInputStream(uri)?.use {
-                        BitmapFactory.decodeStream(it, null, bounds)
-                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                     if (bounds.outWidth > 0 && bounds.outHeight > 0) {
                         var sample = 1
                         val longest = maxOf(bounds.outWidth, bounds.outHeight)
                         while (longest / (sample * 2) >= 960) sample *= 2
                         val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                        bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+                    }
+                } else {
+                    val mime = appContext.contentResolver.getType(uri).orEmpty()
+                    if (mime.startsWith("video/")) {
+                        val retriever = MediaMetadataRetriever()
+                        try {
+                            retriever.setDataSource(appContext, uri)
+                            bitmap = retriever.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                        } finally {
+                            retriever.release()
+                        }
+                    } else if (mime.startsWith("image/")) {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                         appContext.contentResolver.openInputStream(uri)?.use {
-                            bitmap = BitmapFactory.decodeStream(it, null, options)
+                            BitmapFactory.decodeStream(it, null, bounds)
+                        }
+                        if (bounds.outWidth > 0 && bounds.outHeight > 0) {
+                            var sample = 1
+                            val longest = maxOf(bounds.outWidth, bounds.outHeight)
+                            while (longest / (sample * 2) >= 960) sample *= 2
+                            val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                            appContext.contentResolver.openInputStream(uri)?.use {
+                                bitmap = BitmapFactory.decodeStream(it, null, options)
+                            }
                         }
                     }
                 }
