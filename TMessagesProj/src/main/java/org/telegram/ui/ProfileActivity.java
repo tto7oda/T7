@@ -10461,8 +10461,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * is not a reliable refresh point.
      */
     private void updateT7BannerBounds() {
-        if (frameLayout == null || t7BannerContainer == null) return;
-        int width = frameLayout.getWidth();
+        if (!(fragmentView instanceof ViewGroup) || t7BannerContainer == null) return;
+        int width = ((ViewGroup) fragmentView).getWidth();
         if (width <= 0) width = AndroidUtilities.displaySize.x;
         if (width <= 0) return;
 
