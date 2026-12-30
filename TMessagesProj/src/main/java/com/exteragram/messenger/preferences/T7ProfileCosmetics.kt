@@ -26,6 +26,7 @@ private data class T7CachedProfileValue(val value: String?, val fetchedAt: Long)
 private val t7ProfileValueCache = ConcurrentHashMap<String, T7CachedProfileValue>()
 private val t7ProfileValuePending = HashMap<String, MutableList<Consumer<String?>>>()
 private const val T7_PROFILE_VALUE_CACHE_MS = 30_000L
+private const val T7_PROFILE_NULL_VALUE = "\u0000"
 
 private const val T7_PROFILE_API = "https://zwojhnrxjiodytelnhyz.supabase.co/functions/v1"
 
@@ -65,6 +66,17 @@ object T7ProfileCosmetics {
             callback.accept(cached.value)
             return
         }
+
+        // Reuse the last known public cosmetics immediately after app restart, then
+        // refresh them in the background. This avoids a blank profile banner while
+        // the profile metadata endpoint is waking up over a mobile connection.
+        val profilePrefs = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE)
+        val persistentKey = "profile_${account}_${userId}_$name"
+        if (profilePrefs.contains(persistentKey)) {
+            val persisted = profilePrefs.getString(persistentKey, null)
+            callback.accept(persisted?.takeUnless { it == T7_PROFILE_NULL_VALUE })
+        }
+
         synchronized(t7ProfileValuePending) {
             val waiting = t7ProfileValuePending[cacheKey]
             if (waiting != null) {
@@ -95,15 +107,18 @@ object T7ProfileCosmetics {
                             // so loading a custom banner and then the catalog banner does not make
                             // a second round trip for the same profile.
                             val fetchedAt = System.currentTimeMillis()
+                            val prefix = "profile_${account}_${userId}_"
+                            val editor = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
                             listOf("banner_asset", "custom_banner_url", "frame_asset").forEach { field ->
                                 val cachedValue = cosmetics.optString(field)
                                     .takeIf { it.isNotBlank() && it != "null" }
                                 t7ProfileValueCache["$account:$userId:$field"] =
                                     T7CachedProfileValue(cachedValue, fetchedAt)
+                                // Persist both selected values and explicit empty values so
+                                // profiles without cosmetics do not repeatedly wait on the API.
+                                editor.putString(prefix + field, cachedValue ?: T7_PROFILE_NULL_VALUE)
                             }
-                            val prefix = "profile_${account}_${userId}_"
-                            context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
-                                .putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
+                            editor.putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
                                 // API coordinates are normalized (0.0..1.0); the renderer expects
                                 // offsets around the center (0 = centered), not absolute coordinates.
                                 .putInt(prefix + "banner_x", ((cosmetics.optDouble("banner_x", 0.5) - 0.5) * 100.0).toInt())
