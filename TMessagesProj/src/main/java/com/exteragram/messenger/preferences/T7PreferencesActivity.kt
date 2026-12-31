@@ -137,6 +137,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var historyLoadStarted = false
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
+    private var nicknamePlusRefreshStarted = false
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
@@ -1388,6 +1389,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderNicknameDesign(context: Context, content: LinearLayout) {
+        if (!nicknamePlusRefreshStarted) {
+            nicknamePlusRefreshStarted = true
+            T7PlusApi.refreshStatus(context, currentAccount) { result ->
+                if (result.isSuccess && currentPage == "nickname") {
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+            }
+        }
         val userId = UserConfig.getInstance(currentAccount).clientUserId.toLong()
         val selectedId = cosmeticPreferences.getString(profileCosmeticKey("nicknameDesignId"), null)
         val plusActive = T7PlusEntitlement.isActive(context, currentAccount)
