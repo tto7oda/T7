@@ -10654,6 +10654,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (cosmeticContext == null) {
             return;
         }
+        com.exteragram.messenger.preferences.T7ProfileCosmetics.loadNicknameDesignId(
+            cosmeticContext, currentAccount, userId, selected ->
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (generation != t7CosmeticLoadGeneration || userId != this.userId) return;
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(
+                        NotificationCenter.updateInterfaces,
+                        MessagesController.UPDATE_MASK_NAME
+                    );
+                    if (nameTextView != null) nameTextView.invalidate();
+                })
+        );
         if (t7BannerPreviewView != null) {
             com.exteragram.messenger.preferences.T7ProfileCosmetics.loadCustomBanner(
                 cosmeticContext, currentAccount, userId, custom ->
