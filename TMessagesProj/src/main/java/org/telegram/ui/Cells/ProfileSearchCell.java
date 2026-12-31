@@ -1012,16 +1012,17 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
             canvas.save();
             canvas.translate(nameLeft, nameTop);
-            android.graphics.Shader previousNicknameShader = currentNamePaint.getShader();
+            TextPaint nicknamePaint = namePaint != null ? namePaint : Theme.dialogs_searchNamePaint;
+            android.graphics.Shader previousNicknameShader = nicknamePaint.getShader();
             String nicknameDesignId = user != null
                     ? T7ProfileCosmetics.getCachedNicknameDesignId(getContext(), currentAccount, user.id) : null;
             if (user != null && encryptedChat == null && nicknameDesignId != null) {
-                currentNamePaint.setShader(T7NicknameGradient.get(user.id, nicknameDesignId,
+                nicknamePaint.setShader(T7NicknameGradient.get(user.id, nicknameDesignId,
                         Math.max(1, (int) Math.ceil(nameLayout.getLineWidth(0))),
                         resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
             }
             nameLayout.draw(canvas);
-            currentNamePaint.setShader(previousNicknameShader);
+            nicknamePaint.setShader(previousNicknameShader);
             canvas.restore();
 
             if (LocaleController.isRTL) {
