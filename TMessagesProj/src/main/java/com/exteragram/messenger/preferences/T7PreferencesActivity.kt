@@ -558,11 +558,13 @@ class T7PreferencesActivity @JvmOverloads constructor(
         title.contains("плагин", true) -> T7ActionIcon.Kind.PLUGINS
         title.contains("профил", true) || title.contains("рамк", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.STUDIO
         title.contains("тем", true) || title.contains("дизайн", true) || title.contains("внешний вид", true) -> T7ActionIcon.Kind.PALETTE
+        title.contains("t7 plus", true) -> T7ActionIcon.Kind.CROWN
         title.contains("plus", true) || title.contains("премиум", true) -> T7ActionIcon.Kind.HEART
         title.contains("икон", true) -> T7ActionIcon.Kind.APP_ICON
-        title.contains("приват", true) -> T7ActionIcon.Kind.PRIVACY
+        title.contains("приват", true) -> T7ActionIcon.Kind.GHOST
         title.contains("сброс", true) || title.contains("очист", true) -> T7ActionIcon.Kind.RESET
-        title.contains("основ", true) || title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
+        title.contains("основ", true) -> T7ActionIcon.Kind.LOCK
+        title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
         else -> T7ActionIcon.Kind.GRID
     }
 
@@ -584,7 +586,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val icon = T7ActionIcon(
             context,
             settingsSearchIcon(entry.title),
-            T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
+            T7Theme.accentColor(context),
             T7Theme.backgroundColor(context)
         )
         row.addView(icon, LinearLayout.LayoutParams(dp(28f), dp(28f)).apply { marginEnd = dp(10f) })
@@ -2872,16 +2874,17 @@ class T7PreferencesActivity @JvmOverloads constructor(
             title.contains("Внешний вид", true) -> T7ActionIcon.Kind.PALETTE
             title.contains("Поддержать проект", true) -> T7ActionIcon.Kind.HEART
             title.contains("Стиль интерфейса", true) -> T7ActionIcon.Kind.STYLE
-            title.contains("Темы", true) || title.contains("оформ", true) -> T7ActionIcon.Kind.PALETTE
+            title.contains("T7 Plus", true) -> T7ActionIcon.Kind.CROWN
+            title.contains("Темы", true) || title.contains("оформ", true) || title.contains("Внешний вид", true) -> T7ActionIcon.Kind.PALETTE
             title.contains("Иконка приложения", true) -> T7ActionIcon.Kind.APP_ICON
             title.contains("Пакеты иконок", true) -> T7ActionIcon.Kind.ICON_PACK
             title.contains("Кастомизация удалённых", true) -> T7ActionIcon.Kind.DELETED
             title.contains("Profile Studio", true) || title.contains("профил", true) || title.contains("рам", true) || title.contains("баннер", true) -> T7ActionIcon.Kind.STUDIO
-            title.contains("Режим призрака", true) || title.contains("Ghost", true) -> T7ActionIcon.Kind.GHOST
-            title.contains("Приват", true) -> T7ActionIcon.Kind.PRIVACY
+            title.contains("Режим призрака", true) || title.contains("Приват", true) || title.contains("Ghost", true) -> T7ActionIcon.Kind.GHOST
             title.contains("истори", true) -> T7ActionIcon.Kind.HISTORY
             title.contains("плагин", true) -> T7ActionIcon.Kind.PLUGINS
-            title.contains("основ", true) || title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
+            title.contains("основ", true) -> T7ActionIcon.Kind.LOCK
+            title.contains("настрой", true) -> T7ActionIcon.Kind.SETTINGS
             title.contains("очист", true) || title.contains("сброс", true) -> T7ActionIcon.Kind.RESET
             else -> T7ActionIcon.Kind.GRID
         }
@@ -2904,7 +2907,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             T7ActionIcon(
                 context,
                 iconKind,
-                if (danger) T7Theme.dangerColor(context) else T7Theme.accentAt(preferences.getInt(KEY_SELECTED_GRADIENT, 0)),
+                T7Theme.accentColor(context),
                 T7Theme.backgroundColor(context)
             )
         }
@@ -3036,7 +3039,7 @@ private class T7ActionIcon(
     private val tint: Int,
     surface: Int
 ) : View(context) {
-    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID, STYLE, APP_ICON, ICON_PACK, DELETED, STUDIO, GHOST, PRIVACY, HEART }
+    enum class Kind { SHIELD, HISTORY, PALETTE, PROFILE, PLUGINS, SETTINGS, RESET, GRID, STYLE, APP_ICON, ICON_PACK, DELETED, STUDIO, GHOST, PRIVACY, HEART, LOCK, CROWN }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -3097,13 +3100,21 @@ private class T7ActionIcon(
                 canvas.drawCircle(0f, 0f, s * 1.12f, paint)
             }
             Kind.PLUGINS -> {
+                // Four-sided puzzle piece with interlocking tabs, not a generic tile.
                 val p = Path().apply {
-                    moveTo(-s, -s * .55f); lineTo(-s * .35f, -s * .55f)
-                    lineTo(-s * .35f, -s); lineTo(s * .05f, -s); lineTo(s * .05f, -s * .55f)
-                    lineTo(s, -s * .55f); lineTo(s, s); lineTo(-s, s); close()
+                    moveTo(-s, -s * .72f)
+                    lineTo(-s * .34f, -s * .72f)
+                    cubicTo(-s * .55f, -s * 1.28f, s * .18f, -s * 1.28f, -s * .02f, -s * .72f)
+                    lineTo(s, -s * .72f)
+                    lineTo(s, -s * .12f)
+                    cubicTo(s * 1.22f, -s * .32f, s * 1.22f, s * .32f, s, s * .12f)
+                    lineTo(s, s * .72f)
+                    lineTo(s * .28f, s * .72f)
+                    cubicTo(s * .48f, s * 1.25f, -s * .22f, s * 1.25f, -s * .02f, s * .72f)
+                    lineTo(-s, s * .72f)
+                    close()
                 }
                 canvas.drawPath(p, paint)
-                canvas.drawLine(-s * .28f, 0f, s * .28f, 0f, paint)
             }
             Kind.SETTINGS -> {
                 canvas.drawCircle(0f, 0f, s * .72f, paint)
@@ -3179,6 +3190,32 @@ private class T7ActionIcon(
                 canvas.drawPath(p, paint)
                 canvas.drawCircle(-s * .25f, -s * .12f, s * .08f, fillPaint)
                 canvas.drawCircle(s * .25f, -s * .12f, s * .08f, fillPaint)
+            }
+            Kind.LOCK -> {
+                canvas.drawArc(RectF(-s * .52f, -s, s * .52f, s * .28f), 180f, 180f, false, paint)
+                canvas.drawRoundRect(RectF(-s * .78f, -s * .12f, s * .78f, s), s * .18f, s * .18f, paint)
+                canvas.drawCircle(0f, s * .28f, s * .12f, fillPaint)
+                canvas.drawLine(0f, s * .34f, 0f, s * .58f, paint)
+            }
+            Kind.CROWN -> {
+                val crown = Path().apply {
+                    moveTo(-s, -s * .48f)
+                    lineTo(-s * .52f, -s * .02f)
+                    lineTo(-s * .28f, -s * .72f)
+                    lineTo(0f, -s * .12f)
+                    lineTo(s * .28f, -s * .72f)
+                    lineTo(s * .52f, -s * .02f)
+                    lineTo(s, -s * .48f)
+                    lineTo(s * .72f, s * .72f)
+                    lineTo(-s * .72f, s * .72f)
+                    close()
+                }
+                canvas.drawPath(crown, paint)
+                canvas.drawCircle(-s, -s * .48f, s * .11f, fillPaint)
+                canvas.drawCircle(-s * .28f, -s * .72f, s * .11f, fillPaint)
+                canvas.drawCircle(0f, -s * .12f, s * .11f, fillPaint)
+                canvas.drawCircle(s * .28f, -s * .72f, s * .11f, fillPaint)
+                canvas.drawCircle(s, -s * .48f, s * .11f, fillPaint)
             }
             Kind.PRIVACY -> {
                 canvas.drawRoundRect(RectF(-s * .65f, -s * .05f, s * .65f, s * .8f), s * .16f, s * .16f, paint)
