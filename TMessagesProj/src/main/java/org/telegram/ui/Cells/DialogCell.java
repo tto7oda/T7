@@ -4424,8 +4424,23 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 }
                 canvas.save();
                 canvas.translate(nameLeft + nameLayoutTranslateX, nameTop);
+                android.graphics.Shader oldNicknameShader = nameLayout.getPaint().getShader();
+                String nicknameDesignId = null;
+                if (currentDialogId > 0 && currentDialogFolderId == 0 && customDialog == null && encryptedChat == null) {
+                    nicknameDesignId = com.exteragram.messenger.preferences.T7ProfileCosmetics.getCachedNicknameDesignId(
+                            ApplicationLoader.applicationContext, currentAccount, currentDialogId);
+                }
+                if (nicknameDesignId != null) {
+                    android.graphics.LinearGradient nicknameShader = com.exteragram.messenger.preferences.T7NicknameGradient.get(
+                            currentDialogId, nicknameDesignId, Math.max(1, (int) Math.ceil(nameLayout.getLineWidth(0))),
+                            resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+                    if (nicknameShader != null) {
+                        nameLayout.getPaint().setShader(nicknameShader);
+                    }
+                }
                 SpoilerEffect.layoutDrawMaybe(nameLayout, canvas);
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, nameLayout, animatedEmojiStackName, -.075f, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(0, nameLayout.getPaint().getColor()));
+                nameLayout.getPaint().setShader(oldNicknameShader);
                 canvas.restore();
                 if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {
                     canvas.save();
