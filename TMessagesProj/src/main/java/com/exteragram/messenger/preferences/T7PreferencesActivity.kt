@@ -302,7 +302,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "frames" to "Рамки профиля",
             "banners" to "Баннеры профиля",
             "general" to "Основные",
-            "font" to "Шрифт интерфейса"
+            "font" to "Шрифт интерфейса",
+            "nickname" to "Дизайн ника"
         )
         val toolbar = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -382,6 +383,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             "history" -> renderHistory(context, content)
             "appearance" -> renderAppearance(context, content)
             "design" -> renderDesign(context, content)
+            "nickname" -> renderNicknameDesign(context, content)
             "themes" -> renderThemeChoices(context, content)
             "deleted" -> renderDeletedCustomization(context, content)
             "studio" -> renderStudio(context, content)
@@ -1283,6 +1285,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         val tabs = listOf("Все", "Стиль", "Эффекты", "Палитра", "Ещё")
         val selectedTab = preferences.getInt("design_tab", 3).coerceIn(tabs.indices)
+        val nicknameCard = card(context, content)
+        actionRow(context, nicknameCard, "Дизайн ника",
+            "Градиент имени в списке чатов, сообщениях и поиске",
+            action = { navigate("nickname") })
         content.addView(T7SegmentedControl(context, tabs, selectedTab) { index ->
             preferences.edit().putInt("design_tab", index).apply()
             screenRoot?.let { buildScreen(context, it) }
@@ -1379,6 +1385,114 @@ class T7PreferencesActivity @JvmOverloads constructor(
             topMargin = dp(12f)
             bottomMargin = dp(24f)
         })
+    }
+
+    private fun renderNicknameDesign(context: Context, content: LinearLayout) {
+        val userId = UserConfig.getInstance(currentAccount).clientUserId.toLong()
+        val selectedId = cosmeticPreferences.getString(profileCosmeticKey("nicknameDesignId"), null)
+        val plusActive = T7PlusEntitlement.isActive(context, currentAccount)
+        val dark = (context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+        content.addView(text(context, "Оформление имени", 18f, T7Theme.primaryTextColor(context), true))
+        content.addView(text(context,
+            "Градиент имени в списке чатов, сообщениях и поиске. Доступность пресетов зависит от T7 Plus.",
+            12f, T7Theme.secondaryTextColor(context), false
+        ).apply { setPadding(0, dp(5f), 0, dp(12f)) })
+
+        val resetCard = card(context, content)
+        actionRow(context, resetCard, "Без оформления",
+            if (selectedId == null) "Сейчас выбрано" else "Вернуть обычный цвет имени",
+            action = {
+                cosmeticPreferences.edit().remove(profileCosmeticKey("nicknameDesignId")).apply()
+                T7NicknameGradient.clearCache()
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                    NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME)
+                T7PlusApi.syncNicknameDesign(context, currentAccount, null) { result ->
+                    if (getParentActivity() != null && result.isFailure &&
+                        result.exceptionOrNull()?.message == "telegram_not_linked") {
+                        Toast.makeText(context,
+                            "Сохранено на устройстве. Для синхронизации привяжите Telegram в T7 Plus.",
+                            Toast.LENGTH_LONG).show()
+                    }
+                }
+                screenRoot?.let { buildScreen(context, it) }
+            })
+
+        data class NicknamePreset(val id: String, val title: String, val subtitle: String, val plusOnly: Boolean)
+        val presets = listOf(
+            NicknamePreset("iris", "Ирис", "Мягкий фиолетовый градиент", false),
+            NicknamePreset("depth", "Глубина", "Синий и бирюзовый", true),
+            NicknamePreset("sunset", "Закат", "Тёплый красно-оранжевый", true),
+            NicknamePreset("neon", "Неон", "Яркий розовый градиент", true),
+            NicknamePreset("aurora", "Северное сияние", "Три оттенка", true),
+            NicknamePreset("platinum", "Платина", "Сдержанный металлический оттенок", false)
+        )
+        section(context, content, "ПРЕСЕТЫ")
+        presets.forEach { preset ->
+            val locked = preset.plusOnly && !plusActive
+            val presetCard = card(context, content)
+            presetCard.setPadding(dp(14f), dp(12f), dp(14f), dp(12f))
+            val titleRow = LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            titleRow.addView(text(context, preset.title, 14f, T7Theme.primaryTextColor(context), true),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            if (locked) {
+                titleRow.addView(text(context, "T7 PLUS", 9f, T7Theme.accentColor(context), true))
+            } else if (selectedId == preset.id) {
+                titleRow.addView(text(context, "✓ ВЫБРАНО", 9f, T7Theme.accentColor(context), true))
+            }
+            presetCard.addView(titleRow)
+            val preview = object : TextView(context) {
+                override fun onDraw(canvas: Canvas) {
+                    getPaint().shader = T7NicknameGradient.get(userId, preset.id, width.coerceAtLeast(1), dark)
+                    super.onDraw(canvas)
+                    getPaint().shader = null
+                }
+            }.apply {
+                text = "Ренат Атмурзаев"
+                textSize = 19f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                includeFontPadding = false
+                setPadding(0, dp(8f), 0, dp(3f))
+            }
+            presetCard.addView(preview, LinearLayout.LayoutParams(-1, -2))
+            presetCard.addView(text(context,
+                if (locked) "Откройте T7 Plus, чтобы выбрать этот пресет" else preset.subtitle,
+                11f, T7Theme.secondaryTextColor(context), false))
+            presetCard.isClickable = true
+            presetCard.isFocusable = true
+            presetCard.setOnClickListener {
+                if (locked) {
+                    navigate("plus")
+                    return@setOnClickListener
+                }
+                cosmeticPreferences.edit().putString(profileCosmeticKey("nicknameDesignId"), preset.id).apply()
+                T7NicknameGradient.clearCache()
+                NotificationCenter.getInstance(currentAccount).postNotificationName(
+                    NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME)
+                T7PlusApi.syncNicknameDesign(context, currentAccount, preset.id) { result ->
+                    if (getParentActivity() != null && result.isFailure) {
+                        val message = if (result.exceptionOrNull()?.message == "telegram_not_linked") {
+                            "Оформление сохранено локально. Привяжите Telegram в T7 Plus для синхронизации."
+                        } else {
+                            "Оформление сохранено локально, синхронизация не удалась: " +
+                                (result.exceptionOrNull()?.message ?: "ошибка")
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    }
+                }
+                screenRoot?.let { buildScreen(context, it) }
+            }
+        }
+        if (!plusActive) {
+            val plusCard = card(context, content)
+            actionRow(context, plusCard, "T7 Plus", "Откройте все шесть дизайнов ника",
+                action = { navigate("plus") })
+        }
     }
 
     private fun renderDesignMessagePreview(context: Context, content: LinearLayout) {
