@@ -93,6 +93,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     private TLRPC.TL_sponsoredPeer ad;
 
     private TLRPC.User user;
+    private long t7NicknameLookupUserId;
     private TLRPC.Chat chat;
     private TLRPC.EncryptedChat encryptedChat;
     private ContactsController.Contact contact;
@@ -249,6 +250,13 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             setOpenBotButton(false);
         }
         encryptedChat = ec;
+        if (user != null && ec == null && t7NicknameLookupUserId != user.id) {
+            t7NicknameLookupUserId = user.id;
+            final long nicknameUserId = user.id;
+            T7ProfileCosmetics.loadNicknameDesignId(getContext(), currentAccount, nicknameUserId, selected -> {
+                if (user != null && user.id == nicknameUserId) invalidate();
+            });
+        }
         subLabel = s;
         drawCount = needCount;
         savedMessages = saved;
