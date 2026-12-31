@@ -5715,9 +5715,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
-            // Keep the banner above the profile list's opaque header surface, but
-            // below the native avatar/name layer.
-            t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+            // The banner belongs to the profile header itself. Attach it to the same
+            // transition container as the avatar/name instead of placing it behind the
+            // RecyclerView at the fragment root.
             t7BannerContainer.setVisibility(View.VISIBLE);
             t7BannerPreviewView.setVisibility(View.VISIBLE);
             t7BannerContainer.setClickable(false);
@@ -5725,9 +5725,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            // Keep the banner anchored to the profile screen, not the avatar transition layer.
-            // avatarContainer2 is translated/scaled during profile expansion and must not own the banner.
-            frameLayout.addView(t7BannerContainer, heroParams);
+            // Draw the banner as the backmost child of the header transition container.
+            // This guarantees it is not covered by the profile RecyclerView while keeping
+            // the avatar, name and native Premium/verification markers above it.
+            avatarContainer2.addView(t7BannerContainer, 0, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -5756,8 +5757,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
         if (t7BannerContainer != null) {
             avatarContainer2.setBackgroundColor(Color.TRANSPARENT);
-            avatarContainer2.setTranslationZ(AndroidUtilities.dp(2));
-            t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+            avatarContainer2.setClipChildren(false);
+            avatarContainer2.setClipToPadding(false);
         }
 
         avatarContainer.setPivotX(0);
@@ -10499,10 +10500,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      */
     private void showT7BannerBitmap(android.graphics.Bitmap bitmap) {
         if (t7BannerPreviewView == null || t7BannerContainer == null) return;
-        t7BannerPreviewView.setImageBitmap(bitmap);
+        showT7BannerBitmap(bitmap);
         t7BannerPreviewView.setVisibility(bitmap != null && !bitmap.isRecycled() ? View.VISIBLE : View.INVISIBLE);
         t7BannerContainer.setVisibility(View.VISIBLE);
-        t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+        t7BannerContainer.setTranslationZ(0f);
         if (t7BannerFadeView != null) t7BannerFadeView.bringToFront();
         t7BannerContainer.invalidate();
     }
