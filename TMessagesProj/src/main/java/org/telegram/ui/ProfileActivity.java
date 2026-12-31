@@ -10500,7 +10500,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      */
     private void showT7BannerBitmap(android.graphics.Bitmap bitmap) {
         if (t7BannerPreviewView == null || t7BannerContainer == null) return;
-        showT7BannerBitmap(bitmap);
+        t7BannerPreviewView.setImageBitmap(bitmap);
         t7BannerPreviewView.setVisibility(bitmap != null && !bitmap.isRecycled() ? View.VISIBLE : View.INVISIBLE);
         t7BannerContainer.setVisibility(View.VISIBLE);
         t7BannerContainer.setTranslationZ(0f);
@@ -10796,7 +10796,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                         if (generation == t7CosmeticLoadGeneration
                                             && t7BannerPreviewView != null
                                             && t7BannerPreviewView.getParent() != null) {
-                                            t7BannerPreviewView.setImageBitmap(bitmap);
+                                            showT7BannerBitmap(bitmap);
                                         }
                                     })
                             );
