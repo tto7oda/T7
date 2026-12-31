@@ -1485,11 +1485,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME)
                 T7PlusApi.syncNicknameDesign(context, currentAccount, preset.id) { result ->
                     if (getParentActivity() != null && result.isFailure) {
-                        val message = if (result.exceptionOrNull()?.message == "telegram_not_linked") {
-                            "Оформление сохранено локально. Привяжите Telegram в T7 Plus для синхронизации."
-                        } else {
-                            "Оформление сохранено локально, синхронизация не удалась: " +
-                                (result.exceptionOrNull()?.message ?: "ошибка")
+                        val errorCode = result.exceptionOrNull()?.message
+                        val message = when (errorCode) {
+                            "telegram_not_linked" ->
+                                "Оформление сохранено локально. Привяжите Telegram в T7 Plus для синхронизации."
+                            "plus_required" ->
+                                "Для этого пресета нужна активная подписка T7 Plus. Оформление сохранено локально."
+                            else ->
+                                "Оформление сохранено локально, синхронизация не удалась: " +
+                                    (errorCode ?: "ошибка")
                         }
                         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                     }
