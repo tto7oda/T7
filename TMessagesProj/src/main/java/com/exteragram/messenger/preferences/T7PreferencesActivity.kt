@@ -337,7 +337,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val pageLayer = FrameLayout(context).apply {
             clipChildren = true
-            clipToPadding = true
+            clipToPadding = false
         }
         root.addView(pageLayer, LinearLayout.LayoutParams(-1, 0, 1f))
         val scroll = ScrollView(context).apply {
@@ -345,7 +345,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
             // but allow content to scroll underneath the glass surface after the first row.
             clipToPadding = false
             isFillViewport = false
-            setPadding(dp(12f), dp(64f), dp(12f), dp(12f))
+            setPadding(dp(12f), dp(if (currentPage == "nickname") 80f else 64f), dp(12f), dp(12f))
             scrollBarStyle = View.SCROLLBARS_INSIDE_OVERLAY
         }
         val content = LinearLayout(context).apply {
@@ -1404,11 +1404,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
 
-        content.addView(text(context, "Оформление имени", 18f, T7Theme.primaryTextColor(context), true))
-        content.addView(text(context,
-            "Градиент имени в списке чатов, сообщениях и поиске. Доступность пресетов зависит от T7 Plus.",
-            12f, T7Theme.secondaryTextColor(context), false
-        ).apply { setPadding(0, dp(5f), 0, dp(12f)) })
+        // The ActionBar already names this page. Keep the preset list clear of
+        // duplicate headings and reserve extra scroll inset for the glass toolbar.
 
         val resetCard = card(context, content)
         actionRow(context, resetCard, "Без оформления",
@@ -1462,7 +1459,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                     getPaint().shader = null
                 }
             }.apply {
-                text = "Ренат Атмурзаев"
+                text = "Aa"
                 textSize = 19f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 includeFontPadding = false
