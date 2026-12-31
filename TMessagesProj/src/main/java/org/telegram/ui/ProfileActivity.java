@@ -6093,16 +6093,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         // T7 Plus is a separate entitlement from Telegram Premium.
         t7PlusBadgeView = new TextView(context);
-        t7PlusBadgeView.setText("T7 PLUS");
-        t7PlusBadgeView.setTextSize(9.5f);
+        // Compact T7 Plus mark sits beside the native verification/Premium marker,
+        // without competing with Telegram's own badge or consuming the rest of the header.
+        t7PlusBadgeView.setText("T7+");
+        t7PlusBadgeView.setTextSize(8f);
         t7PlusBadgeView.setTypeface(AndroidUtilities.bold());
-        t7PlusBadgeView.setTextColor(Color.WHITE);
-        t7PlusBadgeView.setLetterSpacing(0.08f);
-        t7PlusBadgeView.setPadding(AndroidUtilities.dp(7), AndroidUtilities.dp(3), AndroidUtilities.dp(7), AndroidUtilities.dp(3));
+        t7PlusBadgeView.setTextColor(0xFFE5FFF7);
+        t7PlusBadgeView.setLetterSpacing(0.02f);
+        t7PlusBadgeView.setGravity(Gravity.CENTER);
+        t7PlusBadgeView.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(2), AndroidUtilities.dp(5), AndroidUtilities.dp(2));
         android.graphics.drawable.GradientDrawable t7PlusBadgeBackground = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[] { 0xFF176B58, 0xFF0B3C35 });
-        t7PlusBadgeBackground.setCornerRadius(AndroidUtilities.dp(10));
+                new int[] { 0xFF20594E, 0xFF123B35 });
+        t7PlusBadgeBackground.setCornerRadius(AndroidUtilities.dp(7));
+        t7PlusBadgeBackground.setStroke(AndroidUtilities.dp(1), 0x6679CDB7);
         t7PlusBadgeView.setBackground(t7PlusBadgeBackground);
         t7PlusBadgeView.setVisibility(View.GONE);
         avatarContainer2.addView(t7PlusBadgeView, LayoutHelper.createFrame(
@@ -10665,7 +10669,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) t7PlusBadgeView.getLayoutParams();
-        int left = nameTextView.getLeft() + nameTextView.getMeasuredWidth() + AndroidUtilities.dp(7);
+        String visibleName = nameTextView.getText() == null ? "" : nameTextView.getText().toString();
+        float textWidth = nameTextView.getPaint().measureText(visibleName);
+        // The native verified/Premium marker is rendered immediately after the name.
+        // Reserve its width, then place the small T7+ pill with a modest visual gap.
+        int left = nameTextView.getLeft() + (int) Math.ceil(textWidth) + AndroidUtilities.dp(39);
         int top = nameTextView.getTop()
                 + Math.max(0, (nameTextView.getMeasuredHeight() - t7PlusBadgeView.getMeasuredHeight()) / 2);
         if (params.leftMargin != left || params.topMargin != top) {
