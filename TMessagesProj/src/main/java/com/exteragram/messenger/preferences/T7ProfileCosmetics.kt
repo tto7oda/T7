@@ -149,6 +149,12 @@ object T7ProfileCosmetics {
         }
     }
 
+    /** Cached nickname design selection. Rendering code must never perform network I/O. */
+    @JvmStatic
+    fun getCachedNicknameDesignId(context: Context, account: Int, userId: Long): String? {
+        return getSelectedValue(context.applicationContext, account, userId, "nicknameDesignId")
+    }
+
     /**
      * Public T7 Plus entitlement for profile presentation. This is intentionally
      * independent from Telegram Premium and is resolved from the owner's public profile.
