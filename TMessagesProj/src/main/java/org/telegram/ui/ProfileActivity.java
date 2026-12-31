@@ -7077,6 +7077,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         final int newTop = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
         final float value = currentExpandAnimatorValue = AndroidUtilities.lerp(expandAnimatorValues, currentExpanAnimatorFracture = animatedFracture);
+        updateT7BannerExpandProgress(value);
         checkPhotoDescriptionAlpha();
 
         avatarContainer.setScaleX(avatarScale);
@@ -10518,6 +10519,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerContainer.setTranslationZ(0f);
         if (t7BannerFadeView != null) t7BannerFadeView.bringToFront();
         t7BannerContainer.invalidate();
+        updateT7BannerExpandProgress(currentExpandAnimatorValue);
     }
 
     private void updateT7BannerBounds() {
@@ -10555,12 +10557,45 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * to the header: it leaves the screen with the header and follows the opening slide.
      */
     private void updateT7BannerScrollPosition() {
-        // The banner is anchored to the profile root, not to the scrolling list.
-        // Keep its root coordinates stable so it cannot drift sideways or follow
-        // the user down through profile content.
         if (t7BannerContainer == null) return;
         t7BannerContainer.setTranslationX(0f);
-        t7BannerContainer.setTranslationY(0f);
+        updateT7BannerExpandProgress(currentExpandAnimatorValue);
+    }
+
+    /**
+     * The native profile header animates its avatar and text independently inside
+     * avatarContainer2. Drive the T7 hero from that exact same expansion value so it
+     * cannot remain pinned over the collapsed name or cover the first content rows.
+     */
+    private void updateT7BannerExpandProgress(float progress) {
+        if (t7BannerContainer == null) return;
+
+        boolean hasBanner = t7BannerAsset != null
+            || (t7BannerPreviewView != null && t7BannerPreviewView.getDrawable() != null);
+        if (!hasBanner) {
+            // Preserve the existing empty/placeholder state for profiles without a banner.
+            t7BannerContainer.setAlpha(1f);
+            t7BannerContainer.setTranslationY(0f);
+            t7BannerContainer.setScaleX(1f);
+            t7BannerContainer.setScaleY(1f);
+            return;
+        }
+
+        final float expanded = Math.max(0f, Math.min(1f, progress));
+        int height = t7BannerContainer.getHeight();
+        if (height <= 0) {
+            ViewGroup.LayoutParams params = t7BannerContainer.getLayoutParams();
+            if (params != null) height = params.height;
+        }
+        if (height <= 0) return;
+
+        t7BannerContainer.setPivotX(t7BannerContainer.getWidth() * 0.5f);
+        t7BannerContainer.setPivotY(0f);
+        t7BannerContainer.setAlpha(expanded);
+        t7BannerContainer.setTranslationY(-height * (1f - expanded));
+        float scale = 0.84f + 0.16f * expanded;
+        t7BannerContainer.setScaleX(scale);
+        t7BannerContainer.setScaleY(scale);
     }
 
     private void applyT7BannerTransform() {
@@ -10767,6 +10802,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                             t7BannerAsset = null;
                                             releaseT7BannerPlayer();
                                             t7BannerPreviewView.setImageDrawable(null);
+                                            updateT7BannerExpandProgress(currentExpandAnimatorValue);
                                         } else if (asset.getMimeType() != null && asset.getMimeType().startsWith("video/")) {
                                             t7BannerPreviewView.setImageDrawable(null);
                                             startT7BannerPlayback(asset, generation);
@@ -10880,6 +10916,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         t7BannerAsset = asset;
         t7BannerAssetGeneration = generation;
+        updateT7BannerExpandProgress(currentExpandAnimatorValue);
         if (asset == null || asset.getMimeType() == null
             || !asset.getMimeType().toLowerCase(java.util.Locale.ROOT).startsWith("video/")) {
             t7BannerAsset = null;
