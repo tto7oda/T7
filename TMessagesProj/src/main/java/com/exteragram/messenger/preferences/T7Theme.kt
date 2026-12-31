@@ -130,8 +130,10 @@ internal object T7Theme {
         activeOverrides = buildOverrides(context)
         // Theme.refreshThemeColors publishes the table, updates shared paints/drawables,
         // and posts didSetNewTheme so every live fragment refreshes its ThemeBind bindings.
-        // Reload the wallpaper only when an application/chat background preference changed.
-        Theme.refreshThemeColors(false, !refreshBackground)
+        // Pass the background-change flag through to Telegram's chat-theme refresh as well
+        // as enabling wallpaper reload. This recalculates wallpaper-dependent service colors
+        // in an already-open chat instead of leaving the old palette until navigation.
+        Theme.refreshThemeColors(refreshBackground, !refreshBackground)
     }
 
     private fun buildOverrides(context: Context): SparseIntArray {
