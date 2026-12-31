@@ -21159,7 +21159,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             canvas.translate(nx, ny);
             oldAlpha = Theme.chat_namePaint.getAlpha();
             Theme.chat_namePaint.setAlpha((int) (oldAlpha * nameContentAlpha));
+            android.graphics.Shader oldNicknameShader = Theme.chat_namePaint.getShader();
+            if (currentUser != null && viaSpan1 == null && viaSpan2 == null && !currentMessageObject.isOutOwner()) {
+                String nicknameDesignId = com.exteragram.messenger.preferences.T7ProfileCosmetics.getCachedNicknameDesignId(
+                        ApplicationLoader.applicationContext, currentAccount, currentUser.id);
+                if (nicknameDesignId != null) {
+                    android.graphics.LinearGradient nicknameShader = com.exteragram.messenger.preferences.T7NicknameGradient.get(
+                            currentUser.id, nicknameDesignId,
+                            Math.max(1, (int) Math.ceil(nameLayout.getLineWidth(0))),
+                            resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark());
+                    if (nicknameShader != null) {
+                        Theme.chat_namePaint.setShader(nicknameShader);
+                    }
+                }
+            }
             nameLayout.draw(canvas);
+            Theme.chat_namePaint.setShader(oldNicknameShader);
             Theme.chat_namePaint.setAlpha(oldAlpha);
             canvas.restore();
 
