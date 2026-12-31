@@ -174,6 +174,31 @@ object T7PlusApi {
         }
     }
 
+    /** Partial profile update for nickname styling; the backend preserves frame and banner fields. */
+    fun syncNicknameDesign(
+        context: Context,
+        account: Int,
+        nicknameDesignId: String?,
+        callback: (Result<Unit>) -> Unit = {}
+    ) {
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching {
+                val accessToken = token(app, account) ?: throw IllegalStateException("telegram_not_linked")
+                val body = JSONObject().put(
+                    "nicknameDesignId",
+                    nicknameDesignId ?: JSONObject.NULL
+                )
+                val response = request("profile-cosmetics", "PUT", body, accessToken)
+                if (!response.optBoolean("success")) {
+                    throw IllegalStateException(response.optString("error").ifBlank { "profile_sync_failed" })
+                }
+                Unit
+            }
+            main.post { callback(result) }
+        }
+    }
+
     fun uploadCustomBanner(context: Context, account: Int, uri: Uri, callback: (Result<String>) -> Unit) {
         val app = context.applicationContext
         worker.execute {
