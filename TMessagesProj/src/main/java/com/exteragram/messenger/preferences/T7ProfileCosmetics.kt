@@ -54,7 +54,9 @@ object T7ProfileCosmetics {
         callback: Consumer<String?>
     ) {
         val ownId = UserConfig.getInstance(account).clientUserId.toLong()
-        if (userId == ownId) {
+        // The owner also resolves the published URL from the server. The local picker URI
+        // is only a fallback; it must not hide the public Storage URL from the owner's profile.
+        if (userId == ownId && name != "custom_banner_url") {
             callback.accept(getSelectedValue(context, account, userId, name))
             return
         }
@@ -199,33 +201,33 @@ object T7ProfileCosmetics {
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
         val ownId = UserConfig.getInstance(account).clientUserId.toLong()
-        if (userId != ownId) {
-            // Share the same per-profile metadata cache used by the catalog banner and frame.
-            // The first request warms all three values, avoiding serial API calls on profile open.
-            resolveSelectedValue(appContext, account, userId, "custom_banner_url", Consumer { remoteUrl ->
-                val banner = if (!remoteUrl.isNullOrBlank() && remoteUrl.startsWith("https://")) {
-                    val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
-                    val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
-                    if (mime in setOf("image/jpeg", "image/png", "image/webp")) T7LocalBanner(remoteUrl, mime) else null
-                } else null
-                callback.accept(banner)
-            })
-            return
-        }
-        val value = getSelectedValue(appContext, account, userId, "custom_banner_uri")
-        if (value.isNullOrBlank()) {
+        // Resolve the shared public URL for both the owner and visitors. This guarantees
+        // that the owner's screen displays the same uploaded object that everyone else sees.
+        resolveSelectedValue(appContext, account, userId, "custom_banner_url", Consumer { remoteUrl ->
+            if (!remoteUrl.isNullOrBlank() && remoteUrl.startsWith("https://")) {
+                val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+                if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
+                    callback.accept(T7LocalBanner(remoteUrl, mime))
+                    return@Consumer
+                }
+            }
+            // Upload may have failed or the profile may still use an older local-only banner.
+            if (userId == ownId) {
+                val value = getSelectedValue(appContext, account, userId, "custom_banner_uri")
+                if (!value.isNullOrBlank()) {
+                    val uri = Uri.parse(value)
+                    val mime = appContext.contentResolver.getType(uri)
+                        ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
+                        ?: ""
+                    if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
+                        callback.accept(T7LocalBanner(value, mime))
+                        return@Consumer
+                    }
+                }
+            }
             callback.accept(null)
-            return
-        }
-        val uri = Uri.parse(value)
-        val mime = appContext.contentResolver.getType(uri)
-            ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
-            ?: ""
-        if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
-            callback.accept(T7LocalBanner(value, mime))
-        } else {
-            callback.accept(null)
-        }
+        })
     }
 
     @JvmStatic
