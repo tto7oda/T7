@@ -101,6 +101,14 @@ public final class T7NicknameGradientAnimator implements View.OnAttachStateChang
         if (!view.isAttachedToWindow() || !view.isShown() || view.getWindowVisibility() != View.VISIBLE) return false;
         if (!view.getRootView().hasWindowFocus()) return false;
         if (Build.VERSION.SDK_INT < 24) return false;
+        // Respect Android's system animation scale. A disabled animator scale must
+        // leave a stable gradient instead of running a private animation regardless.
+        try {
+            if (Settings.Global.getFloat(view.getContext().getContentResolver(),
+                    Settings.Global.ANIMATOR_DURATION_SCALE, 1f) <= 0f) return false;
+        } catch (Exception ignore) {
+            // If the setting is unavailable, keep the normal animation behavior.
+        }
         if (T7DesignSystem.INSTANCE.isLowRam(view.getContext())) return false;
         if (!T7DesignSystem.INSTANCE.motionEnabled(view.getContext())) return false;
         return true;
