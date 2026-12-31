@@ -19,6 +19,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.preferences.T7NicknameGradient;
+import com.exteragram.messenger.preferences.T7ProfileCosmetics;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -341,6 +343,10 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             }
             lastAvatar = photo;
             avatarImageView.setForUserOrChat(currentUser, avatarDrawable);
+            String nicknameDesignId = T7ProfileCosmetics.getCachedNicknameDesignId(getContext(), currentAccount, currentUser.id);
+            nameTextView.getPaint().setShader(T7NicknameGradient.get(currentUser.id, nicknameDesignId,
+                    Math.max(1, nameTextView.getMeasuredWidth()), resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            nameTextView.invalidate();
         } else if (currentObject instanceof TLRPC.Chat) {
             TLRPC.Chat currentChat = (TLRPC.Chat) currentObject;
 
@@ -398,6 +404,8 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             }
             lastAvatar = photo;
             avatarImageView.setForUserOrChat(currentChat, avatarDrawable);
+            nameTextView.getPaint().setShader(null);
+            nameTextView.invalidate();
         } else if (currentObject instanceof Integer) {
             nameTextView.setText(currentName);
             statusTextView.setTextColor(statusColor);
