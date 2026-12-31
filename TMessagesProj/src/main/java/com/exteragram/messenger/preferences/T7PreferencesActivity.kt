@@ -1396,7 +1396,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 result.onSuccess { status ->
                     // Use the server's entitlement result directly. Do not let an old or
                     // differently formatted cached expiry timestamp lock paid presets.
-                    nicknamePlusActiveOverride = status.active
+                    nicknamePlusActiveOverride = status.active ||
+                        T7PlusEntitlement.isActive(context, currentAccount)
                     if (currentPage == "nickname") {
                         screenRoot?.let { buildScreen(context, it) }
                     }
