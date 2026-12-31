@@ -146,8 +146,23 @@ public final class T7NicknameGradientAnimator implements View.OnAttachStateChang
         view.invalidate();
     }
 
+    private int getNicknameGradientWidth() {
+        // Text shaders are evaluated in the TextView's local canvas coordinates.
+        // Using the whole header width makes the colors look almost static on a short
+        // nickname, so size the moving color cycle to the actual rendered name.
+        if (view instanceof android.widget.TextView) {
+            android.widget.TextView textView = (android.widget.TextView) view;
+            CharSequence text = textView.getText();
+            if (text != null && text.length() > 0) {
+                float measured = textView.getPaint().measureText(text, 0, text.length());
+                if (measured > 1f) return Math.max(1, (int) Math.ceil(measured));
+            }
+        }
+        return Math.max(1, view.getWidth());
+    }
+
     private void ensureAnimatedShader() {
-        int width = Math.max(1, view.getWidth());
+        int width = getNicknameGradientWidth();
         if (animatedGradient != null && shaderWidth == width) return;
         android.graphics.LinearGradient shader = T7NicknameGradient.createAnimated(presetId, width, dark);
         if (shader == null) return;
@@ -173,6 +188,8 @@ public final class T7NicknameGradientAnimator implements View.OnAttachStateChang
             }
             float fraction = (float) value.getAnimatedValue();
             float width = animatedGradient.width;
+            // Move the complete multi-stop palette across the glyphs. One full tile
+            // returns to the exact same colors, so the repeat loop has no visible jump.
             matrix.setTranslate(width * fraction, 0f);
             matrix.postRotate(55f, width * 0.5f, Math.max(1f, view.getHeight()) * 0.5f);
             animatedGradient.shader.setLocalMatrix(matrix);
@@ -246,7 +263,8 @@ public final class T7NicknameGradientAnimator implements View.OnAttachStateChang
     @Override
     public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                int oldLeft, int oldTop, int oldRight, int oldBottom) {
-        if (right - left != oldRight - oldLeft) {
+        int newWidth = getNicknameGradientWidth();
+        if (newWidth != shaderWidth) {
             shaderWidth = -1;
             animatedGradient = null;
             applyShader();
