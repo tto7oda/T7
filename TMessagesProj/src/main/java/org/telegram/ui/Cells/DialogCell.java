@@ -5083,7 +5083,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 storyParams.forceState = s;
             }
 
-            if (user != null && !drawCommunityAvatar && currentDialogFolderId == 0) {
+            if (user != null && !isSavedDialog && !drawCommunityAvatar && currentDialogFolderId == 0) {
                 T7AvatarFrameRenderer.draw(canvas, this, currentAccount, user.id, storyParams.originalAvatarRect);
             }
 
