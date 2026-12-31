@@ -424,6 +424,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private SearchAdapter searchAdapter;
     /** The name: one view in every state, it moves from the header of the chat while the profile opens. */
     private SimpleTextView nameTextView;
+    private com.exteragram.messenger.preferences.T7NicknameGradientAnimator t7NicknameGradientAnimator;
     private String nameTextViewRightDrawableContentDescription = null;
     private String nameTextViewRightDrawable2ContentDescription = null;
     /** The status under the name, or the description of the photo while the avatar is expanded. */
@@ -6086,6 +6087,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         nameTextView.setEllipsizeByGradient(true);
         nameTextView.setLongClickable(true);
         avatarContainer2.addView(nameTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
+        t7NicknameGradientAnimator = new com.exteragram.messenger.preferences.T7NicknameGradientAnimator(
+            nameTextView, nameTextView.getPaint(), false
+        );
 
         // T7 Plus is a separate entitlement from Telegram Premium.
         t7PlusBadgeView = new TextView(context);
@@ -10540,6 +10544,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void updateT7NicknameDesign() {
+        if (t7NicknameGradientAnimator == null) return;
+        String designId = userId > 0
+            ? com.exteragram.messenger.preferences.T7ProfileCosmetics.getCachedNicknameDesignId(
+                getParentActivity() != null ? getParentActivity() : nameTextView.getContext(),
+                currentAccount, userId
+            )
+            : null;
+        t7NicknameGradientAnimator.setDesign(userId, designId, Theme.isCurrentThemeDark());
+        t7NicknameGradientAnimator.setResumed(t7ProfileResumed);
+    }
+
     private void updateT7FrameAnimationState() {
         if (t7AssetFrameView == null) return;
         android.graphics.drawable.Drawable drawable = t7AssetFrameView.getDrawable();
@@ -10662,7 +10678,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         NotificationCenter.updateInterfaces,
                         MessagesController.UPDATE_MASK_NAME
                     );
-                    if (nameTextView != null) nameTextView.invalidate();
+                    if (nameTextView != null) updateT7NicknameDesign();
                 })
         );
         if (t7BannerPreviewView != null) {
@@ -10925,6 +10941,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         super.onResume();
         t7ProfileResumed = true;
         updateT7FrameAnimationState();
+        updateT7NicknameDesign();
         if (getParentActivity() != null) {
             T7Theme.apply(getParentActivity());
         }
@@ -10987,6 +11004,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onPause() {
         super.onPause();
         t7ProfileResumed = false;
+        if (t7NicknameGradientAnimator != null) t7NicknameGradientAnimator.setResumed(false);
         updateT7FrameAnimationState();
         if (t7BannerVideoPlayer != null) {
             releaseT7BannerPlayer();
@@ -12974,6 +12992,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!nameTextView.getText().equals(newString)) {
                     nameTextView.setText(newString);
                 }
+                updateT7NicknameDesign();
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
                 }
@@ -13302,6 +13321,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (nameTextView.setText(title)) {
                         changed = true;
                     }
+                    updateT7NicknameDesign();
                     if (simpleActionBar != null) {
                         simpleActionBar.setTitle(title);
                     }

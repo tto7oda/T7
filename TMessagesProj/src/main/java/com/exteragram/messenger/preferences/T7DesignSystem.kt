@@ -217,6 +217,13 @@ object T7DesignSystem {
         return manager?.isLowRamDevice == true
     }
 
+    /** T7 motion follows Android's animator scale and the app-level motion preference. */
+    fun motionEnabled(context: Context): Boolean {
+        return animationsEnabled(context) &&
+            context.getSharedPreferences("t7_settings", Context.MODE_PRIVATE)
+                .getBoolean("t7_motion_enabled", true)
+    }
+
     /** Animate feedback without making navigation wait for the animation to finish. */
     fun animatePress(view: View, action: () -> Unit) {
         val context = view.context

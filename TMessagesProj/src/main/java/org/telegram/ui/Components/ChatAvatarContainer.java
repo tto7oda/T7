@@ -88,6 +88,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     public BackupImageView avatarImageView;
     private boolean avatarImageIsHidden;
     private SimpleTextView titleTextView;
+    private com.exteragram.messenger.preferences.T7NicknameGradientAnimator t7NicknameGradientAnimator;
+    private long t7NicknameDesignUserId;
+    private String t7NicknameDesignId;
     private AtomicReference<SimpleTextView> titleTextLargerCopyView = new AtomicReference<>();
     private SimpleTextView subtitleTextView;
     private AnimatedTextView animatedSubtitleTextView;
@@ -295,6 +298,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         titleTextView.setRightDrawableOutside(true);
         titleTextView.setPadding(0, dp(6), 0, dp(12));
         addView(titleTextView);
+        t7NicknameGradientAnimator = new com.exteragram.messenger.preferences.T7NicknameGradientAnimator(
+            titleTextView, titleTextView.getPaint(), true
+        );
 
         if (useAnimatedSubtitle()) {
             animatedSubtitleTextView = new AnimatedTextView(context, true, true, true);
@@ -1007,6 +1013,40 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return botVerificationDrawable;
     }
 
+    private void updateT7NicknameDesign() {
+        if (t7NicknameGradientAnimator == null || parentFragment == null) return;
+        TLRPC.User user = parentFragment.getCurrentUser();
+        if (user == null || user.id <= 0) {
+            t7NicknameDesignUserId = 0;
+            t7NicknameDesignId = null;
+            t7NicknameGradientAnimator.setDesign(0, null, Theme.isCurrentThemeDark());
+            return;
+        }
+        if (t7NicknameDesignUserId == user.id) {
+            String cached = com.exteragram.messenger.preferences.T7ProfileCosmetics.getCachedNicknameDesignId(
+                getContext(), currentAccount, user.id
+            );
+            if (cached == null ? t7NicknameDesignId != null : !cached.equals(t7NicknameDesignId)) {
+                t7NicknameDesignId = cached;
+                t7NicknameGradientAnimator.setDesign(user.id, cached, Theme.isCurrentThemeDark());
+            }
+            return;
+        }
+        t7NicknameDesignUserId = user.id;
+        t7NicknameDesignId = com.exteragram.messenger.preferences.T7ProfileCosmetics.getCachedNicknameDesignId(
+            getContext(), currentAccount, user.id
+        );
+        t7NicknameGradientAnimator.setDesign(user.id, t7NicknameDesignId, Theme.isCurrentThemeDark());
+        com.exteragram.messenger.preferences.T7ProfileCosmetics.loadNicknameDesignId(
+            getContext(), currentAccount, user.id, selected -> AndroidUtilities.runOnUIThread(() -> {
+                TLRPC.User current = parentFragment != null ? parentFragment.getCurrentUser() : null;
+                if (current == null || current.id != user.id || t7NicknameGradientAnimator == null) return;
+                t7NicknameDesignId = selected;
+                t7NicknameGradientAnimator.setDesign(user.id, selected, Theme.isCurrentThemeDark());
+            })
+        );
+    }
+
     public void setTitle(CharSequence value) {
         setTitle(value, false, false, false, false, null, null, false);
     }
@@ -1016,6 +1056,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
         titleTextView.setText(value);
+        updateT7NicknameDesign();
 
         if (titleTextView.getRightDrawable() instanceof AnimatedEmojiDrawable.WrapSizeDrawable wrapSizeDrawable) {
             Drawable innerDrawable = wrapSizeDrawable.getDrawable();
@@ -1665,6 +1706,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        updateT7NicknameDesign();
+        if (t7NicknameGradientAnimator != null) t7NicknameGradientAnimator.sync();
         if (parentFragment != null) {
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdateConnectionState);
             NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
@@ -1688,6 +1731,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (t7NicknameGradientAnimator != null) t7NicknameGradientAnimator.stop();
         if (parentFragment != null) {
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.didUpdateConnectionState);
             NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
@@ -1704,6 +1748,18 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (botVerificationDrawable != null) {
             botVerificationDrawable.detach();
         }
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (t7NicknameGradientAnimator != null) t7NicknameGradientAnimator.sync();
+    }
+
+    @Override
+    protected void onVisibilityChanged(View changedView, int visibility) {
+        super.onVisibilityChanged(changedView, visibility);
+        if (t7NicknameGradientAnimator != null) t7NicknameGradientAnimator.sync();
     }
 
     @Override

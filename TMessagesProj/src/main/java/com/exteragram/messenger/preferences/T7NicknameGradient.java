@@ -47,6 +47,25 @@ public final class T7NicknameGradient {
         }
     }
 
+    public static boolean isAnimatedPreset(String id) {
+        return "depth".equals(id) || "sunset".equals(id) || "neon".equals(id) || "aurora".equals(id);
+    }
+
+    public static LinearGradient createAnimated(String id, int width, boolean dark) {
+        if (width <= 0) return null;
+        int[] base = colors(id, dark);
+        if (base == null || !isAnimatedPreset(id)) return null;
+        int[] loop = new int[base.length + 1];
+        System.arraycopy(base, 0, loop, 0, base.length);
+        loop[loop.length - 1] = base[0];
+        return new LinearGradient(0f, 0f, width, 0f, loop, null, Shader.TileMode.REPEAT);
+    }
+
+    public static int glowColor(String id, boolean dark) {
+        if (!"neon".equals(id)) return 0;
+        return dark ? 0xFFFFB0D0 : 0xFFFF4D9D;
+    }
+
     public static void clearCache() {
         CACHE.clear();
     }
