@@ -204,9 +204,30 @@ object T7ProfileCosmetics {
         // Resolve the shared public URL for both the owner and visitors. This guarantees
         // that the owner's screen displays the same uploaded object that everyone else sees.
         resolveSelectedValue(appContext, account, userId, "custom_banner_url", Consumer { remoteUrl ->
-            if (!remoteUrl.isNullOrBlank() && remoteUrl.startsWith("https://")) {
+            if (!remoteUrl.isNullOrBlank() && (remoteUrl.startsWith("https://") || remoteUrl.startsWith("http://"))) {
                 val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
-                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+                var mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
+                // Supabase public object URLs often have extensionless storage keys.
+                // Resolve the actual response Content-Type instead of silently hiding those banners.
+                if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                    try {
+                        val connection = (URL(remoteUrl).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "HEAD"
+                            connectTimeout = 8000
+                            readTimeout = 8000
+                            instanceFollowRedirects = true
+                        }
+                        try {
+                            if (connection.responseCode in 200..299) {
+                                mime = connection.contentType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                    } catch (_: Throwable) {
+                        // Fall through to the local owner copy if this is their own banner.
+                    }
+                }
                 if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
                     callback.accept(T7LocalBanner(remoteUrl, mime))
                     return@Consumer
