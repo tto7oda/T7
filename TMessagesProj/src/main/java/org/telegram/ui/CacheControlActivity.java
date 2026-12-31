@@ -2050,20 +2050,62 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         public ClearCacheButtonInternal(Context context) {
             super(context);
             ((MarginLayoutParams) button.getLayoutParams()).topMargin = AndroidUtilities.dp(5);
-            button.setOnClickListener(e -> {
-                AlertDialog dialog =  new AlertDialog.Builder(getContext())
-                        .setTitle(LocaleController.getString(R.string.ClearCache) + (TextUtils.isEmpty(valueTextView.getText()) ? "" : " (" + valueTextView.getText() + ")"))
-                        .setMessage(LocaleController.getString(R.string.StorageUsageInfo))
-                        .setPositiveButton(textView.getText(), (di, v) -> doClearCache())
-                        .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                        .create();
-                showDialog(dialog);
-                View clearButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-                if (clearButton instanceof TextView) {
-                    ThemeBind.textColor((TextView) clearButton, Theme.key_text_RedRegular);
-                    clearButton.setBackground(Theme.getRoundRectSelectorDrawable(AndroidUtilities.dp(6), Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f)));
+            button.setContentDescription("Удерживайте 0,9 секунды, чтобы подтвердить переход к очистке кэша");
+            button.setOnClickListener(e -> showClearCacheConfirmation());
+
+            final boolean[] holdCompleted = new boolean[] { false };
+            final ObjectAnimator[] holdAnimator = new ObjectAnimator[1];
+            final Runnable[] holdRunnable = new Runnable[1];
+            holdRunnable[0] = () -> {
+                holdCompleted[0] = true;
+                button.setPressed(false);
+                button.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                if (holdAnimator[0] != null) {
+                    holdAnimator[0].cancel();
+                    holdAnimator[0] = null;
+                }
+                button.setAlpha(1f);
+                showClearCacheConfirmation();
+            };
+            button.setOnTouchListener((view, event) -> {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        holdCompleted[0] = false;
+                        view.setPressed(true);
+                        holdAnimator[0] = ObjectAnimator.ofFloat(view, "alpha", 1f, 0.62f);
+                        holdAnimator[0].setDuration(900L);
+                        holdAnimator[0].start();
+                        view.postDelayed(holdRunnable[0], 900L);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        view.removeCallbacks(holdRunnable[0]);
+                        view.setPressed(false);
+                        if (holdAnimator[0] != null) {
+                            holdAnimator[0].cancel();
+                            holdAnimator[0] = null;
+                        }
+                        view.setAlpha(1f);
+                        return true;
+                    default:
+                        return true;
                 }
             });
+        }
+
+        private void showClearCacheConfirmation() {
+            AlertDialog dialog = new AlertDialog.Builder(getContext())
+                    .setTitle(LocaleController.getString(R.string.ClearCache) + (TextUtils.isEmpty(valueTextView.getText()) ? "" : " (" + valueTextView.getText() + ")"))
+                    .setMessage(LocaleController.getString(R.string.StorageUsageInfo))
+                    .setPositiveButton(textView.getText(), (di, v) -> doClearCache())
+                    .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                    .create();
+            showDialog(dialog);
+            View clearButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            if (clearButton instanceof TextView) {
+                ThemeBind.textColor((TextView) clearButton, Theme.key_text_RedRegular);
+                clearButton.setBackground(Theme.getRoundRectSelectorDrawable(AndroidUtilities.dp(6), Theme.multAlpha(Theme.getColor(Theme.key_text_RedRegular), .12f)));
+            }
         }
 
         private void doClearCache() {
