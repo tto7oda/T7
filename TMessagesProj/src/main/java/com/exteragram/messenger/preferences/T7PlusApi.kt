@@ -258,13 +258,21 @@ object T7PlusApi {
     fun isActive(context: Context, account: Int): Boolean {
         val p = prefs(context)
         return p.getBoolean("active_$account", false) &&
-            (p.getString("until_$account", null)?.let {
+            (p.getString("until_$account", null)?.let { raw ->
                 runCatching {
-                    val normalized = it.replace("Z", "+0000").replace(Regex("([+-]\\d\\d):(\\d\\d)$"), "$1$2")
-                    val parser = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", java.util.Locale.US)
+                    var normalized = raw.replace("Z", "+0000")
+                        .replace(Regex("([+-])\\d\\d:(\\d\\d)$"), "$1$2")
+                    val fraction = Regex("\\.(\\d+)([+-]\\d{4})$").find(normalized)
+                    val pattern = if (fraction != null) {
+                        val millis = fraction.groupValues[1].padEnd(3, '0').take(3)
+                        normalized = normalized.substring(0, fraction.range.first) + "." + millis + fraction.groupValues[2]
+                        "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+                    } else {
+                        "yyyy-MM-dd'T'HH:mm:ssZ"
+                    }
+                    val parser = java.text.SimpleDateFormat(pattern, java.util.Locale.US)
                     parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
                     (parser.parse(normalized)?.time ?: 0L) > System.currentTimeMillis()
                 }.getOrDefault(false)
             } ?: false)
-    }
-}
+    }}
