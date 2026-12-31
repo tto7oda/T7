@@ -468,7 +468,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private AvatarImageView avatarImage;
     // T7 cosmetic overlays are retained so profile resume can reflect Studio changes.
     private FrameLayout t7BannerContainer;
-    private int t7BannerAppliedHeaderHeight;
     private ImageView t7BannerPreviewView;
     private View t7BannerFadeView;
     private ImageView t7AssetFrameView;
@@ -2664,7 +2663,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerAsset = null;
         t7BannerVideoView = null;
         t7BannerContainer = null;
-        t7BannerAppliedHeaderHeight = 0;
         t7BannerPreviewView = null;
         t7BannerFadeView = null;
         t7AssetFrameView = null;
@@ -5707,18 +5705,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerPreviewView.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             // T7 banner preview is drawn in a dedicated clipped 16:9 landscape viewport.
-            int heroHeight = 0;
+            int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
             t7BannerContainer = new FrameLayout(context);
             // Keep a visible Aurora placeholder behind the poster while a local or
             // remote cosmetic is loading, and when its source is unavailable.
             t7BannerContainer.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[] { 0xFF0B2B26, 0xFF0E3A32, 0xFF123B35 }
+                new int[] { 0xFF123B35, 0xFF081C1D, 0xFF090B0D }
             ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
-            // The 16:9 hero is a root-level header view, independent from avatarContainer2
-            // and its full-screen expand/collapse transforms.
+            // The banner belongs to the profile header itself. Attach it to the same
+            // transition container as the avatar/name instead of placing it behind the
+            // RecyclerView at the fragment root.
             t7BannerContainer.setVisibility(View.VISIBLE);
             t7BannerPreviewView.setVisibility(View.VISIBLE);
             t7BannerContainer.setClickable(false);
@@ -5726,7 +5725,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            frameLayout.addView(t7BannerContainer, heroParams);
+            // Draw the banner as the backmost child of the header transition container.
+            // This guarantees it is not covered by the profile RecyclerView while keeping
+            // the avatar, name and native Premium/verification markers above it.
+            avatarContainer2.addView(t7BannerContainer, 0, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -5739,9 +5741,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
             t7BannerFadeView = new View(context);
+            int bannerBase = com.exteragram.messenger.preferences.T7Theme.INSTANCE.backgroundColor(context);
             t7BannerFadeView.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, 0x660B2B26, 0xCC0B2B26}
+                new int[]{0x00000000, ColorUtils.setAlphaComponent(bannerBase, 0xA8), bannerBase}
             ));
             t7BannerFadeView.setClickable(false);
             t7BannerFadeView.setFocusable(false);
@@ -5751,10 +5754,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             frameLayout.addOnLayoutChangeListener((view, left, top, right, bottom,
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerBounds());
         }
-        FrameLayout.LayoutParams avatarHeaderParams = LayoutHelper.createFrame(
-            LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0
-        );
-        frameLayout.addView(avatarContainer2, avatarHeaderParams);
+        frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
         if (t7BannerContainer != null) {
             avatarContainer2.setBackgroundColor(Color.TRANSPARENT);
             avatarContainer2.setClipChildren(false);
@@ -5956,6 +5956,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarsViewPager.setChatInfo(chatInfo);
         }
         avatarContainer2.addView(avatarsViewPager);
+        // Keep the banner above the full-screen avatar pager (which otherwise paints
+        // over the first child), but below the avatar artwork and the remaining header
+        // controls. This is the actual stacking order required for the 16:9 hero.
+        if (t7BannerContainer != null) {
+            android.view.ViewGroup.LayoutParams bannerParams = t7BannerContainer.getLayoutParams();
+            avatarContainer2.removeView(t7BannerContainer);
+            avatarContainer2.addView(t7BannerContainer,
+                avatarContainer2.indexOfChild(avatarsViewPager) + 1, bannerParams);
+            if (avatarGooey != null) {
+                avatarGooey.bringToFront();
+            }
+        }
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
@@ -10508,10 +10520,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerContainer.invalidate();
     }
 
-    private int getT7BannerHeroHeight(int width) {
-        return width > 0 ? Math.round(width * 9f / 16f) : 0;
-    }
-
     private void updateT7BannerBounds() {
         if (t7BannerContainer == null) return;
         // Measure the hero against the actual parent that owns it. fragmentView can
@@ -10524,20 +10532,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         // Keep the 16:9 banner in a clipped viewport anchored to the profile root.
         // It must not inherit avatarContainer2's expansion transforms or scroll with its contents.
-        int height = getT7BannerHeroHeight(width);
-        if (avatarContainer2 != null && avatarContainer2.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams headerLp = (FrameLayout.LayoutParams) avatarContainer2.getLayoutParams();
-            if (headerLp.topMargin != height) {
-                headerLp.topMargin = height;
-                avatarContainer2.setLayoutParams(headerLp);
-            }
-        }
-        if (listView != null && height != t7BannerAppliedHeaderHeight) {
-            int delta = height - t7BannerAppliedHeaderHeight;
-            listView.setPadding(listView.getPaddingLeft(), listView.getPaddingTop() + delta,
-                listView.getPaddingRight(), listView.getPaddingBottom());
-            t7BannerAppliedHeaderHeight = height;
-        }
+        int height = Math.round(width * 9f / 16f);
         ViewGroup.LayoutParams raw = t7BannerContainer.getLayoutParams();
         FrameLayout.LayoutParams lp = raw instanceof FrameLayout.LayoutParams
             ? (FrameLayout.LayoutParams) raw
@@ -10565,7 +10560,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // the user down through profile content.
         if (t7BannerContainer == null) return;
         t7BannerContainer.setTranslationX(0f);
-        t7BannerContainer.setTranslationY(listView != null ? -listView.getScrollY() : 0f);
+        t7BannerContainer.setTranslationY(0f);
     }
 
     private void applyT7BannerTransform() {
