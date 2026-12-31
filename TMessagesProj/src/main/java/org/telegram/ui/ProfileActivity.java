@@ -6107,7 +6107,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7PlusBadgeView.setVisibility(View.GONE);
         avatarContainer2.addView(t7PlusBadgeView, LayoutHelper.createFrame(
                 LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
-                Gravity.LEFT | Gravity.TOP, 109, 31, 0, 0));
+                Gravity.LEFT | Gravity.TOP, 109, -6, 0, 0));
+        // Keep the Plus pill immediately beside the nickname, following its measured
+        // width and the profile header's collapse/expand translations.
+        nameTextView.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateT7PlusBadgePosition());
+        t7PlusBadgeView.addOnLayoutChangeListener((view, left, top, right, bottom,
+                oldLeft, oldTop, oldRight, oldBottom) -> updateT7PlusBadgePosition());
+        avatarContainer2.getViewTreeObserver().addOnPreDrawListener(() -> {
+            updateT7PlusBadgePosition();
+            return true;
+        });
 
         onlineTextView = new AnimatedClickableSmallTextView(context) {
             @Override
@@ -10648,6 +10658,25 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return ratio >= 0.62f && ratio <= 0.94f ? ratio : 230f / 288f;
     }
 
+    private void updateT7PlusBadgePosition() {
+        if (nameTextView == null || t7PlusBadgeView == null
+                || t7PlusBadgeView.getVisibility() != View.VISIBLE
+                || !(t7PlusBadgeView.getLayoutParams() instanceof FrameLayout.LayoutParams)) {
+            return;
+        }
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) t7PlusBadgeView.getLayoutParams();
+        int left = nameTextView.getLeft() + nameTextView.getMeasuredWidth() + AndroidUtilities.dp(7);
+        int top = nameTextView.getTop()
+                + Math.max(0, (nameTextView.getMeasuredHeight() - t7PlusBadgeView.getMeasuredHeight()) / 2);
+        if (params.leftMargin != left || params.topMargin != top) {
+            params.leftMargin = left;
+            params.topMargin = top;
+            t7PlusBadgeView.setLayoutParams(params);
+        }
+        t7PlusBadgeView.setTranslationX(nameTextView.getTranslationX());
+        t7PlusBadgeView.setTranslationY(nameTextView.getTranslationY());
+    }
+
     private void refreshT7ProfileCosmetics() {
         if (userId == 0) {
             return;
@@ -10659,6 +10688,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     AndroidUtilities.runOnUIThread(() -> {
                         if (t7PlusBadgeView == plusBadge && plusBadge.getParent() != null) {
                             plusBadge.setVisibility(active ? View.VISIBLE : View.GONE);
+                            if (active) plusBadge.post(this::updateT7PlusBadgePosition);
                         }
                     })
             );
