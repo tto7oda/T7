@@ -10555,13 +10555,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * to the header: it leaves the screen with the header and follows the opening slide.
      */
     private void updateT7BannerScrollPosition() {
-        if (t7BannerContainer == null || listView == null) return;
-        if (t7BannerScrollBaseline < 0) {
-            t7BannerScrollBaseline = listView.computeVerticalScrollOffset();
-        }
-        int scrollDelta = listView.computeVerticalScrollOffset() - t7BannerScrollBaseline;
-        t7BannerContainer.setTranslationX(listView.getTranslationX());
-        t7BannerContainer.setTranslationY(-scrollDelta);
+        // The banner is anchored to the profile root, not to the scrolling list.
+        // Keep its root coordinates stable so it cannot drift sideways or follow
+        // the user down through profile content.
+        if (t7BannerContainer == null) return;
+        t7BannerContainer.setTranslationX(0f);
+        t7BannerContainer.setTranslationY(0f);
     }
 
     private void applyT7BannerTransform() {
