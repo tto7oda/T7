@@ -275,4 +275,5 @@ object T7PlusApi {
                     (parser.parse(normalized)?.time ?: 0L) > System.currentTimeMillis()
                 }.getOrDefault(false)
             } ?: false)
-    }}
+    }
+}
