@@ -1842,6 +1842,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private String currentRepliesString;
 
     TLRPC.User currentUser;
+    private long t7NicknameLookupUserId;
     TLRPC.Chat currentChat;
     private TLRPC.FileLocation currentPhoto;
     private String currentNameString;
@@ -16976,6 +16977,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else if (currentMessageObject.messageOwner.post) {
                 currentChat = messagesController.getChat(currentMessageObject.messageOwner.peer_id.channel_id);
             }
+        }
+        if (currentUser != null && currentUser.id > 0 && !currentMessageObject.isOutOwner() &&
+                t7NicknameLookupUserId != currentUser.id) {
+            t7NicknameLookupUserId = currentUser.id;
+            final long nicknameUserId = currentUser.id;
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadNicknameDesignId(
+                    getContext(), currentAccount, nicknameUserId, selected -> {
+                        if (currentMessageObject != null && currentUser != null &&
+                                currentUser.id == nicknameUserId) invalidate();
+                    });
         }
     }
 
