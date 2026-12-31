@@ -461,6 +461,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private int currentAccount;
     private CustomDialog customDialog;
     private long currentDialogId;
+    private long t7NicknameLookupUserId;
     private String customMessage;
     private int currentDialogFolderId;
     private long currentDialogCommunityId;
@@ -840,6 +841,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
         } else {
             currentDialogFolderId = 0;
+        }
+        if (dialog.id > 0 && currentDialogFolderId == 0 && customDialog == null &&
+                t7NicknameLookupUserId != dialog.id) {
+            t7NicknameLookupUserId = dialog.id;
+            com.exteragram.messenger.preferences.T7ProfileCosmetics.loadNicknameDesignId(
+                    ApplicationLoader.applicationContext, currentAccount, dialog.id, selected -> {
+                        if (currentDialogId == dialog.id && isAttachedToWindow()) invalidate();
+                    });
         }
         dialogsType = type;
         showPremiumBlocked(dialogsType == DialogsActivity.DIALOGS_TYPE_FORWARD);
