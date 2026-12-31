@@ -5715,6 +5715,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
+            // Keep the banner above the profile list's opaque header surface, but
+            // below the native avatar/name layer.
+            t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+            t7BannerContainer.setVisibility(View.VISIBLE);
+            t7BannerPreviewView.setVisibility(View.VISIBLE);
             t7BannerContainer.setClickable(false);
             t7BannerContainer.setFocusable(false);
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
@@ -5749,6 +5754,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerBounds());
         }
         frameLayout.addView(avatarContainer2, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.START, 0, 0, 0, 0));
+        if (t7BannerContainer != null) {
+            avatarContainer2.setBackgroundColor(Color.TRANSPARENT);
+            avatarContainer2.setTranslationZ(AndroidUtilities.dp(2));
+            t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+        }
 
         avatarContainer.setPivotX(0);
         avatarContainer.setPivotY(0);
@@ -10487,6 +10497,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
      * fragment can remain alive underneath the settings screen, so createView alone
      * is not a reliable refresh point.
      */
+    private void showT7BannerBitmap(android.graphics.Bitmap bitmap) {
+        if (t7BannerPreviewView == null || t7BannerContainer == null) return;
+        t7BannerPreviewView.setImageBitmap(bitmap);
+        t7BannerPreviewView.setVisibility(bitmap != null && !bitmap.isRecycled() ? View.VISIBLE : View.INVISIBLE);
+        t7BannerContainer.setVisibility(View.VISIBLE);
+        t7BannerContainer.setTranslationZ(AndroidUtilities.dp(1));
+        if (t7BannerFadeView != null) t7BannerFadeView.bringToFront();
+        t7BannerContainer.invalidate();
+    }
+
     private void updateT7BannerBounds() {
         if (t7BannerContainer == null) return;
         // Measure the hero against the actual parent that owns it. fragmentView can
@@ -10747,7 +10767,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                                         if (generation == t7CosmeticLoadGeneration
                                                             && t7BannerPreviewView != null
                                                             && t7BannerPreviewView.getParent() != null) {
-                                                            t7BannerPreviewView.setImageBitmap(bitmap);
+                                                            showT7BannerBitmap(bitmap);
                                                         }
 
                                                     });
