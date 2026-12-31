@@ -138,6 +138,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var nicknamePlusRefreshStarted = false
+    private var nicknamePlusActiveOverride: Boolean? = null
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
     private val cosmeticTierFilters = mutableMapOf<String, Int>()
@@ -1392,14 +1393,19 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (!nicknamePlusRefreshStarted) {
             nicknamePlusRefreshStarted = true
             T7PlusApi.refreshStatus(context, currentAccount) { result ->
-                if (result.isSuccess && currentPage == "nickname") {
-                    screenRoot?.let { buildScreen(context, it) }
+                result.onSuccess { status ->
+                    // Use the server's entitlement result directly. Do not let an old or
+                    // differently formatted cached expiry timestamp lock paid presets.
+                    nicknamePlusActiveOverride = status.active
+                    if (currentPage == "nickname") {
+                        screenRoot?.let { buildScreen(context, it) }
+                    }
                 }
             }
         }
         val userId = UserConfig.getInstance(currentAccount).clientUserId.toLong()
         val selectedId = cosmeticPreferences.getString(profileCosmeticKey("nicknameDesignId"), null)
-        val plusActive = T7PlusEntitlement.isActive(context, currentAccount)
+        val plusActive = nicknamePlusActiveOverride ?: T7PlusEntitlement.isActive(context, currentAccount)
         val dark = (context.resources.configuration.uiMode and
             android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
