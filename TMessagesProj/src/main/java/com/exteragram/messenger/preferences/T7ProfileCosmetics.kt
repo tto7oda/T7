@@ -104,28 +104,28 @@ object T7ProfileCosmetics {
                         requestSucceeded = response.optBoolean("success", false)
                         val cosmetics = response.optJSONObject("cosmetics")
                         value = cosmetics?.optString(name)?.takeIf { !it.isNullOrBlank() && it != "null" }
-                        if (requestSucceeded && cosmetics != null) {
-                            // One profile request supplies every cosmetic field. Cache them together
-                            // so loading a custom banner and then the catalog banner does not make
-                            // a second round trip for the same profile.
+                        if (requestSucceeded) {
+                            // One successful profile request supplies every cosmetic field. Cache
+                            // explicit empty values too, including profiles that have no row yet,
+                            // so recycled list cells do not repeatedly request the same empty profile.
                             val fetchedAt = System.currentTimeMillis()
                             val prefix = "profile_${account}_${userId}_"
                             val editor = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
                             listOf("banner_asset", "custom_banner_url", "frame_asset", "nicknameDesignId").forEach { field ->
-                                val cachedValue = cosmetics.optString(field)
-                                    .takeIf { it.isNotBlank() && it != "null" }
+                                val cachedValue = cosmetics?.optString(field)
+                                    ?.takeIf { it.isNotBlank() && it != "null" }
                                 t7ProfileValueCache["$account:$userId:$field"] =
                                     T7CachedProfileValue(cachedValue, fetchedAt)
-                                // Persist both selected values and explicit empty values so
-                                // profiles without cosmetics do not repeatedly wait on the API.
                                 editor.putString(prefix + field, cachedValue ?: T7_PROFILE_NULL_VALUE)
                             }
-                            editor.putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
-                                // API coordinates are normalized (0.0..1.0); the renderer expects
-                                // offsets around the center (0 = centered), not absolute coordinates.
-                                .putInt(prefix + "banner_x", ((cosmetics.optDouble("banner_x", 0.5) - 0.5) * 100.0).toInt())
-                                .putInt(prefix + "banner_y", ((cosmetics.optDouble("banner_y", 0.5) - 0.5) * 100.0).toInt())
-                                .apply()
+                            if (cosmetics != null) {
+                                editor.putInt(prefix + "banner_scale", (cosmetics.optDouble("banner_scale", 1.0) * 100.0).toInt())
+                                    // API coordinates are normalized (0.0..1.0); the renderer expects
+                                    // offsets around the center (0 = centered), not absolute coordinates.
+                                    .putInt(prefix + "banner_x", ((cosmetics.optDouble("banner_x", 0.5) - 0.5) * 100.0).toInt())
+                                    .putInt(prefix + "banner_y", ((cosmetics.optDouble("banner_y", 0.5) - 0.5) * 100.0).toInt())
+                            }
+                            editor.apply()
                         }
                     }
                 } finally {
