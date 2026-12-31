@@ -261,6 +261,25 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
         dividerColor = key;
     }
 
+    private void updateT7NicknameShader(TLRPC.User user) {
+        if (user == null) return;
+        final long userId = user.id;
+        Runnable apply = () -> {
+            if (!(currentObject instanceof TLRPC.User) ||
+                    ((TLRPC.User) currentObject).id != userId) return;
+            String designId = T7ProfileCosmetics.getCachedNicknameDesignId(getContext(), currentAccount, userId);
+            nameTextView.getPaint().setShader(T7NicknameGradient.get(userId, designId,
+                    Math.max(1, nameTextView.getMeasuredWidth()),
+                    resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
+            nameTextView.invalidate();
+        };
+        if (nameTextView.getMeasuredWidth() <= 0) {
+            nameTextView.post(apply);
+        } else {
+            apply.run();
+        }
+    }
+
     public void update(int mask) {
         if (currentObject == null) {
             return;
@@ -344,20 +363,17 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             }
             lastAvatar = photo;
             avatarImageView.setForUserOrChat(currentUser, avatarDrawable);
-            String nicknameDesignId = T7ProfileCosmetics.getCachedNicknameDesignId(getContext(), currentAccount, currentUser.id);
+            updateT7NicknameShader(currentUser);
             if (t7NicknameLookupUserId != currentUser.id) {
                 t7NicknameLookupUserId = currentUser.id;
                 final long nicknameUserId = currentUser.id;
                 T7ProfileCosmetics.loadNicknameDesignId(getContext(), currentAccount, nicknameUserId, selected -> {
                     if (currentObject instanceof TLRPC.User &&
                             ((TLRPC.User) currentObject).id == nicknameUserId) {
-                        nameTextView.invalidate();
+                        updateT7NicknameShader((TLRPC.User) currentObject);
                     }
                 });
             }
-            nameTextView.getPaint().setShader(T7NicknameGradient.get(currentUser.id, nicknameDesignId,
-                    Math.max(1, nameTextView.getMeasuredWidth()), resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
-            nameTextView.invalidate();
         } else if (currentObject instanceof TLRPC.Chat) {
             TLRPC.Chat currentChat = (TLRPC.Chat) currentObject;
 
