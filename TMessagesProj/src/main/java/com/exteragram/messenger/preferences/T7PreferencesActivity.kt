@@ -40,6 +40,8 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import android.animation.ValueAnimator
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.view.animation.LinearInterpolator
 import java.io.File
 import java.io.FileInputStream
@@ -970,16 +972,11 @@ class T7PreferencesActivity @JvmOverloads constructor(
             historyLoadStarted = false
             showT7MessageHistory()
         })
-        actionRow(context, group, "Очистить историю", "Удалить все сохранённые записи", danger = true, action = {
-            AlertDialog.Builder(context, resourceProvider)
-                .setTitle("Очистить историю T7?")
-                .setMessage("Все сохранённые записи будут удалены без возможности восстановления.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Очистить") { _, _ ->
-                    AyuMessagesController.getInstance().clearHistory(UserConfig.getInstance(currentAccount).clientUserId)
-                }
-                .show()
-        })
+        actionRow(context, group, "Очистить историю", "Удерживай 0,9 сек. для удаления всех сохранённых записей", danger = true, action = {
+            AyuMessagesController.getInstance().clearHistory(UserConfig.getInstance(currentAccount).clientUserId)
+            historyEntries = null
+            historyLoadStarted = false
+        }, holdToConfirm = true)
 
         val selectedEntry = selectedHistoryEntry
         if (selectedEntry != null) {
@@ -1360,24 +1357,20 @@ class T7PreferencesActivity @JvmOverloads constructor(
             })
             renderPaletteSwatches(context, categoryCard, key, swatches)
         }
-        val reset = t7DialogButton(context, "↺  Сбросить все свои цвета", false) {
-            AlertDialog.Builder(context, resourceProvider)
-                .setTitle("Сбросить свои цвета?")
-                .setMessage("Все индивидуальные цвета будут удалены. Категории вернутся в «Авто» и возьмут палитру активной темы T7.")
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Сбросить") { _, _ ->
-                    val editor = preferences.edit()
-                        .remove("t7_accent_color")
-                        .remove("t7_bg_color")
-                        .remove("custom_accent_color")
-                    categories.forEach { (_, key) -> editor.remove(key) }
-                    editor.apply()
-                    T7Theme.apply(context, true)
-                    screenRoot?.let { buildScreen(context, it) }
-                }
-                .show()
+        val reset = t7DialogButton(context, "↺  Удерживай для сброса всех своих цветов", false) {
+            // The click listener is intentionally inert; the hold gesture below is the only trigger.
         }.apply {
             setPadding(dp(18f), dp(9f), dp(18f), dp(9f))
+        }
+        installHoldToConfirm(reset) {
+            val editor = preferences.edit()
+                .remove("t7_accent_color")
+                .remove("t7_bg_color")
+                .remove("custom_accent_color")
+            categories.forEach { (_, key) -> editor.remove(key) }
+            editor.apply()
+            T7Theme.apply(context, true)
+            screenRoot?.let { buildScreen(context, it) }
         }
         content.addView(reset, LinearLayout.LayoutParams(-2, dp(42f)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
@@ -2805,7 +2798,57 @@ class T7PreferencesActivity @JvmOverloads constructor(
         parent.addView(row, LinearLayout.LayoutParams(-1, -2))
     }
 
-    private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, action: () -> Unit) {
+    private fun installHoldToConfirm(view: View, action: () -> Unit) {
+        val ring = T7HoldProgressDrawable(T7Theme.accentColor(view.context))
+        view.foreground = ring
+        var animator: ValueAnimator? = null
+        var completed = false
+        view.isClickable = true
+        view.isFocusable = true
+        view.setOnTouchListener { target, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    completed = false
+                    animator?.cancel()
+                    ring.progress = 0f
+                    animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                        duration = 900L
+                        interpolator = LinearInterpolator()
+                        addUpdateListener {
+                            ring.progress = it.animatedValue as Float
+                            target.invalidate()
+                        }
+                        addListener(object : AnimatorListenerAdapter() {
+                            private var cancelled = false
+                            override fun onAnimationCancel(animation: Animator) {
+                                cancelled = true
+                            }
+                            override fun onAnimationEnd(animation: Animator) {
+                                if (!cancelled && !completed) {
+                                    completed = true
+                                    target.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                                    action()
+                                }
+                            }
+                        })
+                        start()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (!completed) {
+                        animator?.cancel()
+                        ring.progress = 0f
+                        target.invalidate()
+                    }
+                    true
+                }
+                else -> true
+            }
+        }
+    }
+
+    private fun actionRow(context: Context, parent: LinearLayout, title: String, subtitle: String, danger: Boolean = false, holdToConfirm: Boolean = false, action: () -> Unit) {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -2817,11 +2860,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 context,
                 rounded(Color.TRANSPARENT, T7DesignSystem.Shape.control)
             )
-            setOnClickListener {
-                performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                T7DesignSystem.animatePress(this, action)
+            if (!holdToConfirm) {
+                setOnClickListener {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                    T7DesignSystem.animatePress(this, action)
+                }
             }
         }
+        if (holdToConfirm) installHoldToConfirm(row, action)
         val iconKind = when {
             title.contains("Внешний вид", true) -> T7ActionIcon.Kind.PALETTE
             title.contains("Поддержать проект", true) -> T7ActionIcon.Kind.HEART
@@ -3153,6 +3199,40 @@ private class T7ActionIcon(
     }
 }
 
+
+private class T7HoldProgressDrawable(private val tint: Int) : android.graphics.drawable.Drawable() {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = 3.5f
+        color = tint
+    }
+    var progress: Float = 0f
+        set(value) {
+            field = value.coerceIn(0f, 1f)
+            invalidateSelf()
+        }
+
+    override fun draw(canvas: Canvas) {
+        if (progress <= 0f) return
+        val b = bounds
+        val inset = paint.strokeWidth + 2f
+        val rect = RectF(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset)
+        val radius = minOf(rect.width(), rect.height()) / 2f
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val ring = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        paint.alpha = 48
+        canvas.drawArc(ring, -90f, 360f, false, paint)
+        paint.alpha = 255
+        canvas.drawArc(ring, -90f, 360f * progress, false, paint)
+    }
+
+    override fun setAlpha(alpha: Int) { paint.alpha = alpha }
+    override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) { paint.colorFilter = colorFilter }
+    @Deprecated("Deprecated in Android")
+    override fun getOpacity(): Int = android.graphics.PixelFormat.TRANSLUCENT
+}
 
 /** Compact segmented control with a single animated selection indicator. */
 class T7SegmentedControl(
