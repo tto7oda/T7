@@ -111,7 +111,7 @@ object T7ProfileCosmetics {
                             val fetchedAt = System.currentTimeMillis()
                             val prefix = "profile_${account}_${userId}_"
                             val editor = context.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE).edit()
-                            listOf("banner_asset", "custom_banner_url", "frame_asset").forEach { field ->
+                            listOf("banner_asset", "custom_banner_url", "frame_asset", "nicknameDesignId").forEach { field ->
                                 val cachedValue = cosmetics.optString(field)
                                     .takeIf { it.isNotBlank() && it != "null" }
                                 t7ProfileValueCache["$account:$userId:$field"] =
@@ -153,6 +153,12 @@ object T7ProfileCosmetics {
     @JvmStatic
     fun getCachedNicknameDesignId(context: Context, account: Int, userId: Long): String? {
         return getSelectedValue(context.applicationContext, account, userId, "nicknameDesignId")
+    }
+
+    /** Loads the public nickname design selection for another profile. */
+    @JvmStatic
+    fun loadNicknameDesignId(context: Context, account: Int, userId: Long, callback: Consumer<String?>) {
+        resolveSelectedValue(context.applicationContext, account, userId, "nicknameDesignId", callback)
     }
 
     /**
