@@ -53,6 +53,7 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
     private ImageView optionsButton;
     private ImageView customImageView;
     private Object currentObject;
+    private long t7NicknameLookupUserId;
     private TL_stories.StoryItem storyItem;
     private CharSequence currentName;
     private CharSequence currentStatus;
@@ -344,6 +345,16 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
             lastAvatar = photo;
             avatarImageView.setForUserOrChat(currentUser, avatarDrawable);
             String nicknameDesignId = T7ProfileCosmetics.getCachedNicknameDesignId(getContext(), currentAccount, currentUser.id);
+            if (t7NicknameLookupUserId != currentUser.id) {
+                t7NicknameLookupUserId = currentUser.id;
+                final long nicknameUserId = currentUser.id;
+                T7ProfileCosmetics.loadNicknameDesignId(getContext(), currentAccount, nicknameUserId, selected -> {
+                    if (currentObject instanceof TLRPC.User &&
+                            ((TLRPC.User) currentObject).id == nicknameUserId) {
+                        nameTextView.invalidate();
+                    }
+                });
+            }
             nameTextView.getPaint().setShader(T7NicknameGradient.get(currentUser.id, nicknameDesignId,
                     Math.max(1, nameTextView.getMeasuredWidth()), resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark()));
             nameTextView.invalidate();
