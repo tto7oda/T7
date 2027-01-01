@@ -209,8 +209,8 @@ object T7PlusApi {
                     ?.takeIf { it.isNotBlank() }
                     ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase()
                     ?: throw IllegalStateException("Не удалось определить формат изображения")
-                if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
-                    throw IllegalStateException("Поддерживаются JPG, PNG, WebP и GIF")
+                if (mime !in setOf("image/png", "image/gif")) {
+                    throw IllegalStateException("Поддерживаются только PNG и GIF")
                 }
                 if (mime == "image/gif" && !T7PlusEntitlement.isActive(app, account)) {
                     throw IllegalStateException("Анимированные GIF-баннеры доступны только с активной подпиской T7 Plus")
