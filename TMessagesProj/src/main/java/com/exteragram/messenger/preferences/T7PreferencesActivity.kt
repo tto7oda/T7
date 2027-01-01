@@ -2097,7 +2097,6 @@ class T7PreferencesActivity @JvmOverloads constructor(
             return
         }
         saveAndUploadCustomBanner(uri, resultData.flags, mime)
-        screenRoot?.let { buildScreen(context, it) }
     }
 
     private fun saveAndUploadCustomBanner(uri: Uri, resultFlags: Int, mime: String) {
