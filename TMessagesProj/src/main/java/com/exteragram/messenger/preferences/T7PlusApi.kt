@@ -32,6 +32,9 @@ object T7PlusApi {
         }
     }
 
+    @JvmStatic
+    fun hasSavedLink(context: Context, account: Int): Boolean = !token(context, account).isNullOrBlank()
+
     private fun request(
         path: String,
         method: String,
