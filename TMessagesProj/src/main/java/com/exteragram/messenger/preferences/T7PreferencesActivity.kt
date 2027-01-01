@@ -2300,7 +2300,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         val reset = card(context, header)
         if (category == "banners") {
-            actionRow(context, reset, "Добавить свой баннер", "Выбрать изображение или видео из памяти устройства", action = { openCustomBannerPicker() })
+            actionRow(context, reset, "Добавить свой баннер", "Статичный JPG, PNG или WebP; анимированный GIF доступен с T7 Plus", action = { openCustomBannerPicker() })
             if (!cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
                 actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства и из публичного профиля", danger = true, action = {
                     cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
