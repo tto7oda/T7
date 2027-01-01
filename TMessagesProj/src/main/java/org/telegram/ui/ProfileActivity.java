@@ -5720,8 +5720,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerContainer.setClipToPadding(true);
             // The banner is a root-level backdrop sibling. It must never enter
             // avatarContainer2: that container owns Telegram's avatar and gallery lifecycle.
-            t7BannerContainer.setVisibility(View.VISIBLE);
-            t7BannerPreviewView.setVisibility(View.VISIBLE);
+            // Do not expose the emerald loading backdrop as if it were a real banner.
+            // The hero becomes visible only after a valid image/GIF/video source is ready.
+            t7BannerContainer.setVisibility(View.GONE);
+            t7BannerPreviewView.setVisibility(View.INVISIBLE);
             t7BannerContainer.setClickable(false);
             t7BannerContainer.setFocusable(false);
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
@@ -10527,8 +10529,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void showT7BannerBitmap(android.graphics.Bitmap bitmap) {
         if (t7BannerPreviewView == null || t7BannerContainer == null) return;
         stopT7BannerGifAnimation();
+        if (bitmap == null || bitmap.isRecycled()) {
+            t7BannerPreviewView.setImageDrawable(null);
+            t7BannerPreviewView.setVisibility(View.INVISIBLE);
+            t7BannerContainer.setVisibility(View.GONE);
+            return;
+        }
         t7BannerPreviewView.setImageBitmap(bitmap);
-        t7BannerPreviewView.setVisibility(bitmap != null && !bitmap.isRecycled() ? View.VISIBLE : View.INVISIBLE);
+        t7BannerPreviewView.setVisibility(View.VISIBLE);
         t7BannerContainer.setVisibility(View.VISIBLE);
         t7BannerContainer.setTranslationZ(0f);
         if (t7BannerFadeView != null) t7BannerFadeView.bringToFront();
@@ -10539,6 +10547,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void showT7BannerGif(android.graphics.drawable.Drawable drawable) {
         if (t7BannerPreviewView == null || t7BannerContainer == null || drawable == null) return;
         releaseT7BannerPlayer();
+        stopT7BannerGifAnimation();
         t7BannerAsset = null;
         t7BannerGifAnimation = drawable instanceof android.graphics.drawable.Animatable
             ? (android.graphics.drawable.Animatable) drawable : null;
@@ -10831,7 +10840,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                         if (asset == null) {
                                             t7BannerAsset = null;
                                             releaseT7BannerPlayer();
+                                            stopT7BannerGifAnimation();
                                             t7BannerPreviewView.setImageDrawable(null);
+                                            t7BannerPreviewView.setVisibility(View.INVISIBLE);
+                                            t7BannerContainer.setVisibility(View.GONE);
                                             updateT7BannerScrollPosition();
                                         } else if (asset.getMimeType() != null && asset.getMimeType().startsWith("video/")) {
                                             t7BannerPreviewView.setImageDrawable(null);
@@ -10980,6 +10992,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerAsset = null;
             releaseT7BannerPlayer();
             return;
+        }
+        if (t7BannerContainer != null) {
+            t7BannerContainer.setVisibility(View.VISIBLE);
         }
         updateT7BannerPlaybackVisibility();
     }
