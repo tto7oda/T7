@@ -138,15 +138,21 @@ object T7ProfileCosmetics {
             if (requestSucceeded) {
                 t7ProfileValueCache[cacheKey] = T7CachedProfileValue(resolved, System.currentTimeMillis())
             } else {
-                // A failed request is not proof that the profile has no cosmetics.
-                // Leave it uncached so the next profile open can retry.
+                // A transport/server failure is not an authoritative empty profile.
+                // Do not emit null after serving a persisted banner: that made the
+                // profile briefly show its image and then replace it with the green
+                // placeholder when the background request timed out.
                 t7ProfileValueCache.remove(cacheKey)
             }
             t7ProfileMain.post {
                 val callbacks = synchronized(t7ProfileValuePending) {
                     t7ProfileValuePending.remove(cacheKey)?.toList().orEmpty()
                 }
-                callbacks.forEach { it.accept(resolved) }
+                if (requestSucceeded) {
+                    callbacks.forEach { it.accept(resolved) }
+                } else if (!profilePrefs.contains(persistentKey)) {
+                    callbacks.forEach { it.accept(null) }
+                }
             }
         }
     }
@@ -228,7 +234,7 @@ object T7ProfileCosmetics {
                         // Fall through to the local owner copy if this is their own banner.
                     }
                 }
-                if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                if (mime in setOf("image/png", "image/gif")) {
                     callback.accept(T7LocalBanner(remoteUrl, mime))
                     return@Consumer
                 }
