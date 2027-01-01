@@ -723,7 +723,15 @@ class T7PreferencesActivity @JvmOverloads constructor(
         }
 
         val linkCard = card(context, content)
-        actionRow(context, linkCard, "Привязать Telegram", "Откроется бот @t7_plusbot. Нажмите «Запустить» и вернитесь в T7.", action = {
+        val alreadyLinked = T7PlusApi.hasSavedLink(context, currentAccount)
+        actionRow(context, linkCard,
+            if (alreadyLinked) "Telegram уже привязан" else "Привязать Telegram",
+            if (alreadyLinked) "Повторная регистрация не нужна. Привязка сохранена на этом устройстве."
+            else "Откроется бот @t7_plusbot. Нажмите «Запустить» и вернитесь в T7.", action = {
+            if (alreadyLinked) {
+                statusView.text = "Telegram уже привязан. Повторно открывать бота не требуется."
+                return@actionRow
+            }
             statusView.text = "Создаём защищённую ссылку привязки…"
             T7PlusApi.startLink(context, currentAccount) { result ->
                 result.fold(
