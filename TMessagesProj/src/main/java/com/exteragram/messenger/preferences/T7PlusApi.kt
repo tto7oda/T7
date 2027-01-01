@@ -204,7 +204,10 @@ object T7PlusApi {
         worker.execute {
             val result = runCatching {
                 val accessToken = token(app, account) ?: throw IllegalStateException("Сначала привяжите Telegram в T7 Plus")
+                val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
                 val mime = app.contentResolver.getType(uri)?.lowercase()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase()
                     ?: throw IllegalStateException("Не удалось определить формат изображения")
                 if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
                     throw IllegalStateException("Поддерживаются JPG, PNG, WebP и GIF")
