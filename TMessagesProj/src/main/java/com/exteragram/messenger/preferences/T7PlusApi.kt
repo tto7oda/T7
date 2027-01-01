@@ -233,8 +233,8 @@ object T7PlusApi {
                     ?.takeIf { it.isNotBlank() }
                     ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase()
                     ?: throw IllegalStateException("Не удалось определить формат изображения")
-                if (mime !in setOf("image/png", "image/gif")) {
-                    throw IllegalStateException("Поддерживаются только PNG и GIF")
+                if (mime !in setOf("image/png", "image/jpeg", "image/webp", "image/gif")) {
+                    throw IllegalStateException("Поддерживаются PNG, JPEG, WebP и GIF")
                 }
                 // Entitlement is checked against the live server in the upload endpoint.
                 // Do not block here using a possibly stale local cache; the picker already
