@@ -138,6 +138,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var lastCosmeticRefreshAt = 0L
     private var cosmeticsLoading = false
     private var nicknamePlusRefreshStarted = false
+    private var lastFramesPlusRefreshAt = 0L
     private var nicknamePlusActiveOverride: Boolean? = null
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
@@ -2238,6 +2239,14 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun renderVirtualCosmeticLibrary(context: Context, root: LinearLayout, page: String) {
+        if (page == "frames" && System.currentTimeMillis() - lastFramesPlusRefreshAt > 60_000L) {
+            lastFramesPlusRefreshAt = System.currentTimeMillis()
+            T7PlusApi.refreshStatus(context, currentAccount) { result ->
+                if (result.isSuccess && currentPage == page) {
+                    screenRoot?.let { buildScreen(context, it) }
+                }
+            }
+        }
         val category = if (page == "frames") "frames" else "banners"
         val catalog = remoteCosmetics
         if (catalog == null) {
