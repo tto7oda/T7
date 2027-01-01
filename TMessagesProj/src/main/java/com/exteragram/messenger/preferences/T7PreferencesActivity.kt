@@ -2019,13 +2019,22 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
     private fun requestRemoteCosmetics() {
         if (cosmeticsLoading) return
+        // BaseFragment.context is nullable and can become null while a catalog request
+        // is in flight (for example, when the user leaves T7 Settings). Keep the
+        // Activity only for this request and never dereference the fragment context
+        // from the asynchronous callback.
+        val activityContext = getParentActivity() ?: return
+        if (screenRoot == null) return
         val now = System.currentTimeMillis()
         if (remoteCosmetics != null && now - lastCosmeticRefreshAt < 120_000L) return
         cosmeticsLoading = true
         lastCosmeticRefreshAt = now
-        T7AssetsApi.loadCatalog(context, { result ->
+        T7AssetsApi.loadCatalog(activityContext, { result ->
             AndroidUtilities.runOnUIThread {
                 cosmeticsLoading = false
+                // Ignore stale callbacks after the fragment has been detached or its
+                // host Activity has gone away. The cached result is still safe to keep.
+                if (getParentActivity() !== activityContext || screenRoot == null) return@runOnUIThread
                 val previous = remoteCosmetics
                 var shouldRebuild = false
                 result.onSuccess {
@@ -2038,7 +2047,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
                 }
                 // Cached data remains visible during a source outage; rebuild to show
                 // the warning and retry action instead of silently hiding the failure.
-                if (shouldRebuild) screenRoot?.let { root -> buildScreen(context, root) }
+                if (shouldRebuild) screenRoot?.let { root -> buildScreen(activityContext, root) }
             }
         }, notifyRefresh = true)
     }
