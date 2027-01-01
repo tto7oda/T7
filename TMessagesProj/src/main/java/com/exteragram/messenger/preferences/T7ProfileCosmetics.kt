@@ -25,6 +25,7 @@ private val t7ProfileMain = Handler(Looper.getMainLooper())
 private data class T7CachedProfileValue(val value: String?, val fetchedAt: Long)
 private val t7ProfileValueCache = ConcurrentHashMap<String, T7CachedProfileValue>()
 private val t7ProfileValuePending = HashMap<String, MutableList<Consumer<String?>>>()
+private val t7BannerRepublishPending = ConcurrentHashMap.newKeySet<String>()
 private const val T7_PROFILE_VALUE_CACHE_MS = 30_000L
 private const val T7_PROFILE_NULL_VALUE = "\u0000"
 
@@ -259,7 +260,22 @@ object T7ProfileCosmetics {
                         ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
                         ?: ""
                     if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                        // Older builds saved the selected banner URI locally before the
+                        // upload/publication flow was reliable. When the owner opens their
+                        // profile and no public URL exists, migrate that saved image once.
+                        // Keep showing the local copy while the server publication runs.
                         callback.accept(T7LocalBanner(value, mime))
+                        val publishKey = "$account:$userId:$value"
+                        if (t7BannerRepublishPending.add(publishKey)) {
+                            T7PlusApi.uploadCustomBanner(appContext, account, uri) { result ->
+                                t7BannerRepublishPending.remove(publishKey)
+                                // uploadCustomBanner persists the public URL and refreshes
+                                // the cache only after both upload and metadata publication succeed.
+                                result.exceptionOrNull()?.let {
+                                    android.util.Log.w("T7ProfileCosmetics", "Saved banner republish failed", it)
+                                }
+                            }
+                        }
                         return@Consumer
                     }
                 }
