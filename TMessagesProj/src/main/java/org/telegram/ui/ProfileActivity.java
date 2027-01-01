@@ -5715,9 +5715,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
-            // The banner belongs to the profile header itself. Attach it to the same
-            // transition container as the avatar/name instead of placing it behind the
-            // RecyclerView at the fragment root.
+            // The banner is an independent header backdrop. It is a sibling of
+            // avatarContainer2, never a child of the avatar's animated/scaled container.
+            // Add it after listView/topView and before avatarContainer2 so the native
+            // avatar, frame, name and status remain separate foreground layers.
             t7BannerContainer.setVisibility(View.VISIBLE);
             t7BannerPreviewView.setVisibility(View.VISIBLE);
             t7BannerContainer.setClickable(false);
@@ -5725,10 +5726,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            // Draw the banner as the backmost child of the header transition container.
-            // This guarantees it is not covered by the profile RecyclerView while keeping
-            // the avatar, name and native Premium/verification markers above it.
-            avatarContainer2.addView(t7BannerContainer, 0, heroParams);
+            frameLayout.addView(t7BannerContainer, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -5740,12 +5738,38 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             t7BannerContainer.addView(t7BannerVideoView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
-            t7BannerFadeView = new View(context);
-            int bannerBase = com.exteragram.messenger.preferences.T7Theme.INSTANCE.backgroundColor(context);
-            t7BannerFadeView.setBackground(new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x00000000, ColorUtils.setAlphaComponent(bannerBase, 0xA8), bannerBase}
-            ));
+            t7BannerFadeView = new View(context) {
+                private final Paint fadePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+                @Override
+                protected void onDraw(Canvas canvas) {
+                    super.onDraw(canvas);
+                    final float width = getWidth();
+                    final float height = getHeight();
+                    if (width <= 0 || height <= 0) return;
+                    final int base = com.exteragram.messenger.preferences.T7Theme.INSTANCE.backgroundColor(getContext());
+                    final int clear = ColorUtils.setAlphaComponent(base, 0);
+                    // Bottom fade blends the banner into the profile surface.
+                    fadePaint.setShader(new android.graphics.LinearGradient(
+                        0, height * 0.42f, 0, height,
+                        new int[]{clear, ColorUtils.setAlphaComponent(base, 0x70), base},
+                        null, Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRect(0, height * 0.42f, width, height, fadePaint);
+                    // Soft horizontal fades remove hard left/right edges.
+                    fadePaint.setShader(new android.graphics.LinearGradient(
+                        0, 0, width * 0.20f, 0,
+                        new int[]{base, clear}, null, Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRect(0, 0, width * 0.20f, height, fadePaint);
+                    fadePaint.setShader(new android.graphics.LinearGradient(
+                        width, 0, width * 0.80f, 0,
+                        new int[]{base, clear}, null, Shader.TileMode.CLAMP
+                    ));
+                    canvas.drawRect(width * 0.80f, 0, width, height, fadePaint);
+                    fadePaint.setShader(null);
+                }
+            };
             t7BannerFadeView.setClickable(false);
             t7BannerFadeView.setFocusable(false);
             t7BannerContainer.addView(t7BannerFadeView, new FrameLayout.LayoutParams(
@@ -10519,7 +10543,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         t7BannerContainer.setTranslationZ(0f);
         if (t7BannerFadeView != null) t7BannerFadeView.bringToFront();
         t7BannerContainer.invalidate();
-        updateT7BannerExpandProgress(currentExpandAnimatorValue);
+        updateT7BannerScrollPosition();
     }
 
     private void updateT7BannerBounds() {
@@ -10583,11 +10607,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         t7BannerContainer.setPivotX(t7BannerContainer.getWidth() * 0.5f);
         t7BannerContainer.setPivotY(0f);
+        // Keep the 16:9 viewport and its image geometry stable while the header
+        // collapses. Only fade/translate the independent banner layer.
+        t7BannerContainer.setScaleX(1f);
+        t7BannerContainer.setScaleY(1f);
         t7BannerContainer.setAlpha(expanded);
         t7BannerContainer.setTranslationY(-height * (1f - expanded));
-        float scale = 0.84f + 0.16f * expanded;
-        t7BannerContainer.setScaleX(scale);
-        t7BannerContainer.setScaleY(scale);
     }
 
     private void applyT7BannerTransform() {
@@ -10794,7 +10819,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                             t7BannerAsset = null;
                                             releaseT7BannerPlayer();
                                             t7BannerPreviewView.setImageDrawable(null);
-                                            updateT7BannerExpandProgress(currentExpandAnimatorValue);
+                                            updateT7BannerScrollPosition();
                                         } else if (asset.getMimeType() != null && asset.getMimeType().startsWith("video/")) {
                                             t7BannerPreviewView.setImageDrawable(null);
                                             startT7BannerPlayback(asset, generation);
@@ -10908,7 +10933,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         t7BannerAsset = asset;
         t7BannerAssetGeneration = generation;
-        updateT7BannerExpandProgress(currentExpandAnimatorValue);
+        updateT7BannerScrollPosition();
         if (asset == null || asset.getMimeType() == null
             || !asset.getMimeType().toLowerCase(java.util.Locale.ROOT).startsWith("video/")) {
             t7BannerAsset = null;
