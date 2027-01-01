@@ -209,7 +209,7 @@ object T7ProfileCosmetics {
                 var mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
                 // Supabase public object URLs often have extensionless storage keys.
                 // Resolve the actual response Content-Type instead of silently hiding those banners.
-                if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
+                if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
                     try {
                         val connection = (URL(remoteUrl).openConnection() as HttpURLConnection).apply {
                             requestMethod = "HEAD"
@@ -228,7 +228,7 @@ object T7ProfileCosmetics {
                         // Fall through to the local owner copy if this is their own banner.
                     }
                 }
-                if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
+                if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
                     callback.accept(T7LocalBanner(remoteUrl, mime))
                     return@Consumer
                 }
@@ -241,7 +241,7 @@ object T7ProfileCosmetics {
                     val mime = appContext.contentResolver.getType(uri)
                         ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
                         ?: ""
-                    if (mime in setOf("image/jpeg", "image/png", "image/webp")) {
+                    if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
                         callback.accept(T7LocalBanner(value, mime))
                         return@Consumer
                     }
@@ -317,6 +317,63 @@ object T7ProfileCosmetics {
      * Resolve the selected banner metadata without decoding its poster. ProfileActivity
      * uses this to stream WEBM through Telegram's existing Media3-backed VideoPlayer.
      */
+    /**
+     * Decode a user-uploaded GIF as a native animated drawable. The file is decoded
+     * off the UI thread; remote public URLs are downloaded with the same 8 MB limit
+     * enforced by the upload endpoint.
+     */
+    @JvmStatic
+    fun loadCustomBannerAnimation(context: Context, uriValue: String, callback: Consumer<android.graphics.drawable.Drawable?>) {
+        val appContext = context.applicationContext
+        t7LocalBannerPreviewWorker.execute {
+            var drawable: android.graphics.drawable.Drawable? = null
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    val uri = Uri.parse(uriValue)
+                    val source = if (uri.scheme == "https" || uri.scheme == "http") {
+                        val connection = (URL(uriValue).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 12000
+                            readTimeout = 30000
+                            instanceFollowRedirects = true
+                        }
+                        val bytes = try {
+                            if (connection.responseCode !in 200..299) throw IllegalStateException("Не удалось загрузить GIF")
+                            val length = connection.getHeaderField("Content-Length")?.toLongOrNull() ?: -1L
+                            if (length > 8L * 1024L * 1024L) throw IllegalStateException("GIF не должен превышать 8 МБ")
+                            connection.inputStream.use { input ->
+                                val output = java.io.ByteArrayOutputStream()
+                                val buffer = ByteArray(16 * 1024)
+                                var total = 0
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    total += count
+                                    if (total > 8 * 1024 * 1024) throw IllegalStateException("GIF не должен превышать 8 МБ")
+                                    output.write(buffer, 0, count)
+                                }
+                                output.toByteArray()
+                            }
+                        } finally {
+                            connection.disconnect()
+                        }
+                        android.graphics.ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))
+                    } else {
+                        android.graphics.ImageDecoder.createSource(appContext.contentResolver, uri)
+                    }
+                    val decoded = android.graphics.ImageDecoder.decodeDrawable(source)
+                    if (decoded is android.graphics.drawable.AnimatedImageDrawable) {
+                        decoded.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
+                        drawable = decoded
+                    }
+                }
+            } catch (_: Throwable) {
+                drawable = null
+            }
+            val result = drawable
+            t7ProfileMain.post { callback.accept(result) }
+        }
+    }
+
     @JvmStatic
     fun loadBannerAsset(context: Context, account: Int, userId: Long, callback: Consumer<T7RemoteAsset?>) {
         val appContext = context.applicationContext
