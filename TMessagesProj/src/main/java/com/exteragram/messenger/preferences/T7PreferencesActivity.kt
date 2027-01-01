@@ -2058,8 +2058,8 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private fun openCustomBannerPicker() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*"))
+            type = "image/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_CUSTOM_BANNER)
@@ -2077,20 +2077,32 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (requestCode != REQUEST_CUSTOM_BANNER || resultCode != -1) return
         val resultData = data ?: return
         val uri = resultData.data ?: return
-        val mime = context.contentResolver.getType(uri).orEmpty()
-        if (!mime.startsWith("image/") && !mime.startsWith("video/")) {
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "Поддерживаются только изображения и видео").show()
-            return
-        }
-        if (mime.startsWith("video/") || mime.equals("image/gif", ignoreCase = true)) {
+        val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
+        if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
             BulletinFactory.of(this).createSimpleBulletin(
-                R.raw.error,
-                "Анимированные пользовательские баннеры пока не поддерживаются"
+                R.raw.error, "Поддерживаются JPG, PNG, WebP и GIF"
             ).show()
             return
         }
+        if (mime == "image/gif") {
+            T7PlusApi.refreshStatus(context, currentAccount) { status ->
+                if (status.getOrNull()?.active == true) {
+                    saveAndUploadCustomBanner(uri, resultData.flags, mime)
+                } else {
+                    BulletinFactory.of(this).createSimpleBulletin(
+                        R.raw.error, "Анимированные GIF-баннеры доступны только с активной подпиской T7 Plus"
+                    ).show()
+                }
+            }
+            return
+        }
+        saveAndUploadCustomBanner(uri, resultData.flags, mime)
+        screenRoot?.let { buildScreen(context, it) }
+    }
+
+    private fun saveAndUploadCustomBanner(uri: Uri, resultFlags: Int, mime: String) {
         try {
-            val granted = resultData.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
+            val granted = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, granted)
         } catch (_: Exception) {
             // Some document providers grant a temporary read permission only.
@@ -2102,15 +2114,16 @@ class T7PreferencesActivity @JvmOverloads constructor(
         T7PlusApi.uploadCustomBanner(context, currentAccount, uri) { result ->
             result.onSuccess {
                 BulletinFactory.of(this).createSimpleBulletin(
-                    R.raw.ic_download, "Баннер опубликован и будет виден другим пользователям"
+                    R.raw.ic_download, if (mime == "image/gif")
+                        "GIF-баннер T7 Plus опубликован и виден другим пользователям"
+                    else "Баннер опубликован и будет виден другим пользователям"
                 ).show()
             }.onFailure {
                 BulletinFactory.of(this).createSimpleBulletin(
-                    R.raw.error, "Баннер сохранён только на устройстве: ${it.message ?: "ошибка публикации"}"
+                    R.raw.error, "Не удалось опубликовать баннер: ${it.message ?: "ошибка публикации"}"
                 ).show()
             }
         }
-        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_download, "Свой баннер добавлен в профиль").show()
         screenRoot?.let { buildScreen(context, it) }
     }
 
