@@ -21,8 +21,16 @@ object T7PlusApi {
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences("t7_plus", Context.MODE_PRIVATE)
 
-    private fun token(context: Context, account: Int): String? =
-        prefs(context).getString("session_token_$account", null)
+    private fun token(context: Context, account: Int): String? {
+        val store = prefs(context)
+        val userId = UserConfig.getInstance(account).clientUserId.toLong()
+        val userKey = "session_token_user_$userId"
+        store.getString(userKey, null)?.let { return it }
+        // Migrate the older account-slot key to a stable Telegram user ID key.
+        return store.getString("session_token_$account", null)?.also {
+            store.edit().putString(userKey, it).apply()
+        }
+    }
 
     private fun request(
         path: String,
@@ -89,11 +97,20 @@ object T7PlusApi {
                     when (response.optString("status")) {
                         "pending" -> Thread.sleep(2500)
                         "linked" -> {
+                            val linkedUserId = response.optLong("user_id", -1L)
+                            val currentUserId = UserConfig.getInstance(account).clientUserId.toLong()
+                            if (linkedUserId <= 0L || linkedUserId != currentUserId) {
+                                throw IllegalStateException(
+                                    "Бот привязал другой Telegram-аккаунт. Откройте ссылку из T7 в нужном аккаунте."
+                                )
+                            }
                             val accessToken = response.getString("access_token")
                             val expiresAt = response.optString("expires_at")
                             prefs(context).edit()
                                 .putString("session_token_$account", accessToken)
+                                .putString("session_token_user_$currentUserId", accessToken)
                                 .putString("session_expires_$account", expiresAt)
+                                .putString("session_expires_user_$currentUserId", expiresAt)
                                 .apply()
                             return@runCatching "linked"
                         }
