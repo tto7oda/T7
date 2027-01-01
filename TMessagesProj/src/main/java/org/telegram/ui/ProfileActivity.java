@@ -5706,7 +5706,38 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             // T7 banner preview is drawn in a dedicated clipped 16:9 landscape viewport.
             int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
-            t7BannerContainer = new FrameLayout(context);
+            t7BannerContainer = new FrameLayout(context) {
+                @Override
+                protected void dispatchDraw(Canvas canvas) {
+                    if (avatarImage == null || avatarImage.getWidth() <= 0 || avatarImage.getHeight() <= 0
+                        || getWidth() <= 0 || getHeight() <= 0) {
+                        super.dispatchDraw(canvas);
+                        return;
+                    }
+                    // Exclude the avatar's live circular footprint from every banner
+                    // child (poster, video and fades). Recompute in screen coordinates
+                    // on every draw so header expansion/collapse cannot expose banner
+                    // pixels inside the avatar circle.
+                    int[] bannerLocation = new int[2];
+                    int[] avatarLocation = new int[2];
+                    getLocationOnScreen(bannerLocation);
+                    avatarImage.getLocationOnScreen(avatarLocation);
+                    float cx = avatarLocation[0] - bannerLocation[0] + avatarImage.getWidth() * 0.5f;
+                    float cy = avatarLocation[1] - bannerLocation[1] + avatarImage.getHeight() * 0.5f;
+                    float radius = Math.min(avatarImage.getWidth(), avatarImage.getHeight()) * 0.5f
+                        + AndroidUtilities.dp(4);
+                    Path protectedAvatar = new Path();
+                    protectedAvatar.addCircle(cx, cy, radius, Path.Direction.CW);
+                    int save = canvas.save();
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        canvas.clipOutPath(protectedAvatar);
+                    } else {
+                        canvas.clipPath(protectedAvatar, android.graphics.Region.Op.DIFFERENCE);
+                    }
+                    super.dispatchDraw(canvas);
+                    canvas.restoreToCount(save);
+                }
+            };
             // Keep a visible Aurora placeholder behind the poster while a local or
             // remote cosmetic is loading, and when its source is unavailable.
             t7BannerContainer.setBackground(new android.graphics.drawable.GradientDrawable(
