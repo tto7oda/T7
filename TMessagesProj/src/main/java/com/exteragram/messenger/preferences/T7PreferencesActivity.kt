@@ -2059,7 +2059,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "image/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/jpeg", "image/png", "image/webp", "image/gif"))
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/gif"))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_CUSTOM_BANNER)
@@ -2078,9 +2078,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val resultData = data ?: return
         val uri = resultData.data ?: return
         val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
-        if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+        if (mime !in setOf("image/png", "image/gif")) {
             BulletinFactory.of(this).createSimpleBulletin(
-                R.raw.error, "Поддерживаются JPG, PNG, WebP и GIF"
+                R.raw.error, "Поддерживаются только PNG и GIF"
             ).show()
             return
         }
@@ -2300,7 +2300,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         })
         val reset = card(context, header)
         if (category == "banners") {
-            actionRow(context, reset, "Добавить свой баннер", "Статичный JPG, PNG или WebP; анимированный GIF доступен с T7 Plus", action = { openCustomBannerPicker() })
+            actionRow(context, reset, "Добавить свой баннер", "Статичный PNG; анимированный GIF доступен с T7 Plus", action = { openCustomBannerPicker() })
             if (!cosmeticPreferences.getString(profileCosmeticKey("custom_banner_uri"), null).isNullOrBlank()) {
                 actionRow(context, reset, "Убрать свой баннер", "Удалить собственный баннер с устройства и из публичного профиля", danger = true, action = {
                     cosmeticPreferences.edit().remove(profileCosmeticKey("custom_banner_uri")).apply()
