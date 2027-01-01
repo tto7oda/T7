@@ -203,6 +203,17 @@ object T7ProfileCosmetics {
         }
     }
 
+    /** Update the public banner cache immediately after a successful upload. */
+    @JvmStatic
+    fun updateCustomBannerCache(context: Context, account: Int, userId: Long, publicUrl: String) {
+        val appContext = context.applicationContext
+        val key = "profile_${account}_${userId}_custom_banner_url"
+        appContext.getSharedPreferences("t7_profile_cosmetics", Context.MODE_PRIVATE)
+            .edit().putString(key, publicUrl).apply()
+        t7ProfileValueCache["${account}:${userId}:custom_banner_url"] =
+            T7CachedProfileValue(publicUrl, System.currentTimeMillis())
+    }
+
     @JvmStatic
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
