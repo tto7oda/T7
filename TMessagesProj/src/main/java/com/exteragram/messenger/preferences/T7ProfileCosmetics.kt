@@ -245,7 +245,7 @@ object T7ProfileCosmetics {
                         // Fall through to the local owner copy if this is their own banner.
                     }
                 }
-                if (mime in setOf("image/png", "image/gif")) {
+                if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
                     callback.accept(T7LocalBanner(remoteUrl, mime))
                     return@Consumer
                 }
