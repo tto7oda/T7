@@ -2077,7 +2077,10 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (requestCode != REQUEST_CUSTOM_BANNER || resultCode != -1) return
         val resultData = data ?: return
         val uri = resultData.data ?: return
-        val mime = context.contentResolver.getType(uri).orEmpty().lowercase()
+        val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
+        val mime = context.contentResolver.getType(uri)?.lowercase()
+            ?.takeIf { it.isNotBlank() }
+            ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase().orEmpty()
         if (mime !in setOf("image/png", "image/gif")) {
             BulletinFactory.of(this).createSimpleBulletin(
                 R.raw.error, "Поддерживаются только PNG и GIF"
