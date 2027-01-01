@@ -2078,7 +2078,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "image/*"
-            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/gif"))
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/png", "image/jpeg", "image/webp", "image/gif"))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
         }
         startActivityForResult(intent, REQUEST_CUSTOM_BANNER)
@@ -2100,9 +2100,9 @@ class T7PreferencesActivity @JvmOverloads constructor(
         val mime = context.contentResolver.getType(uri)?.lowercase()
             ?.takeIf { it.isNotBlank() }
             ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase().orEmpty()
-        if (mime !in setOf("image/png", "image/gif")) {
+        if (mime !in setOf("image/png", "image/jpeg", "image/webp", "image/gif")) {
             BulletinFactory.of(this).createSimpleBulletin(
-                R.raw.error, "Поддерживаются только PNG и GIF"
+                R.raw.error, "Поддерживаются PNG, JPEG, WebP и GIF"
             ).show()
             return
         }
