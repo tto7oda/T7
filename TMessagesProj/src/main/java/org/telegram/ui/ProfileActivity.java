@@ -6327,7 +6327,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
-                updateT7BannerScrollPosition();
                 updateT7BannerPlaybackVisibility();
                 if (dy != 0 && fragmentView instanceof SizeNotifierFrameLayout view) {
                     view.updateBlurContent();
@@ -6342,6 +6341,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     fwdRestrictedHint.hide();
                 }
                 checkListViewScroll();
+                updateT7BannerScrollPosition();
                 if (participantsMap != null && !usersEndReached && layoutManager.findLastVisibleItemPosition() > membersEndRow - 8) {
                     getChannelParticipants(false);
                 }
@@ -7077,7 +7077,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         final int newTop = ActionBar.getCurrentActionBarHeight() + (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0);
         final float value = currentExpandAnimatorValue = AndroidUtilities.lerp(expandAnimatorValues, currentExpanAnimatorFracture = animatedFracture);
-        updateT7BannerExpandProgress(value);
         checkPhotoDescriptionAlpha();
 
         avatarContainer.setScaleX(avatarScale);
@@ -9376,6 +9375,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         glassEngine.invalidate();
         final int newTop = (actionBar.getOccupyStatusBar() ? AndroidUtilities.statusBarHeight : 0) + ActionBar.getCurrentActionBarHeight();
         final float diff = calculateHeaderExtraDiff();
+        updateT7BannerScrollPosition();
         boolean textMeasured = false;
 
         FrameLayout.LayoutParams layoutParams;
@@ -10559,7 +10559,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void updateT7BannerScrollPosition() {
         if (t7BannerContainer == null) return;
         t7BannerContainer.setTranslationX(0f);
-        updateT7BannerExpandProgress(currentExpandAnimatorValue);
+        // extraHeight is the profile header's real scroll geometry:
+        // 1 = fully expanded profile, 0 = collapsed header.
+        updateT7BannerExpandProgress(calculateHeaderExtraDiff());
     }
 
     /**
@@ -10570,17 +10572,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private void updateT7BannerExpandProgress(float progress) {
         if (t7BannerContainer == null) return;
 
-        boolean hasBanner = t7BannerAsset != null
-            || (t7BannerPreviewView != null && t7BannerPreviewView.getDrawable() != null);
-        if (!hasBanner) {
-            // Preserve the existing empty/placeholder state for profiles without a banner.
-            t7BannerContainer.setAlpha(1f);
-            t7BannerContainer.setTranslationY(0f);
-            t7BannerContainer.setScaleX(1f);
-            t7BannerContainer.setScaleY(1f);
-            return;
-        }
-
+        // Apply the same header collapse to the image and to the emerald placeholder.
         final float expanded = Math.max(0f, Math.min(1f, progress));
         int height = t7BannerContainer.getHeight();
         if (height <= 0) {
