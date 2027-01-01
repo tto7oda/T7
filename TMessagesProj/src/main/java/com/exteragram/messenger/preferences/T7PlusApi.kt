@@ -132,9 +132,12 @@ object T7PlusApi {
                 val response = request("plus", "GET", bearer = accessToken)
                 val active = response.optBoolean("active")
                 val until = response.optString("until").takeIf { it.isNotBlank() && it != "null" }
+                val userId = UserConfig.getInstance(account).clientUserId.toLong()
                 prefs(app).edit()
                     .putBoolean("active_$account", active)
                     .putString("until_$account", until)
+                    .putBoolean("active_user_$userId", active)
+                    .putString("until_user_$userId", until)
                     .apply()
                 T7PlusStatus(active, until)
             }
@@ -284,8 +287,11 @@ object T7PlusApi {
 
     fun isActive(context: Context, account: Int): Boolean {
         val p = prefs(context)
-        return p.getBoolean("active_$account", false) &&
-            (p.getString("until_$account", null)?.let { raw ->
+        val userId = UserConfig.getInstance(account).clientUserId.toLong()
+        val active = p.getBoolean("active_user_$userId", p.getBoolean("active_$account", false))
+        val until = p.getString("until_user_$userId", null) ?: p.getString("until_$account", null)
+        return active &&
+            (until?.let { raw ->
                 runCatching {
                     var normalized = raw.replace("Z", "+0000")
                         .replace(Regex("([+-])\\d\\d:(\\d\\d)$"), "$1$2")
