@@ -139,6 +139,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
     private var cosmeticsLoading = false
     private var nicknamePlusRefreshStarted = false
     private var lastFramesPlusRefreshAt = 0L
+    private var framesPlusActiveOverride: Boolean? = null
     private var nicknamePlusActiveOverride: Boolean? = null
     private var cosmeticsError: String? = null
     private val cosmeticAnimationFilters = mutableMapOf<String, Int>()
@@ -2242,6 +2243,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
         if (page == "frames" && System.currentTimeMillis() - lastFramesPlusRefreshAt > 60_000L) {
             lastFramesPlusRefreshAt = System.currentTimeMillis()
             T7PlusApi.refreshStatus(context, currentAccount) { result ->
+                result.onSuccess { framesPlusActiveOverride = it.active }
                 if (result.isSuccess && currentPage == page) {
                     screenRoot?.let { buildScreen(context, it) }
                 }
@@ -2402,7 +2404,7 @@ class T7PreferencesActivity @JvmOverloads constructor(
 
         val grid = T7CosmeticGridView(
             context, category, assets, selectedPath,
-            T7PlusEntitlement.isActive(context, currentAccount),
+            framesPlusActiveOverride ?: T7PlusEntitlement.isActive(context, currentAccount),
             { navigate("plus") }
         ) { asset ->
             val current = cosmeticPreferences.getString(profileCosmeticKey(selectedKey), null)
