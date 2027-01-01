@@ -206,8 +206,11 @@ object T7PlusApi {
                 val accessToken = token(app, account) ?: throw IllegalStateException("Сначала привяжите Telegram в T7 Plus")
                 val mime = app.contentResolver.getType(uri)?.lowercase()
                     ?: throw IllegalStateException("Не удалось определить формат изображения")
-                if (mime !in setOf("image/jpeg", "image/png", "image/webp")) {
-                    throw IllegalStateException("Поддерживаются JPG, PNG и WebP")
+                if (mime !in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                    throw IllegalStateException("Поддерживаются JPG, PNG, WebP и GIF")
+                }
+                if (mime == "image/gif" && !T7PlusEntitlement.isActive(app, account)) {
+                    throw IllegalStateException("Анимированные GIF-баннеры доступны только с активной подпиской T7 Plus")
                 }
                 val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Не удалось прочитать изображение")
