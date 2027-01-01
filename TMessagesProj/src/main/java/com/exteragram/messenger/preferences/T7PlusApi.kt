@@ -5,6 +5,7 @@ import android.os.Handler
 import android.net.Uri
 import android.os.Looper
 import org.json.JSONObject
+import org.telegram.messenger.UserConfig
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
