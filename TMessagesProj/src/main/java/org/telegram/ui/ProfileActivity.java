@@ -10859,6 +10859,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             if (custom.getMimeType().equalsIgnoreCase("image/gif")) {
                                 t7BannerAsset = null;
                                 releaseT7BannerPlayer();
+                                stopT7BannerGifAnimation();
                                 com.exteragram.messenger.preferences.T7ProfileCosmetics.loadCustomBannerAnimation(
                                     cosmeticContext, custom.getUri(), drawable ->
                                         AndroidUtilities.runOnUIThread(() -> {
