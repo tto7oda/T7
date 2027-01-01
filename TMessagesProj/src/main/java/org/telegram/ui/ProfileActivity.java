@@ -5726,7 +5726,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            frameLayout.addView(t7BannerContainer, heroParams);
+            avatarContainer2.addView(t7BannerContainer, 0, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -5980,10 +5980,20 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarsViewPager.setChatInfo(chatInfo);
         }
         avatarContainer2.addView(avatarsViewPager);
-        // The banner intentionally stays outside avatarContainer2. Do not reparent it
-        // into this animated container: the avatar pager and avatar transforms must
-        // never scale, blur, crop or otherwise reuse the banner image.
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
+        // The native gallery blur is a separate avatar-derived backdrop. Keep the
+        // actual T7 banner ABOVE that blur layer, otherwise the blurred avatar hides
+        // the real banner and makes it look as if the avatar itself became the banner.
+        // The banner remains an independent image/view, not a bitmap copied from avatar.
+        if (t7BannerContainer != null) {
+            android.view.ViewGroup.LayoutParams bannerParams = t7BannerContainer.getLayoutParams();
+            avatarContainer2.removeView(t7BannerContainer);
+            avatarContainer2.addView(t7BannerContainer,
+                avatarContainer2.indexOfChild(avatarsBlurView) + 1, bannerParams);
+            if (avatarGooey != null) {
+                avatarGooey.bringToFront();
+            }
+        }
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
