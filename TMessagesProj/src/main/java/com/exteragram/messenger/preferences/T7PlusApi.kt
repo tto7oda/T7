@@ -213,9 +213,9 @@ object T7PlusApi {
                 if (mime !in setOf("image/png", "image/gif")) {
                     throw IllegalStateException("Поддерживаются только PNG и GIF")
                 }
-                if (mime == "image/gif" && !T7PlusEntitlement.isActive(app, account)) {
-                    throw IllegalStateException("Анимированные GIF-баннеры доступны только с активной подпиской T7 Plus")
-                }
+                // Entitlement is checked against the live server in the upload endpoint.
+                // Do not block here using a possibly stale local cache; the picker already
+                // refreshes status for UX, and the server remains the source of truth.
                 val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Не удалось прочитать изображение")
                 if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) {
