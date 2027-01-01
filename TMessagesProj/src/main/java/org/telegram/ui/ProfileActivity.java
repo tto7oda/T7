@@ -5980,18 +5980,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             avatarsViewPager.setChatInfo(chatInfo);
         }
         avatarContainer2.addView(avatarsViewPager);
-        // Keep the banner above the full-screen avatar pager (which otherwise paints
-        // over the first child), but below the avatar artwork and the remaining header
-        // controls. This is the actual stacking order required for the 16:9 hero.
-        if (t7BannerContainer != null) {
-            android.view.ViewGroup.LayoutParams bannerParams = t7BannerContainer.getLayoutParams();
-            avatarContainer2.removeView(t7BannerContainer);
-            avatarContainer2.addView(t7BannerContainer,
-                avatarContainer2.indexOfChild(avatarsViewPager) + 1, bannerParams);
-            if (avatarGooey != null) {
-                avatarGooey.bringToFront();
-            }
-        }
+        // The banner intentionally stays outside avatarContainer2. Do not reparent it
+        // into this animated container: the avatar pager and avatar transforms must
+        // never scale, blur, crop or otherwise reuse the banner image.
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
