@@ -252,6 +252,9 @@ object T7PlusApi {
                     if (!published.optBoolean("success")) {
                         throw IllegalStateException(published.optString("error").ifBlank { "Не удалось опубликовать баннер" })
                     }
+                    T7ProfileCosmetics.updateCustomBannerCache(
+                        app, account, UserConfig.getInstance(account).clientUserId.toLong(), publicUrl
+                    )
                     publicUrl
                 } finally {
                     connection.disconnect()
