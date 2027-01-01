@@ -5706,38 +5706,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 oldLeft, oldTop, oldRight, oldBottom) -> updateT7BannerPlaybackVisibility());
             // T7 banner preview is drawn in a dedicated clipped 16:9 landscape viewport.
             int heroHeight = Math.round(AndroidUtilities.displaySize.x * 9f / 16f);
-            t7BannerContainer = new FrameLayout(context) {
-                @Override
-                protected void dispatchDraw(Canvas canvas) {
-                    if (avatarImage == null || avatarImage.getWidth() <= 0 || avatarImage.getHeight() <= 0
-                        || getWidth() <= 0 || getHeight() <= 0) {
-                        super.dispatchDraw(canvas);
-                        return;
-                    }
-                    // Exclude the avatar's live circular footprint from every banner
-                    // child (poster, video and fades). Recompute in screen coordinates
-                    // on every draw so header expansion/collapse cannot expose banner
-                    // pixels inside the avatar circle.
-                    int[] bannerLocation = new int[2];
-                    int[] avatarLocation = new int[2];
-                    getLocationOnScreen(bannerLocation);
-                    avatarImage.getLocationOnScreen(avatarLocation);
-                    float cx = avatarLocation[0] - bannerLocation[0] + avatarImage.getWidth() * 0.5f;
-                    float cy = avatarLocation[1] - bannerLocation[1] + avatarImage.getHeight() * 0.5f;
-                    float radius = Math.min(avatarImage.getWidth(), avatarImage.getHeight()) * 0.5f
-                        + AndroidUtilities.dp(4);
-                    Path protectedAvatar = new Path();
-                    protectedAvatar.addCircle(cx, cy, radius, Path.Direction.CW);
-                    int save = canvas.save();
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        canvas.clipOutPath(protectedAvatar);
-                    } else {
-                        canvas.clipPath(protectedAvatar, android.graphics.Region.Op.DIFFERENCE);
-                    }
-                    super.dispatchDraw(canvas);
-                    canvas.restoreToCount(save);
-                }
-            };
+            // Keep the banner as a root-level sibling, never inside the native avatar/gallery container.
+            t7BannerContainer = new FrameLayout(context);
             // Keep a visible Aurora placeholder behind the poster while a local or
             // remote cosmetic is loading, and when its source is unavailable.
             t7BannerContainer.setBackground(new android.graphics.drawable.GradientDrawable(
@@ -5746,10 +5716,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             ));
             t7BannerContainer.setClipChildren(true);
             t7BannerContainer.setClipToPadding(true);
-            // The banner is an independent header backdrop. It is a sibling of
-            // avatarContainer2, never a child of the avatar's animated/scaled container.
-            // Add it after listView/topView and before avatarContainer2 so the native
-            // avatar, frame, name and status remain separate foreground layers.
+            // The banner is a root-level backdrop sibling. It must never enter
+            // avatarContainer2: that container owns Telegram's avatar and gallery lifecycle.
             t7BannerContainer.setVisibility(View.VISIBLE);
             t7BannerPreviewView.setVisibility(View.VISIBLE);
             t7BannerContainer.setClickable(false);
@@ -5757,7 +5725,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             FrameLayout.LayoutParams heroParams = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, heroHeight, Gravity.TOP | Gravity.FILL_HORIZONTAL
             );
-            avatarContainer2.addView(t7BannerContainer, 0, heroParams);
+            frameLayout.addView(t7BannerContainer, heroParams);
             t7BannerContainer.addView(t7BannerPreviewView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
             ));
@@ -6012,19 +5980,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         avatarContainer2.addView(avatarsViewPager);
         avatarContainer2.addView(avatarsBlurView, LayoutHelper.createFrame(-1, 74 + 64));
-        // The native gallery blur is a separate avatar-derived backdrop. Keep the
-        // actual T7 banner ABOVE that blur layer, otherwise the blurred avatar hides
-        // the real banner and makes it look as if the avatar itself became the banner.
-        // The banner remains an independent image/view, not a bitmap copied from avatar.
-        if (t7BannerContainer != null) {
-            android.view.ViewGroup.LayoutParams bannerParams = t7BannerContainer.getLayoutParams();
-            avatarContainer2.removeView(t7BannerContainer);
-            avatarContainer2.addView(t7BannerContainer,
-                avatarContainer2.indexOfChild(avatarsBlurView) + 1, bannerParams);
-            if (avatarGooey != null) {
-                avatarGooey.bringToFront();
-            }
-        }
         avatarContainer2.addView(overlaysView);
         if (actionsView != null) {
             avatarContainer2.addView(actionsView, LayoutHelper.createFrame(-1, -1));
