@@ -467,6 +467,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setFrameRate(SharedSettings.roundVideoFrameRate.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
                 .setDualCameraEnabled(!RoundVideoSession.isDualRuledOutByDevice(getContext()))
+                .setDisplayMetadataEnabled(!secretChat)
                 .setListener(sessionListener)
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled);
@@ -1015,6 +1016,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 uploadInfo
         );
         info.muted = !result.hasAudio();
+        info.resultWidth = info.originalWidth = result.getFrameWidth();
+        info.resultHeight = info.originalHeight = result.getFrameHeight();
+        info.displayMetadata = result.getDisplayMetadata();
         MediaController.PhotoEntry entry = new MediaController.PhotoEntry(
                 0,
                 0,
