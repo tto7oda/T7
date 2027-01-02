@@ -190,6 +190,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
         cameraContainer = new CameraContainer(context);
         progressView = new RoundVideoProgressView(context);
+        progressView.setArcInset(dp(32));
+        progressView.setDayTheme(resourcesProvider == null || !resourcesProvider.isDark());
         previewContainer = new FrameLayout(context);
         textureView = createTextureView(context);
         previewContainer.addView(textureView, LayoutHelper.createFrame(
