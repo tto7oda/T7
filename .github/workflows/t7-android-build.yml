@@ -1,6 +1,7 @@
 name: T7 Android Build
 # Includes the free local T7 Plus branch.
 # Build validation after the launcher icon path-case fix.
+# Glass capture and theme-aware fade port validation.
 
 on:
   push:
