@@ -1210,8 +1210,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         final float y = RoundVideoDualLayout.cornerY(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
         if (!dualOn) dualSwapped = false;
         session.setDisplayDual(dualOn, dualSwapped);
-        session.setDisplayPipCorner(RoundVideoDualLayout.TOP_RIGHT);
-        session.setDisplayPipDrag(false, x, y);
+        if (dualOn) {
+            session.setDisplayPipCorner(RoundVideoDualLayout.TOP_RIGHT);
+            session.setDisplayPipDrag(false, x, y);
+        }
         session.setDualPip(dualOn, x, y, RoundVideoDualLayout.PIP_RADIUS, dualOn ? 1f : 0f, dualSwapped ? 1f : 0f);
         session.setDualSwapTimeline(dualSwapped ? 1f : 0f, dualSwapped ? 1f : 0f, SystemClock.uptimeMillis());
         dualCameraIcon.setActive(dualOn);
