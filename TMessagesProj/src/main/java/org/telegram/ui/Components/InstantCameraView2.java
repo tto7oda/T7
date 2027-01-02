@@ -1058,6 +1058,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 result.getDurationMs(),
                 uploadInfo
         );
+        info.displayMetadata = result.getDisplayMetadata();
         info.muted = !result.hasAudio();
         MediaController.PhotoEntry entry = new MediaController.PhotoEntry(
                 0,
