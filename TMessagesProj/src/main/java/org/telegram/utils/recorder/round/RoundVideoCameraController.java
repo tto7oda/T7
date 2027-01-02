@@ -2285,6 +2285,33 @@ final class RoundVideoCameraController extends RoundVideoCamera {
      * Samsung Exynos camera HALs can crash when a concurrent camera pair is closed and
      * the logical rear camera changes physical sensors. Keep dual-active disabled there.
      */
+    private static volatile Boolean dualRuledOutByDevice;
+
+    /**
+     * Cheap device-level capability check for UI entry points. The per-session camera-pair
+     * check remains authoritative because advertised concurrent camera IDs can vary by device.
+     */
+    static boolean isDualRuledOutByDevice(@NonNull Context context) {
+        Boolean known = dualRuledOutByDevice;
+        if (known != null) return known;
+        boolean ruledOut;
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || isSamsungExynos()) {
+            ruledOut = true;
+        } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_CONCURRENT)) {
+            ruledOut = false;
+        } else {
+            try {
+                CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
+                ruledOut = manager == null || manager.getConcurrentCameraIds().isEmpty();
+            } catch (Exception e) {
+                // Unknown is not the same as unsupported; let the session perform its own check.
+                return false;
+            }
+        }
+        dualRuledOutByDevice = ruledOut;
+        return ruledOut;
+    }
+
     private static boolean isSamsungExynos() {
         if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER)) return false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
