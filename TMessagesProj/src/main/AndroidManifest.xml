@@ -128,6 +128,18 @@
             tools:node="remove" />
 
         <activity
+            android:name="com.exteragram.messenger.utils.ui.T7LiquidGlassPreviewActivity"
+            android:theme="@style/Theme.TMessages.Dark"
+            android:screenOrientation="portrait"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="t7glass" android:host="preview" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name="org.telegram.ui.LaunchActivity"
             android:theme="@style/Theme.TMessages.Start"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode|smallestScreenSize|screenLayout"
