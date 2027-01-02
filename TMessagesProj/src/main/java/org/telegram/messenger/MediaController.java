@@ -2818,6 +2818,20 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         return -1;
     }
 
+    /** Time of the video frame actually on screen for timeline-synchronised round-video rendering. */
+    public long getShownFrameMs(MessageObject messageObject) {
+        final MessageObject playing = this.playingMessageObject;
+        if (videoPlayer == null || audioPlayer != null || messageObject == null
+                || playing == null || !isSamePlayingMessage(messageObject)) {
+            return getProgressMs(messageObject);
+        }
+        try {
+            return videoPlayer.getShownFrameTimeMs();
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
     public long getDuration() {
         if (audioPlayer == null) {
             return 0;
