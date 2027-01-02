@@ -147,6 +147,7 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
     private lateinit var doubleTapActions: Array<CharSequence>
     private lateinit var doubleTapOutActions: Array<CharSequence>
     private lateinit var bottomButtonOptions: Array<CharSequence>
+    private lateinit var hideKeyboardOnScrollModes: Array<CharSequence>
     private lateinit var videoMessagesCameraOptions: Array<CharSequence>
     private lateinit var doubleTapSeekDurationOptions: Array<CharSequence>
     private lateinit var cameraTypeOptions: Array<CharSequence>
@@ -243,6 +244,11 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
             getString(R.string.Hide),
             getString(R.string.ChannelMuteNoCaps),
             getString(R.string.ChannelDiscussNoCaps)
+        )
+        hideKeyboardOnScrollModes = arrayOf(
+            getString(R.string.Disable),
+            getString(R.string.HideKeyboardScroll),
+            getString(R.string.HideKeyboardOnScrollInteractive)
         )
         videoMessagesCameraOptions = arrayOf(
             getString(R.string.VideoMessagesCameraFront),
@@ -375,7 +381,11 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
         quickTransitions.fill(items)
         items.add(uCheck(ChatsItem.DISABLE_GREETING_STICKER, getString(R.string.DisableGreetingSticker), disableGreetingSticker, linkAlias = "disableGreetingSticker"))
         items.add(uCheck(ChatsItem.AUTO_RUN_WIDGETS, getString(R.string.AutoRunWidgets), autoRunWidgets, getString(R.string.AutoRunWidgetsInfo), linkAlias = "autoRunWidgets"))
-        items.add(uCheck(ChatsItem.HIDE_KEYBOARD_ON_SCROLL, getString(R.string.HideKeyboardOnScroll), hideKeyboardOnScroll, linkAlias = "hideKeyboardOnScroll"))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            items.add(uButton(ChatsItem.HIDE_KEYBOARD_ON_SCROLL, getString(R.string.HideKeyboard), value = hideKeyboardOnScrollModes[hideKeyboardOnScrollMode.ordinal], linkAlias = "hideKeyboardOnScroll"))
+        } else {
+            items.add(uCheck(ChatsItem.HIDE_KEYBOARD_ON_SCROLL, getString(R.string.HideKeyboardOnScroll), hideKeyboardOnScrollMode != HideKeyboardOnScrollMode.DISABLED, linkAlias = "hideKeyboardOnScroll"))
+        }
         items.add(uCheck(ChatsItem.ADD_COMMA_AFTER_MENTION, getString(R.string.AddCommaAfterMention), addCommaAfterMention, linkAlias = "addCommaAfterMention"))
         items.add(uCheck(ChatsItem.HIDE_SEND_AS_PEER, getString(R.string.HideSendAsPeer), hideSendAsPeer, linkAlias = "hideSendAsPeer"))
         items.add(UItem.asShadow(getString(R.string.HideSendAsPeerInfo)))
@@ -466,7 +476,17 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
             ChatsItem.QUICK_TRANSITIONS, ChatsItem.QUICK_TRANSITION_FOR_CHANNELS, ChatsItem.QUICK_TRANSITION_FOR_TOPICS -> quickTransitions.onClick(item)
             ChatsItem.DISABLE_GREETING_STICKER -> toggleBooleanSettingAndRefresh(item) { disableGreetingSticker = it }
             ChatsItem.AUTO_RUN_WIDGETS -> toggleBooleanSettingAndRefresh(item) { autoRunWidgets = it }
-            ChatsItem.HIDE_KEYBOARD_ON_SCROLL -> toggleBooleanSettingAndRefresh(item) { hideKeyboardOnScroll = it }
+            ChatsItem.HIDE_KEYBOARD_ON_SCROLL -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    showListDialog(item, hideKeyboardOnScrollModes, getString(R.string.HideKeyboard), hideKeyboardOnScrollMode.ordinal) { i ->
+                        hideKeyboardOnScrollMode = HideKeyboardOnScrollMode.entries[i]
+                    }
+                } else {
+                    toggleBooleanSettingAndRefresh(item) {
+                        hideKeyboardOnScrollMode = if (it) HideKeyboardOnScrollMode.ON_SCROLL else HideKeyboardOnScrollMode.DISABLED
+                    }
+                }
+            }
             ChatsItem.ADD_COMMA_AFTER_MENTION -> toggleBooleanSettingAndRefresh(item) { addCommaAfterMention = it }
             ChatsItem.HIDE_SEND_AS_PEER -> toggleBooleanSettingAndRefresh(item) { hideSendAsPeer = it }
             ChatsItem.REPLACE_EDITED_WITH_ICON -> {
