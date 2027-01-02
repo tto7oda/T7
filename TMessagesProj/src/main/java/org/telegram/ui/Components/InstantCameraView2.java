@@ -521,7 +521,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         session = builder.build();
         if (shapesEnabled) {
             session.setDisplayShape(currentShape);
-            session.setShapeRadii(RoundVideoShapes.profile(currentShape).clone());
+            final float[] initialShape = currentShape == RoundVideoShapes.CIRCLE ? null : RoundVideoShapes.profile(currentShape).clone();
+            session.setShapeRadii(initialShape);
+            progressView.setShapeRadii(initialShape);
             session.setPreviewShapeByView(false);
         }
         updateDualAvailability();
@@ -587,7 +589,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         MessagesController.getGlobalMainSettings().edit().putInt("vm_last_shape", shape).apply();
         if (session != null) {
             session.setDisplayShape(shape);
-            session.setShapeRadii(RoundVideoShapes.profile(shape).clone());
+            final float[] radii = shape == RoundVideoShapes.CIRCLE ? null : RoundVideoShapes.profile(shape).clone();
+            session.setShapeRadii(radii);
+            progressView.setShapeRadii(radii);
         }
     }
 
