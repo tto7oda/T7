@@ -515,6 +515,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled);
         RoundVideoUiHelper.applySessionSettings(builder, requestedFrontface);
+        builder.setDualCameraEnabled(!secretChat && !RoundVideoSession.isDualRuledOutByDevice(getContext()));
         session = builder.build();
         session.setDisplayShape(currentShape);
         session.setShapeRadii(RoundVideoShapes.profile(currentShape));
