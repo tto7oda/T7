@@ -1127,6 +1127,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                         ? RoundVideoSession.CameraFacing.BACK
                         : RoundVideoSession.CameraFacing.FRONT;
         pendingSwitchSnapshot = captureCameraSnapshot(SWITCH_SNAPSHOT_BITMAP_SIZE);
+        session.armFlip();
         if (session.setCameraFacing(facing)) {
             switchCameraDrawable.setCurrentFrame(0);
             switchCameraDrawable.start();
