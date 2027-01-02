@@ -248,6 +248,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
         buttonsLayout = new LinearLayout(context);
         buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+        buttonsLayout.setClipChildren(false);
+        buttonsLayout.setClipToPadding(false);
         buttonsLayout.setPadding(dp(6), dp(6), dp(6), dp(6));
         addView(buttonsLayout, LayoutHelper.createFrame(
                 LayoutHelper.WRAP_CONTENT,
@@ -257,18 +259,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 0,
                 0,
                 0
-        ));
-
-        buttonsPill = new VideoMessageShapeIsland(context);
-        buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
-        buttonsPill.setPadding(dp(3), dp(3), dp(3), dp(3));
-        buttonsPill.setClipChildren(false);
-        buttonsPill.setClipToPadding(false);
-        buttonsPill.setVisibility(GONE);
-        buttonsPill.setListener(this::onRoundVideoShapeSelected);
-        buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
-                VideoMessageShapeIsland.CLOSED_DP,
-                44
         ));
 
         switchCameraButton = new FlashViews.ImageViewInvertable(context);
@@ -298,6 +288,18 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             });
             return true;
         });
+
+        buttonsPill = new VideoMessageShapeIsland(context);
+        buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
+        buttonsPill.setPadding(dp(3), dp(3), dp(3), dp(3));
+        buttonsPill.setClipChildren(false);
+        buttonsPill.setClipToPadding(false);
+        buttonsPill.setVisibility(GONE);
+        buttonsPill.setListener(this::onRoundVideoShapeSelected);
+        buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
+                LayoutHelper.WRAP_CONTENT,
+                44
+        ));
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
