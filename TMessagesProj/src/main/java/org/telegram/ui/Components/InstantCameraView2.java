@@ -41,6 +41,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.utils.settings.SharedSettings;
@@ -55,6 +56,7 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Components.voip.CellFlickerDrawable;
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.roundvideo.RoundVideoShapes;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -81,6 +83,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final TextureView textureView;
     private final BackupImageView textureOverlayView;
     private final LinearLayout buttonsLayout;
+    private final VideoMessageShapeIsland buttonsPill;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
     private final ImageView muteImageView;
@@ -114,6 +117,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean resumeNotificationPending;
     private boolean stopNotificationSent;
     private boolean muted;
+    private boolean shapesEnabled;
+    private int currentShape = RoundVideoShapes.CIRCLE;
     private boolean requestedFrontface = true;
     private boolean sent;
     private boolean opened;
@@ -254,6 +259,18 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 0
         ));
 
+        buttonsPill = new VideoMessageShapeIsland(context);
+        buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
+        buttonsPill.setPadding(dp(3), dp(3), dp(3), dp(3));
+        buttonsPill.setClipChildren(false);
+        buttonsPill.setClipToPadding(false);
+        buttonsPill.setVisibility(GONE);
+        buttonsPill.setListener(this::onRoundVideoShapeSelected);
+        buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
+                VideoMessageShapeIsland.CLOSED_DP,
+                44
+        ));
+
         switchCameraButton = new FlashViews.ImageViewInvertable(context);
         switchCameraButton.setScaleType(ImageView.ScaleType.CENTER);
         switchCameraButton.setContentDescription(
@@ -336,6 +353,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         drawable.setPadding(dp(6));
         drawable.setRadius(dp(21));
         buttonsLayout.setBackground(drawable);
+        buttonsPill.setGlass(factory.create(buttonsPill, colorProvider));
         zoomSlider.setBlurBackground(factory.create(zoomSlider, colorProvider));
     }
 
@@ -458,6 +476,14 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         showInitialPlaceholder();
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
+        shapesEnabled = !secretChat;
+        currentShape = shapesEnabled
+                ? MessagesController.getGlobalMainSettings().getInt("vm_last_shape", RoundVideoShapes.CIRCLE)
+                : RoundVideoShapes.CIRCLE;
+        currentShape = Utilities.clamp(currentShape, RoundVideoShapes.COUNT - 1, RoundVideoShapes.CIRCLE);
+        buttonsPill.setShapesEnabled(shapesEnabled);
+        buttonsPill.setSelected(currentShape);
+        buttonsPill.setVisibility(shapesEnabled ? VISIBLE : GONE);
         RoundVideoSession.Builder builder = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
                 .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
@@ -466,16 +492,34 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
                 .setFrameRate(SharedSettings.roundVideoFrameRate.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
+                .setDisplayMetadataEnabled(shapesEnabled)
                 .setDualCameraEnabled(!RoundVideoSession.isDualRuledOutByDevice(getContext()))
                 .setListener(sessionListener)
                 .setOutputListener(upload)
                 .setScreenFlashController(this::setScreenFlashEnabled);
         RoundVideoUiHelper.applySessionSettings(builder, requestedFrontface);
         session = builder.build();
+        if (shapesEnabled) {
+            session.setDisplayShape(currentShape);
+            session.setShapeRadii(RoundVideoShapes.profile(currentShape).clone());
+            session.setPreviewShapeByView(false);
+        }
         activeOutputSize = session.getOutputSize();
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
         startAnimation(true, fromPaused);
+    }
+
+    private void onRoundVideoShapeSelected(int shape) {
+        if (!shapesEnabled || shape < 0 || shape >= RoundVideoShapes.COUNT) {
+            return;
+        }
+        currentShape = shape;
+        MessagesController.getGlobalMainSettings().edit().putInt("vm_last_shape", shape).apply();
+        if (session != null) {
+            session.setDisplayShape(shape);
+            session.setShapeRadii(RoundVideoShapes.profile(shape).clone());
+        }
     }
 
     @Override
