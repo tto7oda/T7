@@ -122,6 +122,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean muted;
     private int currentShape = RoundVideoShapes.CIRCLE;
     private boolean dualOn;
+    private boolean dualSwapped;
     private boolean requestedFrontface = true;
     private boolean sent;
     private boolean opened;
@@ -489,6 +490,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         currentShape = MessagesController.getGlobalMainSettings().getInt("vm_last_shape", RoundVideoShapes.CIRCLE);
         shapeIsland.setSelected(currentShape);
         dualOn = false;
+        dualSwapped = false;
         dualCameraIcon.setActive(false);
         pendingSend = null;
         finishRequested = false;
@@ -1200,12 +1202,37 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         dualOn = !dualOn;
         final float x = RoundVideoDualLayout.cornerX(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
         final float y = RoundVideoDualLayout.cornerY(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
-        session.setDisplayDual(dualOn, false);
+        if (!dualOn) dualSwapped = false;
+        session.setDisplayDual(dualOn, dualSwapped);
         session.setDisplayPipCorner(RoundVideoDualLayout.TOP_RIGHT);
         session.setDisplayPipDrag(false, x, y);
-        session.setDualPip(dualOn, x, y, RoundVideoDualLayout.PIP_RADIUS, dualOn ? 1f : 0f, 0f);
+        session.setDualPip(dualOn, x, y, RoundVideoDualLayout.PIP_RADIUS, dualOn ? 1f : 0f, dualSwapped ? 1f : 0f);
+        session.setDualSwapTimeline(dualSwapped ? 1f : 0f, dualSwapped ? 1f : 0f, SystemClock.uptimeMillis());
         dualCameraIcon.setActive(dualOn);
         updateButtons();
+    }
+
+    private void toggleDualSwap() {
+        if (!dualOn || session == null || !session.isDualPipAvailable()) return;
+        final float from = dualSwapped ? 1f : 0f;
+        dualSwapped = !dualSwapped;
+        final float to = dualSwapped ? 1f : 0f;
+        session.setDisplayDual(true, dualSwapped);
+        final float x = RoundVideoDualLayout.cornerX(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
+        final float y = RoundVideoDualLayout.cornerY(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
+        session.setDualPip(true, x, y, RoundVideoDualLayout.PIP_RADIUS, 1f, from);
+        session.setDualSwapTimeline(from, to, SystemClock.uptimeMillis());
+    }
+
+    private boolean isTouchOnDualPip(float x, float y) {
+        if (!dualOn || textureView.getWidth() <= 0 || textureView.getHeight() <= 0) return false;
+        final float side = Math.min(textureView.getWidth(), textureView.getHeight());
+        final float left = (textureView.getWidth() - side) * 0.5f;
+        final float top = (textureView.getHeight() - side) * 0.5f;
+        final float cx = left + RoundVideoDualLayout.cornerX(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE) * side;
+        final float cy = top + RoundVideoDualLayout.cornerY(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE) * side;
+        final float radius = RoundVideoDualLayout.PIP_RADIUS * side * 1.25f;
+        return Math.hypot(x - cx, y - cy) <= radius;
     }
 
     private void togglePreviewMuted() {
@@ -1225,6 +1252,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             return false;
         }
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            if (isTouchOnDualPip(event.getX(), event.getY())) {
+                toggleDualSwap();
+                return true;
+            }
             zoomSlider.cancelZoomAnimation();
             pinchZoomActive = false;
             zoomPointerId1 = event.getPointerId(0);
