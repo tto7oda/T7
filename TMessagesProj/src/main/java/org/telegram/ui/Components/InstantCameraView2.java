@@ -301,8 +301,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             }
             MessagesController.getGlobalMainSettings().edit().putInt("vm_last_shape", shape).apply();
         });
-        buttonsLayout.addView(shapeIsland, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
-
         dualCameraButton = new FlashViews.ImageViewInvertable(context);
         dualCameraButton.setScaleType(ImageView.ScaleType.CENTER);
         dualCameraButton.setContentDescription("Dual camera");
@@ -310,7 +308,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         dualCameraIcon.setCorner(RoundVideoDualLayout.TOP_RIGHT);
         dualCameraButton.setImageDrawable(dualCameraIcon);
         dualCameraButton.setOnClickListener(view -> toggleDualCamera());
-        buttonsLayout.addView(dualCameraButton, LayoutHelper.createLinear(44, 44));
+        addView(dualCameraButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.BOTTOM, 139, 0, 0, 0));
+        addView(shapeIsland, LayoutHelper.createFrame(160, 44, Gravity.LEFT | Gravity.BOTTOM, 95, 0, 0, 0));
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
@@ -366,6 +365,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         drawable.setPadding(dp(6));
         drawable.setRadius(dp(21));
         buttonsLayout.setBackground(drawable);
+        BlurredBackgroundDrawable shapeGlass = factory.create(shapeIsland, colorProvider);
+        shapeGlass.setRadius(dp(22));
+        shapeIsland.setGlass(shapeGlass);
+        BlurredBackgroundDrawable dualGlass = factory.create(dualCameraButton, colorProvider);
+        dualGlass.setRadius(dp(22));
+        dualCameraButton.setBackground(dualGlass);
         zoomSlider.setBlurBackground(factory.create(zoomSlider, colorProvider));
     }
 
@@ -404,6 +409,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
         buttonsLayout.setAlpha(0f);
+        shapeIsland.setAlpha(0f);
+        dualCameraButton.setAlpha(0f);
         cameraContainer.setAlpha(0f);
         cameraContainer.setScaleX(setVisibilityFromPause ? 1f : 0.1f);
         cameraContainer.setScaleY(setVisibilityFromPause ? 1f : 0.1f);
@@ -549,6 +556,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         visibilityAnimator = new AnimatorSet();
         visibilityAnimator.playTogether(
                 ObjectAnimator.ofFloat(buttonsLayout, View.ALPHA, open ? 1f : 0f),
+                ObjectAnimator.ofFloat(shapeIsland, View.ALPHA, open ? 1f : 0f),
+                ObjectAnimator.ofFloat(dualCameraButton, View.ALPHA, open ? 1f : 0f),
                 ObjectAnimator.ofFloat(cameraContainer, View.ALPHA, open ? 1f : 0f),
                 ObjectAnimator.ofFloat(cameraContainer, View.SCALE_X, open ? 1f : 0.1f),
                 ObjectAnimator.ofFloat(cameraContainer, View.SCALE_Y, open ? 1f : 0.1f),
