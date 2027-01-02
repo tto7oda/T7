@@ -310,8 +310,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         dualCameraIcon.setCorner(RoundVideoDualLayout.TOP_RIGHT);
         dualCameraButton.setImageDrawable(dualCameraIcon);
         dualCameraButton.setOnClickListener(view -> toggleDualCamera());
-        addView(dualCameraButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.BOTTOM, 145, 0, 0, 0));
-        addView(shapeIsland, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.LEFT | Gravity.BOTTOM, 101, 0, 0, 0));
+        addView(dualCameraButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.BOTTOM, 153, 0, 0, 0));
+        addView(shapeIsland, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.LEFT | Gravity.BOTTOM, 105, 0, 0, 0));
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
