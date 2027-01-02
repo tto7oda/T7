@@ -1568,7 +1568,6 @@ public class TLRPC {
         public double video_start_ts;
         public boolean nosound;
         public String video_codec;
-        public TLGen_VideoMessageDisplayMetadata display_metadata;
 
         public static DocumentAttribute TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
             DocumentAttribute result = null;
@@ -1708,6 +1707,7 @@ public class TLRPC {
 
     public static class TL_documentAttributeVideo extends DocumentAttribute {
         public static final int constructor = 0x34b22519;
+        public TLGen_VideoMessageDisplayMetadata display_metadata;
 
         public void readParams(InputSerializedData stream, boolean exception) {
             flags = stream.readInt32(exception);
