@@ -16,6 +16,7 @@ package com.exteragram.messenger.preferences.chats
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.view.View
