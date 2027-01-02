@@ -507,7 +507,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
                 .setFrameRate(SharedSettings.roundVideoFrameRate.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
-                .setDualCameraEnabled(!RoundVideoSession.isDualRuledOutByDevice(getContext()))
+                .setDualCameraEnabled(!secretChat && !RoundVideoSession.isDualRuledOutByDevice(getContext()))
                 .setDisplayMetadataEnabled(!secretChat)
                 .setListener(sessionListener)
                 .setOutputListener(upload)
@@ -1188,7 +1188,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         updateFlashIcon();
         shapeIsland.setVisibility(cameraControls && !secretChat ? VISIBLE : GONE);
         shapeIsland.setSelected(currentShape);
-        boolean dualAvailable = cameraControls && session != null && session.isDualPipAvailable();
+        boolean dualAvailable = cameraControls && !secretChat && session != null && session.isDualPipAvailable();
         dualCameraButton.setVisibility(dualAvailable ? VISIBLE : GONE);
         dualCameraButton.setEnabled(dualAvailable);
         dualCameraIcon.setActive(dualOn && dualAvailable);
