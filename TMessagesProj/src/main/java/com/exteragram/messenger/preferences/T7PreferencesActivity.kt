@@ -2122,26 +2122,41 @@ class T7PreferencesActivity @JvmOverloads constructor(
     }
 
     private fun saveAndUploadCustomBanner(uri: Uri, resultFlags: Int, mime: String) {
+        val tag = "T7Banner"
+        android.util.Log.i(tag, "picker save start account=$currentAccount uri=$uri resultFlags=$resultFlags mime=$mime")
+        var persistable = false
         try {
             val granted = resultFlags and Intent.FLAG_GRANT_READ_URI_PERMISSION
             context.contentResolver.takePersistableUriPermission(uri, granted)
-        } catch (_: Exception) {
-            // Some document providers grant a temporary read permission only.
+            persistable = true
+            android.util.Log.i(tag, "takePersistableUriPermission success grantedFlags=$granted")
+        } catch (error: Exception) {
+            android.util.Log.w(tag, "takePersistableUriPermission fail: ${error.javaClass.simpleName}: ${error.message}")
         }
+        val readable = try {
+            context.contentResolver.openInputStream(uri)?.use { it.read() >= -1 } ?: false
+        } catch (error: Exception) {
+            android.util.Log.w(tag, "picker immediate openInputStream fail: ${error.javaClass.simpleName}: ${error.message}")
+            false
+        }
+        android.util.Log.i(tag, "picker URI readable immediately=$readable persistable=$persistable")
         cosmeticPreferences.edit()
             .putString(profileCosmeticKey("custom_banner_uri"), uri.toString())
             .remove(profileCosmeticKey("banner_asset"))
             .apply()
+        android.util.Log.i(tag, "picker URI saved key=${profileCosmeticKey("custom_banner_uri")}")
         T7PlusApi.uploadCustomBanner(context, currentAccount, uri) { result ->
-            result.onSuccess {
+            result.onSuccess { publicUrl ->
+                android.util.Log.i(tag, "picker upload success public_url=$publicUrl")
                 BulletinFactory.of(this).createSimpleBulletin(
                     R.raw.ic_download, if (mime == "image/gif")
                         "GIF-баннер T7 Plus опубликован и виден другим пользователям"
                     else "Баннер опубликован и будет виден другим пользователям"
                 ).show()
-            }.onFailure {
+            }.onFailure { error ->
+                android.util.Log.e(tag, "picker upload failed: ${error.javaClass.simpleName}: ${error.message}", error)
                 BulletinFactory.of(this).createSimpleBulletin(
-                    R.raw.error, "Не удалось опубликовать баннер: ${it.message ?: "ошибка публикации"}"
+                    R.raw.error, "Не удалось опубликовать баннер: ${error.message ?: "ошибка публикации"}"
                 ).show()
             }
         }
