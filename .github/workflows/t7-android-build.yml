@@ -11,6 +11,9 @@ on:
       - t7/phase5-work
       - t7/plus-free-local
       - t7/settings-plus-cosmetics-fixes
+  pull_request:
+    branches:
+      - t7Gram-release
   workflow_dispatch:
 
 permissions:
