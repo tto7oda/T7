@@ -135,6 +135,8 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.exteragram.messenger.ExteraConfig;
+import com.exteragram.messenger.HideKeyboardOnScrollMode;
+import com.exteragram.messenger.utils.ui.InteractiveKeyboardDismissHelper;
 import com.exteragram.messenger.preferences.T7Theme;
 import com.exteragram.messenger.preferences.T7SeasonalEffects;
 import com.exteragram.messenger.T7GhostMode;
@@ -515,6 +517,7 @@ public class ChatActivity extends BaseFragment implements
     private View progressView2;
     private FrameLayout bottomOverlay;
     public ChatInputViewsContainer chatInputViewsContainer;
+    private InteractiveKeyboardDismissHelper interactiveKeyboardDismissHelper;
     private View roundVideoRecordBackground;
 
     private FrameLayout chatInputBubbleContainer;
@@ -2865,6 +2868,9 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void onKeyboardRequested() {
+            if (interactiveKeyboardDismissHelper != null) {
+                interactiveKeyboardDismissHelper.onKeyboardRequested();
+            }
             checkAdjustResize();
         }
 
@@ -3694,6 +3700,9 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onBeginSlide() {
         super.onBeginSlide();
+        if (interactiveKeyboardDismissHelper != null && interactiveKeyboardDismissHelper.isActive()) {
+            interactiveKeyboardDismissHelper.cancel();
+        }
 
         if (selectionReactionsOverlay != null && selectionReactionsOverlay.isVisible()) {
             selectionReactionsOverlay.setHiddenByScroll(true);
@@ -3702,6 +3711,11 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public void onFragmentDestroy() {
+        if (interactiveKeyboardDismissHelper != null) {
+            interactiveKeyboardDismissHelper.cancel();
+            interactiveKeyboardDismissHelper = null;
+        }
+        windowInsetsStateHolder.release();
         if (swipeActionsHelper != null) {
             swipeActionsHelper.detach();
         }
@@ -7200,7 +7214,7 @@ public class ChatActivity extends BaseFragment implements
                         wasManualScroll = true;
                         scrollingChatListView = true;
                     } else if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                        if (ExteraConfig.getHideKeyboardOnScroll()) {
+                        if (ExteraConfig.getHideKeyboardOnScrollMode() == HideKeyboardOnScrollMode.ON_SCROLL) {
                             if (isKeyboardVisible()) {
                                 AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
                             } else if (chatActivityEnterView != null && chatActivityEnterView.isPopupShowing()) {
@@ -9495,6 +9509,19 @@ public class ChatActivity extends BaseFragment implements
             windowInsetsStateHolder.setupAnimatedInsetsProvider(((LaunchActivity) context).getRootAnimatedInsetsListener(), fragmentView);
             windowInsetsStateHolder.settleViaTreeDispatch = hasMainTabs;
         }
+        if (interactiveKeyboardDismissHelper != null) {
+            interactiveKeyboardDismissHelper.cancel();
+            interactiveKeyboardDismissHelper = null;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            interactiveKeyboardDismissHelper = new InteractiveKeyboardDismissHelper(
+                    fragmentView,
+                    chatListView,
+                    chatInputViewsContainer,
+                    chatActivityEnterView,
+                    windowInsetsStateHolder
+            );
+        }
 
         onBottomItemsVisibilityChanged();
         ViewCompat.setOnApplyWindowInsetsListener(fragmentView, this::onApplyWindowInsets);
@@ -9578,6 +9605,9 @@ public class ChatActivity extends BaseFragment implements
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
                 .setVisible(WindowInsetsCompat.Type.ime(), false)
                 .build();
+        }
+        if (interactiveKeyboardDismissHelper != null) {
+            return interactiveKeyboardDismissHelper.filterInsets(insets);
         }
         return insets;
     }
@@ -19183,7 +19213,19 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
 
-            return super.dispatchTouchEvent(ev) || r;
+            if (interactiveKeyboardDismissHelper != null) {
+            if (interactiveKeyboardDismissHelper.consumeNeedCancelChildren()) {
+                MotionEvent cancel = MotionEvent.obtain(ev);
+                cancel.setAction(MotionEvent.ACTION_CANCEL);
+                super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+                return true;
+            }
+            if (interactiveKeyboardDismissHelper.onTouchEvent(ev)) {
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(ev) || r;
         }
 
         @Override
