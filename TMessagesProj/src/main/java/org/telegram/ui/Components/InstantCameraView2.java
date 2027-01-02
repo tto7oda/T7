@@ -41,6 +41,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.utils.settings.SharedSettings;
@@ -55,6 +56,8 @@ import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorPro
 import org.telegram.ui.Components.voip.CellFlickerDrawable;
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.utils.recorder.round.RoundVideoSession;
+import org.telegram.utils.roundvideo.RoundVideoDualLayout;
+import org.telegram.utils.roundvideo.RoundVideoShapes;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -83,6 +86,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final LinearLayout buttonsLayout;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
+    private final VideoMessageShapeIsland shapeIsland;
+    private final FlashViews.ImageViewInvertable dualCameraButton;
+    private final VideoMessageDualIcon dualCameraIcon = new VideoMessageDualIcon();
     private final ImageView muteImageView;
     private final FlashViews flashViews;
     private final InstantCameraZoomSlider zoomSlider;
@@ -114,6 +120,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean resumeNotificationPending;
     private boolean stopNotificationSent;
     private boolean muted;
+    private int currentShape = RoundVideoShapes.CIRCLE;
+    private boolean dualOn;
     private boolean requestedFrontface = true;
     private boolean sent;
     private boolean opened;
@@ -282,6 +290,28 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             return true;
         });
 
+        shapeIsland = new VideoMessageShapeIsland(context);
+        shapeIsland.setShapesEnabled(!secretChat);
+        shapeIsland.setSelected(currentShape);
+        shapeIsland.setListener(shape -> {
+            currentShape = shape;
+            if (session != null) {
+                session.setDisplayShape(shape);
+                session.setShapeRadii(RoundVideoShapes.profile(shape));
+            }
+            MessagesController.getGlobalMainSettings().edit().putInt("vm_last_shape", shape).apply();
+        });
+        buttonsLayout.addView(shapeIsland, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
+
+        dualCameraButton = new FlashViews.ImageViewInvertable(context);
+        dualCameraButton.setScaleType(ImageView.ScaleType.CENTER);
+        dualCameraButton.setContentDescription("Dual camera");
+        dualCameraIcon.setIslandRadius(dp(21));
+        dualCameraIcon.setCorner(RoundVideoDualLayout.TOP_RIGHT);
+        dualCameraButton.setImageDrawable(dualCameraIcon);
+        dualCameraButton.setOnClickListener(view -> toggleDualCamera());
+        buttonsLayout.addView(dualCameraButton, LayoutHelper.createLinear(44, 44));
+
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
                 R.raw.roundcamera_flip,
@@ -449,6 +479,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         progressView.getPaint().setAlpha(255);
         sent = false;
         muted = false;
+        currentShape = MessagesController.getGlobalMainSettings().getInt("vm_last_shape", RoundVideoShapes.CIRCLE);
+        shapeIsland.setSelected(currentShape);
+        dualOn = false;
+        dualCameraIcon.setActive(false);
         pendingSend = null;
         finishRequested = false;
         startedNotificationSent = false;
@@ -473,6 +507,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setScreenFlashController(this::setScreenFlashEnabled);
         RoundVideoUiHelper.applySessionSettings(builder, requestedFrontface);
         session = builder.build();
+        session.setDisplayShape(currentShape);
+        session.setShapeRadii(RoundVideoShapes.profile(currentShape));
+        session.setDisplayDual(false, false);
         activeOutputSize = session.getOutputSize();
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
@@ -1139,6 +1176,26 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 && capabilities != null
                 && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);
         updateFlashIcon();
+        shapeIsland.setVisibility(cameraControls && !secretChat ? VISIBLE : GONE);
+        shapeIsland.setSelected(currentShape);
+        boolean dualAvailable = cameraControls && session != null && session.isDualPipAvailable();
+        dualCameraButton.setVisibility(dualAvailable ? VISIBLE : GONE);
+        dualCameraButton.setEnabled(dualAvailable);
+        dualCameraIcon.setActive(dualOn && dualAvailable);
+    }
+
+    private void toggleDualCamera() {
+        if (session == null || stateInfo == null || !stateInfo.canControlCamera()
+                || !session.isDualPipAvailable()) return;
+        dualOn = !dualOn;
+        final float x = RoundVideoDualLayout.cornerX(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
+        final float y = RoundVideoDualLayout.cornerY(RoundVideoDualLayout.TOP_RIGHT, RoundVideoDualLayout.PIP_DISTANCE);
+        session.setDisplayDual(dualOn, false);
+        session.setDisplayPipCorner(RoundVideoDualLayout.TOP_RIGHT);
+        session.setDisplayPipDrag(false, x, y);
+        session.setDualPip(dualOn, x, y, RoundVideoDualLayout.PIP_RADIUS, dualOn ? 1f : 0f, 0f);
+        dualCameraIcon.setActive(dualOn);
+        updateButtons();
     }
 
     private void togglePreviewMuted() {
