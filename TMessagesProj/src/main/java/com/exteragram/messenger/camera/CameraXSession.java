@@ -355,9 +355,15 @@ public class CameraXSession {
     }
 
     private boolean isTorchOn = false;
+    private boolean isStandbyTorchOn = false;
 
     public void setTorchEnabled(boolean enabled) {
         this.isTorchOn = enabled;
+        updateTorchState();
+    }
+
+    public void setStandbyTorchEnabled(boolean enabled) {
+        this.isStandbyTorchOn = enabled;
         updateTorchState();
     }
 
@@ -368,7 +374,7 @@ public class CameraXSession {
                     cameraControlFront.enableTorch(false);
                 }
                 if (cameraControlBack != null && cameraBack != null && cameraBack.getCameraInfo().hasFlashUnit()) {
-                    cameraControlBack.enableTorch(isTorchOn && !isFrontface);
+                    cameraControlBack.enableTorch((isTorchOn && !isFrontface) || (isStandbyTorchOn && isFrontface));
                 }
             } else if (camera != null && cameraControl != null && camera.getCameraInfo().hasFlashUnit()) {
                 boolean isBackCamera = camera.getCameraInfo().getLensFacing() == CameraSelector.LENS_FACING_BACK;
