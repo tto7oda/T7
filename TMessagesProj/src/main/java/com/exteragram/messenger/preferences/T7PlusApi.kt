@@ -225,22 +225,31 @@ object T7PlusApi {
 
     fun uploadCustomBanner(context: Context, account: Int, uri: Uri, callback: (Result<String>) -> Unit) {
         val app = context.applicationContext
+        val tag = "T7Banner"
+        android.util.Log.i(tag, "upload invoked account=$account uri=$uri")
         worker.execute {
             val result = runCatching {
-                val accessToken = token(app, account) ?: throw IllegalStateException("Сначала привяжите Telegram в T7 Plus")
+                val accessToken = token(app, account)
+                android.util.Log.i(tag, "token present=${!accessToken.isNullOrBlank()} account=$account")
+                val bearer = accessToken ?: throw IllegalStateException("Сначала привяжите Telegram в T7 Plus")
                 val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
                 val mime = app.contentResolver.getType(uri)?.lowercase()
                     ?.takeIf { it.isNotBlank() }
                     ?: android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension)?.lowercase()
                     ?: throw IllegalStateException("Не удалось определить формат изображения")
+                android.util.Log.i(tag, "upload mime=$mime")
                 if (mime !in setOf("image/png", "image/jpeg", "image/webp", "image/gif")) {
                     throw IllegalStateException("Поддерживаются PNG, JPEG, WebP и GIF")
                 }
-                // Entitlement is checked against the live server in the upload endpoint.
-                // Do not block here using a possibly stale local cache; the picker already
-                // refreshes status for UX, and the server remains the source of truth.
-                val bytes = app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                    ?: throw IllegalStateException("Не удалось прочитать изображение")
+                // Entitlement remains enforced by the existing upload endpoint.
+                val bytes = try {
+                    app.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("openInputStream returned null")
+                } catch (error: Exception) {
+                    android.util.Log.e(tag, "upload openInputStream fail: ${error.javaClass.simpleName}: ${error.message}", error)
+                    throw error
+                }
+                android.util.Log.i(tag, "upload openInputStream success bytes.size=${bytes.size}")
                 if (bytes.isEmpty() || bytes.size > 8 * 1024 * 1024) {
                     throw IllegalStateException("Размер баннера должен быть не больше 8 МБ")
                 }
@@ -250,7 +259,7 @@ object T7PlusApi {
                     readTimeout = 30000
                     doOutput = true
                     setFixedLengthStreamingMode(bytes.size)
-                    setRequestProperty("Authorization", "Bearer $accessToken")
+                    setRequestProperty("Authorization", "Bearer $bearer")
                     setRequestProperty("Content-Type", mime)
                     setRequestProperty("Accept", "application/json")
                 }
@@ -259,30 +268,39 @@ object T7PlusApi {
                     val status = connection.responseCode
                     val stream = if (status in 200..299) connection.inputStream else connection.errorStream
                     val response = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    android.util.Log.i(tag, "POST profile-banner-upload HTTP=$status body=$response")
                     val json = if (response.isBlank()) JSONObject() else JSONObject(response)
                     if (status !in 200..299 || !json.optBoolean("success")) {
                         throw IllegalStateException(json.optString("error").ifBlank { "HTTP $status" })
                     }
                     val publicUrl = json.getString("public_url")
-                    // Uploading the bytes is not enough: publish the returned URL
-                    // in the user's public profile metadata so other T7 accounts
-                    // can resolve and render the same banner.
-                    val published = request(
-                        "profile-cosmetics",
-                        "PUT",
-                        JSONObject().put("custom_banner_url", publicUrl),
-                        accessToken
-                    )
+                    android.util.Log.i(tag, "POST success public_url=$publicUrl")
+                    val published = try {
+                        request(
+                            "profile-cosmetics",
+                            "PUT",
+                            JSONObject().put("custom_banner_url", publicUrl),
+                            bearer
+                        )
+                    } catch (error: Exception) {
+                        android.util.Log.e(tag, "PUT profile-cosmetics exception: ${error.javaClass.simpleName}: ${error.message}", error)
+                        throw error
+                    }
                     if (!published.optBoolean("success")) {
+                        android.util.Log.e(tag, "PUT profile-cosmetics fail body=$published")
                         throw IllegalStateException(published.optString("error").ifBlank { "Не удалось опубликовать баннер" })
                     }
+                    android.util.Log.i(tag, "PUT profile-cosmetics success body=$published")
                     T7ProfileCosmetics.updateCustomBannerCache(
                         app, account, UserConfig.getInstance(account).clientUserId.toLong(), publicUrl
                     )
+                    android.util.Log.i(tag, "upload final success public_url=$publicUrl")
                     publicUrl
                 } finally {
                     connection.disconnect()
                 }
+            }.onFailure { error ->
+                android.util.Log.e(tag, "upload final exception: ${error.javaClass.simpleName}: ${error.message}", error)
             }
             main.post { callback(result) }
         }
