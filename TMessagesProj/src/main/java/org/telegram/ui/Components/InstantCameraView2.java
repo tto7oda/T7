@@ -57,6 +57,7 @@ import org.telegram.ui.Components.voip.CellFlickerDrawable;
 import org.telegram.ui.Stories.recorder.FlashViews;
 import org.telegram.utils.recorder.round.RoundVideoSession;
 import org.telegram.utils.roundvideo.RoundVideoShapes;
+import org.telegram.utils.roundvideo.RoundVideoDualLayout;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -86,6 +87,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final VideoMessageShapeIsland buttonsPill;
     private final FlashViews.ImageViewInvertable switchCameraButton;
     private final FlashViews.ImageViewInvertable flashButton;
+    private final ImageView dualButton;
+    private final VideoMessageDualIcon dualIcon;
     private final ImageView muteImageView;
     private final FlashViews flashViews;
     private final InstantCameraZoomSlider zoomSlider;
@@ -118,6 +121,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean stopNotificationSent;
     private boolean muted;
     private boolean shapesEnabled;
+    private boolean dualAllowed;
+    private boolean dualOn;
     private int currentShape = RoundVideoShapes.CIRCLE;
     private boolean requestedFrontface = true;
     private boolean sent;
@@ -176,6 +181,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
         flashViews = new FlashViews(context, null, this, null);
         RoundVideoUiHelper.applyFlashSettings(flashViews);
+        dualAllowed = !secretChat && !RoundVideoSession.isDualRuledOutByDevice(context);
         addView(flashViews.backgroundView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT,
                 LayoutHelper.MATCH_PARENT,
@@ -288,6 +294,21 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             });
             return true;
         });
+
+        dualIcon = new VideoMessageDualIcon();
+        dualIcon.setIslandRadius(dp(22));
+        if (resourcesProvider != null && resourcesProvider.isDark()) {
+            dualIcon.setColors(0xFFD0D0D0, 0xFF2C9BF0);
+        }
+        dualButton = new ImageView(context);
+        dualButton.setScaleType(ImageView.ScaleType.CENTER);
+        dualButton.setImageDrawable(dualIcon);
+        dualButton.setContentDescription("Dual camera");
+        dualButton.setVisibility(dualAllowed ? VISIBLE : GONE);
+        dualButton.setEnabled(false);
+        dualButton.setAlpha(0.45f);
+        dualButton.setOnClickListener(view -> toggleDualCamera());
+        buttonsLayout.addView(dualButton, LayoutHelper.createLinear(44, 44));
 
         buttonsPill = new VideoMessageShapeIsland(context);
         buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
@@ -471,6 +492,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         muted = false;
         pendingSend = null;
         finishRequested = false;
+        dualOn = false;
+        dualIcon.setActive(false);
         startedNotificationSent = false;
         stopNotificationSent = false;
         lastVisibleDurationMs = 0L;
@@ -506,10 +529,59 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             session.setShapeRadii(RoundVideoShapes.profile(currentShape).clone());
             session.setPreviewShapeByView(false);
         }
+        updateDualAvailability();
         activeOutputSize = session.getOutputSize();
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
         startAnimation(true, fromPaused);
+    }
+
+    private void updateDualAvailability() {
+        if (dualButton == null) {
+            return;
+        }
+        final boolean available = dualAllowed && session != null && session.isDualPipAvailable();
+        dualButton.setVisibility(dualAllowed ? VISIBLE : GONE);
+        dualButton.setEnabled(available);
+        dualButton.setAlpha(available ? 1f : 0.45f);
+        if (!available && dualOn) {
+            applyDualCameraState(false);
+        }
+    }
+
+    private void toggleDualCamera() {
+        if (session == null || !session.isDualPipAvailable() || !stateInfo.canControlCamera()) {
+            return;
+        }
+        applyDualCameraState(!dualOn);
+    }
+
+    private void applyDualCameraState(boolean enabled) {
+        dualOn = enabled;
+        dualIcon.setActive(enabled);
+        dualIcon.setCorner(RoundVideoDualLayout.TOP_RIGHT);
+        if (session == null) {
+            return;
+        }
+        final float cx = RoundVideoDualLayout.cornerX(
+                RoundVideoDualLayout.TOP_RIGHT,
+                RoundVideoDualLayout.PIP_DISTANCE
+        );
+        final float cy = RoundVideoDualLayout.cornerY(
+                RoundVideoDualLayout.TOP_RIGHT,
+                RoundVideoDualLayout.PIP_DISTANCE
+        );
+        session.setDualPip(
+                enabled,
+                cx,
+                cy,
+                enabled ? RoundVideoDualLayout.PIP_RADIUS : RoundVideoDualLayout.PIP_HIDDEN_RADIUS,
+                enabled ? 1f : 0f,
+                0f
+        );
+        session.setDisplayDual(enabled, false);
+        session.setDisplayPipCorner(RoundVideoDualLayout.TOP_RIGHT);
+        session.setDisplayPipDrag(false, cx, cy);
     }
 
     private void onRoundVideoShapeSelected(int shape) {
@@ -836,6 +908,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         public void onStateChanged(@NonNull RoundVideoSession.StateInfo info) {
             RoundVideoSession.State previous = stateInfo == null ? null : stateInfo.getState();
             stateInfo = info;
+            updateDualAvailability();
             if (previous == RoundVideoSession.State.RECORDING
                     && info.getState() != RoundVideoSession.State.RECORDING) {
                 saveLastCameraBitmap(true);
@@ -892,6 +965,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 @NonNull RoundVideoSession.CameraCapabilities cameraCapabilities
         ) {
             capabilities = cameraCapabilities;
+            updateDualAvailability();
             if (cameraCapabilities.getActiveFacing() != null) {
                 RoundVideoUiHelper.onActiveFacingChanged(cameraCapabilities.getActiveFacing());
             }
