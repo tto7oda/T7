@@ -219,9 +219,14 @@ object T7ProfileCosmetics {
     fun loadCustomBanner(context: Context, account: Int, userId: Long, callback: Consumer<T7LocalBanner?>) {
         val appContext = context.applicationContext
         val ownId = UserConfig.getInstance(account).clientUserId.toLong()
+        val isOwnProfile = userId == ownId
+        val tag = "T7Banner"
+        android.util.Log.i(tag, "loadCustomBanner account=$account userId=$userId isOwnProfile=$isOwnProfile")
         // Resolve the shared public URL for both the owner and visitors. This guarantees
         // that the owner's screen displays the same uploaded object that everyone else sees.
         resolveSelectedValue(appContext, account, userId, "custom_banner_url", Consumer { remoteUrl ->
+            val localUriForLog = if (isOwnProfile) getSelectedValue(appContext, account, userId, "custom_banner_uri") else null
+            android.util.Log.i(tag, "load resolved isOwnProfile=$isOwnProfile remote custom_banner_url=$remoteUrl local custom_banner_uri=$localUriForLog")
             if (!remoteUrl.isNullOrBlank() && (remoteUrl.startsWith("https://") || remoteUrl.startsWith("http://"))) {
                 val extension = Uri.parse(remoteUrl).lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty()
                 var mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension).orEmpty()
@@ -260,6 +265,7 @@ object T7ProfileCosmetics {
                         ?: MimeTypeMap.getSingleton().getMimeTypeFromExtension(uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase().orEmpty())
                         ?: ""
                     if (mime in setOf("image/jpeg", "image/png", "image/webp", "image/gif")) {
+                        android.util.Log.i(tag, "migration upload branch entered mime=$mime uri=$value")
                         // Older builds saved the selected banner URI locally before the
                         // upload/publication flow was reliable. When the owner opens their
                         // profile and no public URL exists, migrate that saved image once.
@@ -271,14 +277,22 @@ object T7ProfileCosmetics {
                                 t7BannerRepublishPending.remove(publishKey)
                                 // uploadCustomBanner persists the public URL and refreshes
                                 // the cache only after both upload and metadata publication succeed.
-                                result.exceptionOrNull()?.let {
-                                    android.util.Log.w("T7ProfileCosmetics", "Saved banner republish failed", it)
+                                result.onSuccess { publicUrl ->
+                                    android.util.Log.i(tag, "migration upload success public_url=$publicUrl")
+                                }.onFailure { error ->
+                                    android.util.Log.e(tag, "migration upload failed: ${error.javaClass.simpleName}: ${error.message}", error)
                                 }
                             }
                         }
                         return@Consumer
+                    } else {
+                        android.util.Log.w(tag, "migration upload branch not entered: unsupported local MIME=$mime uri=$value")
                     }
+                } else {
+                    android.util.Log.i(tag, "migration upload branch not entered: local custom_banner_uri missing")
                 }
+            } else {
+                android.util.Log.i(tag, "migration upload branch not entered: not own profile")
             }
             callback.accept(null)
         })
