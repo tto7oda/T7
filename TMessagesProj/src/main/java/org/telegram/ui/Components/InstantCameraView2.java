@@ -303,7 +303,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         });
         dualCameraButton = new FlashViews.ImageViewInvertable(context);
         dualCameraButton.setScaleType(ImageView.ScaleType.CENTER);
-        dualCameraButton.setContentDescription("Dual camera");
+        dualCameraButton.setContentDescription("Две камеры");
         dualCameraIcon.setIslandRadius(dp(21));
         dualCameraIcon.setCorner(RoundVideoDualLayout.TOP_RIGHT);
         dualCameraButton.setImageDrawable(dualCameraIcon);
