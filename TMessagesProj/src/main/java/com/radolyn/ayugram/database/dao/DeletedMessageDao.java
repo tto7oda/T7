@@ -56,7 +56,7 @@ public interface DeletedMessageDao {
                     OR (date = :beforeDate AND dialogId < :beforeDialogId)
                     OR (date = :beforeDate AND dialogId = :beforeDialogId AND abs(messageId) < abs(:beforeId)))
                   AND (:fromId = 0 OR fromId = :fromId)
-                  AND (:query = '' OR text LIKE '%' || :query || '%' ESCAPE '\\\\')
+                  AND (:query = '' OR text LIKE '%' || :query || '%')
                   AND ((text IS NOT NULL AND text != '')
                     OR (documentSerialized IS NOT NULL AND length(documentSerialized) > 0)
                     OR (mediaPath IS NOT NULL AND mediaPath != '' AND mediaPath != '/'))
@@ -67,7 +67,7 @@ public interface DeletedMessageDao {
             """)
     List<DeletedMessageFull> getMessagesForFeed(long userId, String query, long fromId, int beforeDate, long beforeDialogId, int beforeId, int limit);
 
-    @Query("SELECT COUNT(*) FROM deletedmessage WHERE userId = :userId AND (:fromId = 0 OR fromId = :fromId) AND (:query = '' OR text LIKE '%' || :query || '%' ESCAPE '\\\\') AND ((text IS NOT NULL AND text != '') OR (documentSerialized IS NOT NULL AND length(documentSerialized) > 0) OR (mediaPath IS NOT NULL AND mediaPath != '' AND mediaPath != '/'))")
+    @Query("SELECT COUNT(*) FROM deletedmessage WHERE userId = :userId AND (:fromId = 0 OR fromId = :fromId) AND (:query = '' OR text LIKE '%' || :query || '%') AND ((text IS NOT NULL AND text != '') OR (documentSerialized IS NOT NULL AND length(documentSerialized) > 0) OR (mediaPath IS NOT NULL AND mediaPath != '' AND mediaPath != '/'))")
     int getDeletedCountForAllDialogs(long userId, String query, long fromId);
 
     // Most recently active senders first, with empty/attachment-less snapshots excluded.
