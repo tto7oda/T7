@@ -549,7 +549,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     }
 
     private void toggleDualCamera() {
-        if (session == null || !session.isDualPipAvailable() || !stateInfo.canControlCamera()) {
+        if (session == null || stateInfo == null || !session.isDualPipAvailable() || !stateInfo.canControlCamera()) {
             return;
         }
         applyDualCameraState(!dualOn);
