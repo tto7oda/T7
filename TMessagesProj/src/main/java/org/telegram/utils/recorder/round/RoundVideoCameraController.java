@@ -147,6 +147,7 @@ final class RoundVideoCameraController extends RoundVideoCamera {
     private static final int TORCH_VERIFICATION_RETRY_FRAME = 3;
     private static final int TORCH_VERIFICATION_FAILURE_FRAME = 6;
     private static final long COMMON_START_TIMEOUT_MS = 3_000L;
+    private static final long FIRST_FRAME_TIMEOUT_MS = 2_000L;
 
     private final Context context;
     private final CameraManager cameraManager;
@@ -217,6 +218,9 @@ final class RoundVideoCameraController extends RoundVideoCamera {
     private boolean dualPairSupported;
     /** Dual-active was given up for this session after a failure; never retried. */
     private boolean dualDisabled;
+    /** The GL processor reported the segment's first active camera frame. */
+    private volatile boolean firstFrameReceived;
+    private boolean firstFrameRecoveryAttempted;
     /** The current segment streams both cameras, so a switch only swaps roles. */
     private boolean dualActiveMode;
     private boolean activeDualSessionConfigured;
@@ -295,6 +299,30 @@ final class RoundVideoCameraController extends RoundVideoCamera {
         ));
     };
 
+    private final Runnable firstFrameTimeoutRunnable = this::onFirstFrameTimeout;
+
+    /**
+     * Some camera HALs can stream only the standby camera of a concurrent pair.
+     * Recover once by falling back to one camera or reopening the active camera.
+     */
+    private void onFirstFrameTimeout() {
+        if (!active || stopping || firstFrameReceived || captureSession == null) return;
+        diagnostics.log("active camera first frame timeout: dualActive=" + dualActiveMode
+                + ", captureFrames=" + captureFrames
+                + ", retried=" + firstFrameRecoveryAttempted
+                + ", segmentElapsedMs=" + elapsedMs(segmentStartedNs));
+        if (firstFrameRecoveryAttempted) {
+            reportError(new IllegalStateException("The camera delivered no frames"));
+            return;
+        }
+        firstFrameRecoveryAttempted = true;
+        if (dualActiveMode) {
+            fallbackFromDualMode("active camera delivered no frames", null, false);
+        } else {
+            closeAllAndReopen("active camera delivered no frames", null);
+        }
+    }
+
     RoundVideoCameraController(
             @NonNull Context context,
             @NonNull TextureView previewView,
@@ -341,6 +369,8 @@ final class RoundVideoCameraController extends RoundVideoCamera {
         active = true;
         stopping = false;
         frameRateFallbackAttempted = false;
+        firstFrameReceived = false;
+        firstFrameRecoveryAttempted = false;
         commonStartRecorder = null;
         previewTransformEnabled = true;
         segmentStartedNs = SystemClock.elapsedRealtimeNanos();
@@ -846,8 +876,12 @@ final class RoundVideoCameraController extends RoundVideoCamera {
                 callback::onError
         );
         glProcessor.setFirstFrameListener(() -> {
+            firstFrameReceived = true;
             Handler handler = cameraHandler;
-            if (handler != null) handler.post(this::startRecordingAfterFirstFrame);
+            if (handler != null) handler.post(() -> {
+                handler.removeCallbacks(firstFrameTimeoutRunnable);
+                startRecordingAfterFirstFrame();
+            });
         });
         appliedDisplayRotation = displayRotationDegrees();
         glProcessor.setDisplayRotation(appliedDisplayRotation);
@@ -1518,6 +1552,12 @@ final class RoundVideoCameraController extends RoundVideoCamera {
                                 && pendingWarmSwitchFacing != null;
                         boolean wasSwitch = notifySwitchCompletion && !pendingDualSwitch;
                         submitRepeatingRequest();
+                        if (!firstFrameReceived) {
+                            cameraHandler.removeCallbacks(firstFrameTimeoutRunnable);
+                            cameraHandler.postDelayed(firstFrameTimeoutRunnable, FIRST_FRAME_TIMEOUT_MS);
+                        } else {
+                            startRecordingAfterFirstFrame();
+                        }
                         if (dualActiveMode) activeDualSessionConfigured = true;
                         if (!pendingDualSwitch) notifySwitchCompletion = false;
                         if (wasSwitch) switchingCamera = false;
@@ -2632,6 +2672,8 @@ final class RoundVideoCameraController extends RoundVideoCamera {
 
     private void closeCameraAndSurfaces() {
         cancelCommonStartWait();
+        Handler handler = cameraHandler;
+        if (handler != null) handler.removeCallbacks(firstFrameTimeoutRunnable);
         clearFocusRegion();
         switchingCamera = false;
         afterClose = AfterClose.NONE;
