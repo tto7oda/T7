@@ -32,6 +32,7 @@ import android.widget.TextView
 import androidx.annotation.DrawableRes
 import com.exteragram.messenger.getSectionRadiusDp
 import com.exteragram.messenger.plugins.Plugin
+import com.exteragram.messenger.plugins.PluginIcon
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.pluginsCompactView
 import com.exteragram.messenger.utils.AppUtils
@@ -311,7 +312,7 @@ class PluginCell(context: Context) : FrameLayout(context),
         pluginNameView.isSingleLine = compactMode
         subtitleView.isSingleLine = compactMode
 
-        val showImage = plugin.getPack() != null && plugin.getIndex() >= 0
+        val showImage = plugin.hasIcon()
         val paddingRight =
             if ((compactMode && !plugin.hasError()) || (!compactMode && !showImage && !plugin.hasError())) dp(
                 61f
@@ -341,17 +342,12 @@ class PluginCell(context: Context) : FrameLayout(context),
         val showImage = plugin.getPack() != null && plugin.getIndex() >= 0
         imageView.visibility = if (showImage) VISIBLE else GONE
 
-        if (showImage) {
-            MediaDataController.getInstance(UserConfig.selectedAccount)
-                .setPlaceholderImageByIndex(
-                    imageView,
-                    plugin.getPack(),
-                    plugin.getIndex(),
-                    "100_100"
-                )
-        } else {
-            imageView.setImageDrawable(null)
-        }
+        PluginIcon.load(
+            imageView,
+            plugin.getIcon(),
+            UserConfig.selectedAccount,
+            "100_100"
+        )
 
         pluginNameView.text = plugin.getName()
         subtitleView.text =
