@@ -275,7 +275,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         buttonsPill.setListener(this::onRoundVideoShapeSelected);
         buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
                 LayoutHelper.WRAP_CONTENT,
-                44
+                VideoMessageShapeIsland.CLOSED_DP + 6
         ));
 
         switchCameraButton = new FlashViews.ImageViewInvertable(context);
