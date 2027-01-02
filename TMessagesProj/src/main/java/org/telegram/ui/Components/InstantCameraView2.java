@@ -1134,6 +1134,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 || !stateInfo.canControlCamera() || cameraFlipInProgress) {
             return;
         }
+        if (dualOn) {
+            toggleDualSwap();
+            return;
+        }
         RoundVideoSession.CameraFacing facing =
                 capabilities.getRequestedFacing() == RoundVideoSession.CameraFacing.FRONT
                         ? RoundVideoSession.CameraFacing.BACK
