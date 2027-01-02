@@ -608,6 +608,14 @@ public final class RoundVideoSession {
         }
     };
 
+    /**
+     * Returns true only when the device is known not to support safe dual-camera capture.
+     * Unknown capability is left to the session's real camera-pair negotiation.
+     */
+    public static boolean isDualRuledOutByDevice(@NonNull Context context) {
+        return RoundVideoCameraController.isDualRuledOutByDevice(context);
+    }
+
     private RoundVideoSession(@NonNull Builder builder) {
         requireMainThread();
         Context context = builder.context;
