@@ -48,6 +48,7 @@ import org.telegram.tgnet.tl.TL_payments;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_stats;
 import org.telegram.tgnet.tl.TL_stories;
+import org.telegram.tlgen.*;
 import org.telegram.ui.Components.poll.PollAttachedMediaPack;
 import org.telegram.ui.Stories.MessageMediaStoryFull;
 import org.telegram.ui.Stories.MessageMediaStoryFull_old;
@@ -73,7 +74,7 @@ public class TLRPC {
     public static final int MESSAGE_FLAG_HAS_BOT_ID         = 0x00000800;
     public static final int MESSAGE_FLAG_EDITED             = 0x00008000;
 
-    public static final int LAYER = 233;
+    public static final int LAYER = 239;
 
     public static abstract class EmailVerifyPurpose extends TLObject {
 
@@ -1567,6 +1568,7 @@ public class TLRPC {
         public double video_start_ts;
         public boolean nosound;
         public String video_codec;
+        public TLGen_VideoMessageDisplayMetadata display_metadata;
 
         public static DocumentAttribute TLdeserialize(InputSerializedData stream, int constructor, boolean exception) {
             DocumentAttribute result = null;
@@ -1591,6 +1593,9 @@ public class TLRPC {
                     break;
                 case TL_documentAttributeVideo.constructor:
                     result = new TL_documentAttributeVideo();
+                    break;
+                case TL_documentAttributeVideo_layer238.constructor:
+                    result = new TL_documentAttributeVideo_layer238();
                     break;
                 case TL_documentAttributeVideo_layer187.constructor:
                     result = new TL_documentAttributeVideo_layer187();
@@ -1702,7 +1707,7 @@ public class TLRPC {
     }
 
     public static class TL_documentAttributeVideo extends DocumentAttribute {
-        public static final int constructor = 0x43c57c48;
+        public static final int constructor = 0x34b22519;
 
         public void readParams(InputSerializedData stream, boolean exception) {
             flags = stream.readInt32(exception);
@@ -1721,6 +1726,9 @@ public class TLRPC {
             if (hasFlag(flags, FLAG_5)) {
                 video_codec = stream.readString(exception);
             }
+            if (hasFlag(flags, FLAG_6)) {
+                display_metadata = TLGen_VideoMessageDisplayMetadata.TLdeserialize(stream, stream.readInt32(exception), exception);
+            }
         }
 
         public void serializeToStream(OutputSerializedData stream) {
@@ -1728,6 +1736,7 @@ public class TLRPC {
             flags = setFlag(flags, FLAG_0, round_message);
             flags = setFlag(flags, FLAG_1, supports_streaming);
             flags = setFlag(flags, FLAG_3, nosound);
+            flags = setFlag(flags, FLAG_6, display_metadata != null);
             stream.writeInt32(flags);
             stream.writeDouble(duration);
             stream.writeInt32(w);
@@ -1741,6 +1750,40 @@ public class TLRPC {
             if (hasFlag(flags, FLAG_5)) {
                 stream.writeString(video_codec);
             }
+            if (hasFlag(flags, FLAG_6)) {
+                display_metadata.serializeToStream(stream);
+            }
+        }
+    }
+
+    public static class TL_documentAttributeVideo_layer238 extends TL_documentAttributeVideo {
+        public static final int constructor = 0x43c57c48;
+
+        public void readParams(InputSerializedData stream, boolean exception) {
+            flags = stream.readInt32(exception);
+            round_message = hasFlag(flags, FLAG_0);
+            supports_streaming = hasFlag(flags, FLAG_1);
+            nosound = hasFlag(flags, FLAG_3);
+            duration = stream.readDouble(exception);
+            w = stream.readInt32(exception);
+            h = stream.readInt32(exception);
+            if (hasFlag(flags, FLAG_2)) preload_prefix_size = stream.readInt32(exception);
+            if (hasFlag(flags, FLAG_4)) video_start_ts = stream.readDouble(exception);
+            if (hasFlag(flags, FLAG_5)) video_codec = stream.readString(exception);
+        }
+
+        public void serializeToStream(OutputSerializedData stream) {
+            stream.writeInt32(constructor);
+            flags = setFlag(flags, FLAG_0, round_message);
+            flags = setFlag(flags, FLAG_1, supports_streaming);
+            flags = setFlag(flags, FLAG_3, nosound);
+            stream.writeInt32(flags);
+            stream.writeDouble(duration);
+            stream.writeInt32(w);
+            stream.writeInt32(h);
+            if (hasFlag(flags, FLAG_2)) stream.writeInt32(preload_prefix_size);
+            if (hasFlag(flags, FLAG_4)) stream.writeDouble(video_start_ts);
+            if (hasFlag(flags, FLAG_5)) stream.writeString(video_codec);
         }
     }
 
