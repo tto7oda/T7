@@ -38,6 +38,7 @@ import com.exteragram.messenger.camera.RoundVideoCamera2Helper;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Set;
 
 final class RoundVideoCameraController extends RoundVideoCamera {
@@ -2244,6 +2245,11 @@ final class RoundVideoCameraController extends RoundVideoCamera {
             diagnostics.log("camera dual-active capability: supported=false, reason=API<30");
             return;
         }
+        if (isSamsungExynos()) {
+            dualDisabled = true;
+            diagnostics.log("camera dual-active capability: supported=false, reason=Samsung Exynos camera HAL safety");
+            return;
+        }
         CameraSelection initial = captureSelection();
         RoundVideoSession.CameraFacing otherFacing = initial.facing
                 == RoundVideoSession.CameraFacing.FRONT
@@ -2273,6 +2279,20 @@ final class RoundVideoCameraController extends RoundVideoCamera {
         } finally {
             applySelection(initial);
         }
+    }
+
+    /**
+     * Samsung Exynos camera HALs can crash when a concurrent camera pair is closed and
+     * the logical rear camera changes physical sensors. Keep dual-active disabled there.
+     */
+    private static boolean isSamsungExynos() {
+        if (!"samsung".equalsIgnoreCase(Build.MANUFACTURER)) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return "Samsung".equalsIgnoreCase(Build.SOC_MANUFACTURER);
+        }
+        String hardware = Build.HARDWARE == null ? "" : Build.HARDWARE.toLowerCase(Locale.US);
+        return hardware.contains("exynos") || hardware.startsWith("s5e")
+                || hardware.startsWith("universal");
     }
 
     private static boolean isDualConfigurationCompatible(
