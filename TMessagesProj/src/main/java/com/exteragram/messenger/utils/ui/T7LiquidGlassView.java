@@ -13,7 +13,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -33,7 +32,6 @@ public final class T7LiquidGlassView extends View {
     private float radiusPx;
     private float refractionPx;
     private float rimWidthPx;
-    private Bitmap backdrop;
     private BitmapShader backdropShader;
     @Nullable private Api33Renderer api33Renderer;
 
@@ -62,7 +60,6 @@ public final class T7LiquidGlassView extends View {
      * The bitmap is not recycled or retained outside this view.
      */
     public void setBackdrop(@Nullable Bitmap bitmap) {
-        backdrop = bitmap;
         backdropShader = bitmap == null ? null
                 : new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         if (api33Renderer != null) {
