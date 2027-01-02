@@ -64,6 +64,9 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.TLGen_VideoMessageDisplayMetadata;
+import org.telegram.utils.roundvideo.RoundVideoTimebase;
+import org.telegram.utils.roundvideo.RoundVideoTimeline;
 import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tgnet.tl.TL_stories;
@@ -11653,6 +11656,66 @@ public class MessageObject {
             isRoundVideoCached = type == TYPE_ROUND_VIDEO || isRoundVideoMessage(messageOwner) ? 1 : 2;
         }
         return isRoundVideoCached == 1;
+    }
+
+    private RoundVideoTimeline roundVideoTimeline;
+    private TLGen_VideoMessageDisplayMetadata roundVideoTimelineSource;
+    private int roundVideoTimelineBase;
+
+    /** Display metadata of a round video message; it counts only with round_message set. */
+    public TLGen_VideoMessageDisplayMetadata getVideoDisplayMetadata() {
+        if (!isRoundVideo()) {
+            return null;
+        }
+        final TLRPC.TL_documentAttributeVideo attribute = getRoundVideoAttribute(getDocument());
+        return attribute != null ? attribute.display_metadata : null;
+    }
+
+    private static TLRPC.TL_documentAttributeVideo getRoundVideoAttribute(TLRPC.Document document) {
+        if (document == null || document.attributes == null) {
+            return null;
+        }
+        for (int i = 0; i < document.attributes.size(); i++) {
+            final TLRPC.DocumentAttribute attribute = document.attributes.get(i);
+            if (attribute instanceof TLRPC.TL_documentAttributeVideo && attribute.round_message) {
+                return (TLRPC.TL_documentAttributeVideo) attribute;
+            }
+        }
+        return null;
+    }
+
+    /** Whether this round is drawn by its display metadata rather than as a plain circle. */
+    public boolean hasRoundVideoDisplay() {
+        final TLRPC.Document document = getDocument();
+        return document != null && getRoundVideoTimeline(RoundVideoTimebase.get(document.id)) != null;
+    }
+
+    /** Compiled display metadata, or null for a plain round. */
+    public RoundVideoTimeline getRoundVideoTimeline(int timebase) {
+        final TLGen_VideoMessageDisplayMetadata metadata = getVideoDisplayMetadata();
+        if (metadata == null) {
+            return null;
+        }
+        final int wanted = timebase > 0 ? timebase : RoundVideoTimeline.DEFAULT_TIMEBASE;
+        if (roundVideoTimelineSource != metadata || roundVideoTimelineBase != wanted) {
+            roundVideoTimelineSource = metadata;
+            roundVideoTimelineBase = wanted;
+            roundVideoTimeline = compileRoundVideoTimeline(metadata, wanted);
+        }
+        return roundVideoTimeline;
+    }
+
+    /** Like getRoundVideoTimeline, without the cache, so it may run off the main thread. */
+    public RoundVideoTimeline compileRoundVideoTimeline(int timebase) {
+        return compileRoundVideoTimeline(getVideoDisplayMetadata(), timebase > 0 ? timebase : RoundVideoTimeline.DEFAULT_TIMEBASE);
+    }
+
+    private RoundVideoTimeline compileRoundVideoTimeline(TLGen_VideoMessageDisplayMetadata metadata, int timebase) {
+        final TLRPC.TL_documentAttributeVideo attribute = getRoundVideoAttribute(getDocument());
+        if (metadata == null || attribute == null) {
+            return null;
+        }
+        return RoundVideoTimeline.compile(metadata, attribute.w, attribute.h, timebase);
     }
 
     public boolean shouldAnimateSending() {

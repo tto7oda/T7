@@ -310,7 +310,7 @@ repositories {
 }
 
 dependencies {
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.3.20"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:2.3.21"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0"
     implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0"
     implementation 'androidx.core:core-ktx:1.19.1'
@@ -401,11 +401,15 @@ dependencies {
         exclude group: 'ru.noties', module: 'jlatexmath-android'
     }
 
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-dash")
-    api project(":TMessagesProj_Modules:media3:media-lib-exoplayer-hls")
-    api project(":TMessagesProj_Modules:media3:media-lib-decoder-ffmpeg")
-    api project(":TMessagesProj_Modules:media3:media-lib-session")
+    // Built from TMessagesProj_Modules/media (included build, see settings.gradle).
+    def media3Version = '1.11.1'
+    api "androidx.media3:media3-exoplayer:$media3Version"
+    api "androidx.media3:media3-exoplayer-dash:$media3Version"
+    api "androidx.media3:media3-exoplayer-hls:$media3Version"
+    api "androidx.media3:media3-decoder-ffmpeg:$media3Version"
+    api "androidx.media3:media3-session:$media3Version"
+    api "androidx.media3:media3-effect:$media3Version"
+    api "androidx.media3:media3-transformer:$media3Version"
     api project(':jlatexmath')
 
     fullImplementation 'com.linkedin.dexmaker:dexmaker:2.28.6'
@@ -416,8 +420,8 @@ dependencies {
     compileOnly 'org.checkerframework:checker-qual:4.4.0'
 
     constraints {
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.20") { because("part of kotlin-stdlib") }
-        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.3.20") { because("part of kotlin-stdlib") }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk7:2.3.21") { because("part of kotlin-stdlib") }
+        implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:2.3.21") { because("part of kotlin-stdlib") }
     }
 
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'

@@ -1,6 +1,8 @@
 name: T7 Android Build
 # Includes the free local T7 Plus branch.
 # Build validation after the launcher icon path-case fix.
+# Glass capture and theme-aware fade port validation.
+      # Plugin animated emoji icon compatibility port validation.
 
 on:
   push:
@@ -11,13 +13,16 @@ on:
       - t7/phase5-work
       - t7/plus-free-local
       - t7/settings-plus-cosmetics-fixes
+  pull_request:
+    branches:
+      - t7Gram-release
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:

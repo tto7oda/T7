@@ -363,6 +363,23 @@ public class AyuMessagesController {
         return result;
     }
 
+    /** Paged global feed of deleted messages, with optional text and sender filters. */
+    public List<DeletedMessageFull> getDeletedMessagesForFeed(long userId, String query, long fromId, int beforeDate, long beforeDialogId, int beforeId, int limit) {
+        return deletedMessageDao.getMessagesForFeed(userId, query == null ? "" : query, fromId, beforeDate, beforeDialogId, beforeId, limit);
+    }
+
+    public int getDeletedCountForAllDialogs(long userId, String query, long fromId) {
+        return deletedMessageDao.getDeletedCountForAllDialogs(userId, query == null ? "" : query, fromId);
+    }
+
+    public List<Long> getDeletedSenders(long userId, long dialogId, long topicId) {
+        return deletedMessageDao.getSenders(userId, dialogId, topicId);
+    }
+
+    public List<Long> getDeletedSendersForAllDialogs(long userId) {
+        return deletedMessageDao.getSendersForAllDialogs(userId);
+    }
+
     public boolean importLegacyHistory(int accountId, long dialogId, TLRPC.Message message, int eventType, int eventDate) {
         if (message == null) return true;
         try {

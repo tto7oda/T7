@@ -12284,6 +12284,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         attributeVideo.supports_streaming = true;
                     }
                     attributeVideo.round_message = isRound;
+                    if (isRound && !isEncrypted && videoEditedInfo != null) {
+                        attributeVideo.display_metadata = videoEditedInfo.displayMetadata;
+                    }
                     document.attributes.add(attributeVideo);
                     if (videoEditedInfo != null && videoEditedInfo.notReadyYet) {
                         attributeVideo.w = videoEditedInfo.resultWidth;

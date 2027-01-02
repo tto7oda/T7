@@ -1266,6 +1266,24 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         useRoundForThumb = value;
     }
 
+    /** Draws decoded image frames through a custom mask while ImageReceiver owns loading and fading. */
+    public interface BitmapPainter {
+        void paint(Canvas canvas, Bitmap bitmap, BitmapShader shader, int frameTimeMs, float alpha, int orientation, int invert);
+    }
+
+    private BitmapPainter bitmapPainter;
+    private float painterAlpha;
+    private int painterOrientation;
+    private final AnimatedFileDrawable.FramePainter animationPainter = (canvas, frame, shader, timeMs, paint) -> {
+        if (bitmapPainter != null) {
+            bitmapPainter.paint(canvas, frame, shader, timeMs, painterAlpha, painterOrientation, 0);
+        }
+    };
+
+    public void setBitmapPainter(BitmapPainter painter) {
+        bitmapPainter = painter;
+    }
+
     protected void drawDrawable(Canvas canvas, Drawable drawable, int alpha, BitmapShader shader, int orientation, int invert, int isPressed, BackgroundThreadDrawHolder backgroundThreadDrawHolder) {
         float imageX, imageY, imageH, imageW;
         RectF drawRegion;
@@ -1290,6 +1308,23 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
             roundRadius = this.roundRadius;
         }
         if (!useRoundRadius) roundRadius = emptyRoundRadius;
+        if (bitmapPainter != null && backgroundThreadDrawHolder == null && drawable instanceof BitmapDrawable && !(drawable instanceof RLottieDrawable)) {
+            if (drawable instanceof AnimatedFileDrawable) {
+                final AnimatedFileDrawable animation = (AnimatedFileDrawable) drawable;
+                animation.skipFrameUpdate = skipUpdateFrame;
+                painterAlpha = alpha / 255f;
+                painterOrientation = animation.getOrientation();
+                animation.setFramePainter(animationPainter);
+                animation.draw(canvas);
+                animation.setFramePainter(null);
+            } else {
+                final Bitmap bitmap = ((BitmapDrawable) drawable).getBitmap();
+                if (bitmap != null && !bitmap.isRecycled()) {
+                    bitmapPainter.paint(canvas, bitmap, null, -1, alpha / 255f, orientation, invert);
+                }
+            }
+            return;
+        }
         if (drawable instanceof BitmapDrawable) {
             BitmapDrawable bitmapDrawable = (BitmapDrawable) drawable;
             if (drawable instanceof RLottieDrawable) {

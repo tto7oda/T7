@@ -222,6 +222,9 @@ import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ReplyMessageLine;
 import org.telegram.ui.Components.RichWidgetBlock;
 import org.telegram.ui.Components.RoundVideoPlayingDrawable;
+import org.telegram.utils.roundvideo.RoundVideoRenderer;
+import org.telegram.utils.roundvideo.RoundVideoTimebase;
+import org.telegram.utils.roundvideo.RoundVideoTimeline;
 import org.telegram.ui.Components.SeekBar;
 import org.telegram.ui.Components.SeekBarAccessibilityDelegate;
 import org.telegram.ui.Components.SeekBarWaveform;
@@ -1367,6 +1370,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean nameStatusPressed;
 
     private RoundVideoPlayingDrawable roundVideoPlayingDrawable;
+
+    private RoundVideoRenderer roundVideoRenderer;
+    private final ImageReceiver.BitmapPainter roundVideoPainter = (canvas, bitmap, shader, frameTimeMs, alpha, orientation, invert) -> {
+        if (roundVideoRenderer == null) {
+            return;
+        }
+        roundVideoRenderer.setTime(getRoundVideoTimeline(), Math.max(0, frameTimeMs));
+        roundVideoRenderer.draw(canvas, bitmap, shader, photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageWidth(), alpha, orientation, invert);
+    };
 
     private final BlendedReplyFileText replyFileText = new BlendedReplyFileText();
     private BlendedReplyFileText.AttachType replyAttachType = null;
@@ -25971,6 +25983,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     protected boolean drawPhotoImage(Canvas canvas) {
+        final RoundVideoRenderer shaped = updateRoundVideoRenderer();
+        photoImage.setBitmapPainter(shaped != null ? roundVideoPainter : null);
+        if (shaped != null) {
+            final AnimatedFileDrawable animation = photoImage.getAnimation();
+            final TLRPC.Document document = currentMessageObject != null ? currentMessageObject.getDocument() : null;
+            if (animation != null && animation.getFilePath() != null && document != null) {
+                RoundVideoTimebase.request(document.id, animation.getFilePath(), this::invalidate);
+            }
+        }
         if (currentMessageObject != null && currentMessageObject.isLivePhoto()) {
             final AnimatedFileDrawable animation = photoImage.getAnimation();
             if (animation != null && animation.getDurationMs() > 0) {
@@ -25991,6 +26012,25 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         return photoImage.draw(canvas);
+    }
+
+    private RoundVideoTimeline getRoundVideoTimeline() {
+        final TLRPC.Document document = currentMessageObject != null ? currentMessageObject.getDocument() : null;
+        if (document == null) {
+            return null;
+        }
+        return currentMessageObject.getRoundVideoTimeline(RoundVideoTimebase.get(document.id));
+    }
+
+    /** Renderer set to a metadata-backed frame, or null for a plain round video. */
+    private RoundVideoRenderer updateRoundVideoRenderer() {
+        if (!isRoundVideo || getRoundVideoTimeline() == null) {
+            return null;
+        }
+        if (roundVideoRenderer == null) {
+            roundVideoRenderer = new RoundVideoRenderer();
+        }
+        return roundVideoRenderer;
     }
 
     public boolean areTags() {

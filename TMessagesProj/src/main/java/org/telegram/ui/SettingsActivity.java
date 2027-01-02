@@ -613,7 +613,21 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         subtitleView.setText(sb);
 
-        versionView.setText(AppUtils.getVersionText());
+        android.text.SpannableStringBuilder versionText = new android.text.SpannableStringBuilder();
+        versionText.append(AppUtils.getVersionText());
+        versionText.append("\nОсновано на ");
+        int ayuStart = versionText.length();
+        versionText.append("AyuGram");
+        versionText.setSpan(new android.text.style.URLSpan("https://github.com/AyuGram/AyuGram4A"),
+                ayuStart, versionText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        versionText.append(" и ");
+        int exteraStart = versionText.length();
+        versionText.append("exteraGram");
+        versionText.setSpan(new android.text.style.URLSpan("https://github.com/exteraSquad/exteraGram"),
+                exteraStart, versionText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        versionView.setText(versionText);
+        versionView.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        versionView.setHighlightColor(0x00000000);
     }
 
 

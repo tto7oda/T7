@@ -11,6 +11,7 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -948,6 +949,11 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
             return;
         }
 
+        if (!drawInBackground && framePainter != null) {
+            framePainter.paintFrame(canvas, renderingBuffer.bitmap, null, renderingBuffer.time, paint);
+            return;
+        }
+
         final boolean hasRoundRadius = hasRoundRadius();
         if (!drawInBackground) {
             final Xfermode xfermodeToSet = !hasRoundRadius && renderingBuffer.opaque && paint.getAlpha() == 255 ? SRC_XFERMODE : null;
@@ -1056,6 +1062,30 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
         canvas.scale(sx, sy);
         canvas.drawBitmap(renderingBuffer.bitmap, 0, 0, paint);
         canvas.restore();
+    }
+
+    /** Draws the decoded frame in place of the drawable's own blit; frame updates stay with the drawable. */
+    public interface FramePainter {
+        /** The shader is optional; the frame time is in milliseconds. */
+        void paintFrame(Canvas canvas, Bitmap frame, BitmapShader shader, int timeMs, Paint paint);
+    }
+
+    private FramePainter framePainter;
+
+    @UiThread
+    public void setFramePainter(FramePainter painter) {
+        framePainter = painter;
+    }
+
+    @UiThread
+    public FramePainter getFramePainter() {
+        return framePainter;
+    }
+
+    /** Time of the frame currently drawn, or -1 before the first one. */
+    @UiThread
+    public int getRenderingTimeMs() {
+        return renderingBuffer != null ? renderingBuffer.time : -1;
     }
 
     public long getLastFrameTimestamp() {

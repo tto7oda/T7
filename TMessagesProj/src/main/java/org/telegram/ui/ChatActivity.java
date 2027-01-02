@@ -17886,7 +17886,7 @@ public class ChatActivity extends BaseFragment implements
         }
         getMessagesController().addToPollsQueue(dialog_id, pollsToCheck);
         chatMessagesMetadataController.checkMessages(chatAdapter, maxAdapterPosition, minAdapterPosition, currentTime);
-        if (videoPlayerContainer != null) {
+        if (videoPlayerContainer != null && !paused && fragmentView != null && fragmentView.isAttachedToWindow()) {
             if (!foundTextureViewMessage) {
                 MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
                 if (messageObject != null) {
@@ -25447,7 +25447,7 @@ public class ChatActivity extends BaseFragment implements
             }
             sendSecretMessageRead(messageObject, true);
 
-            if ((messageObject.isRoundVideo() || messageObject.isVideo()) && fragmentView != null && fragmentView.getParent() != null) {
+            if ((messageObject.isRoundVideo() || messageObject.isVideo()) && !paused && fragmentView != null && fragmentView.getParent() != null && fragmentView.isAttachedToWindow()) {
                 if (!messageObject.isVoiceTranscriptionOpen()) {
                     MediaController.getInstance().setTextureView(createTextureView(true), aspectRatioFrameLayout, videoPlayerContainer, true);
                     boolean needScroll = false;
