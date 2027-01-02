@@ -340,6 +340,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public void preparePlayerLoop(Uri videoUri, String videoType, Uri audioUri, String audioType) {
+        shownFrameClock.reset();
         setAudioTrackState(AUDIO_TRACK_STATE_UNKNOWN);
         this.videoQualities = null;
         this.videoQualityToSelect = null;
@@ -435,6 +436,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public void preparePlayer(Uri uri, String type, int priority, long videoByteOffset) {
+        shownFrameClock.reset();
         setAudioTrackState(AUDIO_TRACK_STATE_UNKNOWN);
         this.videoQualities = null;
         this.videoQualityToSelect = null;
@@ -459,6 +461,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public void preparePlayer(ArrayList<Quality> qualities, Quality select) {
+        shownFrameClock.reset();
         setAudioTrackState(AUDIO_TRACK_STATE_UNKNOWN);
         this.videoQualities = qualities;
         this.videoQualityToSelect = select;
