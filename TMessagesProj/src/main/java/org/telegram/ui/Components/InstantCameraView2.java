@@ -256,7 +256,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
         buttonsLayout.setClipChildren(false);
         buttonsLayout.setClipToPadding(false);
-        buttonsLayout.setPadding(dp(6), dp(6), dp(6), dp(6));
         addView(buttonsLayout, LayoutHelper.createFrame(
                 LayoutHelper.WRAP_CONTENT,
                 56,
@@ -267,17 +266,29 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 0
         ));
 
+        buttonsPill = new VideoMessageShapeIsland(context);
+        buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
+        buttonsPill.setPadding(dp(3), dp(3), dp(3), dp(3));
+        buttonsPill.setClipChildren(false);
+        buttonsPill.setClipToPadding(false);
+        buttonsPill.setVisibility(VISIBLE);
+        buttonsPill.setListener(this::onRoundVideoShapeSelected);
+        buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
+                LayoutHelper.WRAP_CONTENT,
+                44
+        ));
+
         switchCameraButton = new FlashViews.ImageViewInvertable(context);
         switchCameraButton.setScaleType(ImageView.ScaleType.CENTER);
         switchCameraButton.setContentDescription(
                 LocaleController.getString(R.string.AccDescrSwitchCamera)
         );
-        buttonsLayout.addView(switchCameraButton, LayoutHelper.createLinear(44, 44));
+        buttonsPill.addView(switchCameraButton, LayoutHelper.createLinear(44, 44));
         switchCameraButton.setOnClickListener(view -> switchCamera());
 
         flashButton = new FlashViews.ImageViewInvertable(context);
         flashButton.setScaleType(ImageView.ScaleType.CENTER);
-        buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
+        buttonsPill.addView(flashButton, LayoutHelper.createLinear(44, 44));
         flashButton.setOnClickListener(view -> toggleFlash());
         flashButton.setOnLongClickListener(view -> {
             if (session == null || stateInfo == null || capabilities == null
@@ -308,19 +319,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         dualButton.setEnabled(false);
         dualButton.setAlpha(0.45f);
         dualButton.setOnClickListener(view -> toggleDualCamera());
-        buttonsLayout.addView(dualButton, LayoutHelper.createLinear(44, 44));
-
-        buttonsPill = new VideoMessageShapeIsland(context);
-        buttonsPill.setOrientation(LinearLayout.HORIZONTAL);
-        buttonsPill.setPadding(dp(3), dp(3), dp(3), dp(3));
-        buttonsPill.setClipChildren(false);
-        buttonsPill.setClipToPadding(false);
-        buttonsPill.setVisibility(GONE);
-        buttonsPill.setListener(this::onRoundVideoShapeSelected);
-        buttonsLayout.addView(buttonsPill, LayoutHelper.createLinear(
-                LayoutHelper.WRAP_CONTENT,
-                44
-        ));
+        buttonsPill.addView(dualButton, LayoutHelper.createLinear(44, 44));
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
@@ -372,10 +371,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             BlurredBackgroundDrawableViewFactory factory,
             BlurredBackgroundColorProvider colorProvider
     ) {
-        BlurredBackgroundDrawable drawable = factory.create(buttonsLayout, colorProvider);
-        drawable.setPadding(dp(6));
-        drawable.setRadius(dp(21));
-        buttonsLayout.setBackground(drawable);
         buttonsPill.setGlass(factory.create(buttonsPill, colorProvider));
         zoomSlider.setBlurBackground(factory.create(zoomSlider, colorProvider));
     }
@@ -508,7 +503,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         currentShape = Utilities.clamp(currentShape, RoundVideoShapes.COUNT - 1, RoundVideoShapes.CIRCLE);
         buttonsPill.setShapesEnabled(shapesEnabled);
         buttonsPill.setSelected(currentShape);
-        buttonsPill.setVisibility(shapesEnabled ? VISIBLE : GONE);
+        buttonsPill.setVisibility(VISIBLE);
         RoundVideoSession.Builder builder = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
                 .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
