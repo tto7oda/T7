@@ -948,6 +948,11 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
             return;
         }
 
+        if (!drawInBackground && framePainter != null) {
+            framePainter.paintFrame(canvas, renderingBuffer.bitmap, renderingBuffer.getShader(0), renderingBuffer.time, paint);
+            return;
+        }
+
         final boolean hasRoundRadius = hasRoundRadius();
         if (!drawInBackground) {
             final Xfermode xfermodeToSet = !hasRoundRadius && renderingBuffer.opaque && paint.getAlpha() == 255 ? SRC_XFERMODE : null;
@@ -1060,6 +1065,17 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     public long getLastFrameTimestamp() {
         return lastTimeStamp;
+    }
+
+    /** Draws the decoded frame through a custom renderer without taking over frame decoding. */
+    public interface FramePainter {
+        void paintFrame(Canvas canvas, Bitmap frame, BitmapShader shader, int timeMs, Paint paint);
+    }
+
+    private FramePainter framePainter;
+
+    public void setFramePainter(FramePainter painter) {
+        framePainter = painter;
     }
 
     @Override
