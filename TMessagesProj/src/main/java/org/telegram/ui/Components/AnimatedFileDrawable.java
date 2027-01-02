@@ -1068,6 +1068,11 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
         return lastTimeStamp;
     }
 
+    /** Presentation time of the decoded frame currently drawn by draw(). */
+    public int getRenderingTimeMs() {
+        return renderingBuffer != null ? renderingBuffer.time : -1;
+    }
+
     /** Draws the decoded frame through a custom renderer without taking over frame decoding. */
     public interface FramePainter {
         void paintFrame(Canvas canvas, Bitmap frame, BitmapShader shader, int timeMs, Paint paint);
