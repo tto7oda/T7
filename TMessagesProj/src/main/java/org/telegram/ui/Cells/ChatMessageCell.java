@@ -128,6 +128,9 @@ import org.telegram.messenger.BotInlineKeyboard;
 import org.telegram.messenger.ChatMessageSharedResources;
 import org.telegram.messenger.ChatObject;
 import org.telegram.utils.code.highlight.CodeHighlighting;
+import org.telegram.utils.roundvideo.RoundVideoRenderer;
+import org.telegram.utils.roundvideo.RoundVideoTimebase;
+import org.telegram.utils.roundvideo.RoundVideoTimeline;
 import org.telegram.utils.twidget.WidgetSandboxTheme;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -1225,6 +1228,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean drawRadialCheckBackground;
     int[] pollPhotoImageRadius = new int[4];
     ImageReceiver photoImage;
+    private RoundVideoRenderer roundVideoRenderer;
+    private final ImageReceiver.BitmapPainter roundVideoPainter = (canvas, bitmap, shader, frameTimeMs, alpha, orientation, invert) -> {
+        if (roundVideoRenderer == null) return;
+        roundVideoRenderer.setTime(getRoundVideoTimeline(), Math.max(0, frameTimeMs));
+        roundVideoRenderer.draw(canvas, bitmap, shader, photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageWidth(), alpha, orientation, invert);
+    };
     ImageReceiver blurredPhotoImage;
     private ColorMatrixColorFilter fancyBlurFilter;
     private AvatarDrawable contactAvatarDrawable;
@@ -25971,6 +25980,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     protected boolean drawPhotoImage(Canvas canvas) {
+        final RoundVideoRenderer shaped = updateRoundVideoRenderer();
+        photoImage.setBitmapPainter(shaped != null ? roundVideoPainter : null);
+        if (shaped != null) {
+            final AnimatedFileDrawable animation = photoImage.getAnimation();
+            if (animation != null && animation.getFilePath() != null && currentMessageObject != null
+                    && currentMessageObject.getDocument() != null) {
+                RoundVideoTimebase.request(currentMessageObject.getDocument().id, animation.getFilePath(), this::invalidate);
+            }
+        }
         if (currentMessageObject != null && currentMessageObject.isLivePhoto()) {
             final AnimatedFileDrawable animation = photoImage.getAnimation();
             if (animation != null && animation.getDurationMs() > 0) {
@@ -25991,6 +26009,35 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         return photoImage.draw(canvas);
+    }
+
+    private RoundVideoTimeline getRoundVideoTimeline() {
+        final TLRPC.Document document = currentMessageObject != null ? currentMessageObject.getDocument() : null;
+        if (document == null) return null;
+        return currentMessageObject.getRoundVideoTimeline(RoundVideoTimebase.get(document.id));
+    }
+
+    /** Renderer set to the frame on screen, or null for a plain round. */
+    private RoundVideoRenderer updateRoundVideoRenderer() {
+        if (!isRoundVideo) return null;
+        final RoundVideoTimeline timeline = getRoundVideoTimeline();
+        if (timeline == null) return null;
+        if (roundVideoRenderer == null) roundVideoRenderer = new RoundVideoRenderer();
+        long timeMs = isRoundShownByPlayer()
+                ? MediaController.getInstance().getShownFrameMs(currentMessageObject)
+                : -1;
+        if (timeMs < 0) {
+            final AnimatedFileDrawable animation = photoImage.getAnimation();
+            timeMs = animation != null ? animation.getRenderingTimeMs() : 0;
+        }
+        roundVideoRenderer.setTime(timeline, Math.max(0, timeMs));
+        return roundVideoRenderer;
+    }
+
+    private boolean isRoundShownByPlayer() {
+        return currentMessageObject != null
+                && MediaController.getInstance().isPlayingMessage(currentMessageObject)
+                && MediaController.getInstance().isVideoDrawingReady();
     }
 
     public boolean areTags() {
