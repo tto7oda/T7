@@ -7,6 +7,7 @@ on:
     branches:
       - t7Gram-release
       - main
+      - t7/exteragram-13.5.0
       - t7/phase5-work
       - t7/plus-free-local
       - t7/settings-plus-cosmetics-fixes
