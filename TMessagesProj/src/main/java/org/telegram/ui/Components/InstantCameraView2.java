@@ -292,6 +292,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         });
 
         shapeIsland = new VideoMessageShapeIsland(context);
+        shapeIsland.setContentDescription("Форма видеосообщения");
         shapeIsland.setShapesEnabled(!secretChat);
         shapeIsland.setSelected(currentShape);
         shapeIsland.setListener(shape -> {
