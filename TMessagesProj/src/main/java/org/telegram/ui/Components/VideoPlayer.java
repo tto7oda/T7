@@ -100,6 +100,7 @@ import org.telegram.messenger.chromecast.ChromecastMedia;
 import org.telegram.messenger.chromecast.ChromecastMediaVariations;
 import org.telegram.messenger.secretmedia.ExtendedDefaultDataSourceFactory;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.utils.roundvideo.ShownFrameClock;
 import org.telegram.ui.Stories.recorder.StoryEntry;
 
 import java.io.File;
@@ -256,6 +257,8 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     private Looper looper;
+    private final ShownFrameClock shownFrameClock = new ShownFrameClock();
+
     public void setLooper(Looper looper) {
         this.looper = looper;
     }
@@ -293,6 +296,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
                 builder.setLooper(looper);
             }
             player = builder.build();
+            player.setVideoFrameMetadataListener(shownFrameClock);
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -1671,6 +1675,13 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
         return player != null ? player.getCurrentPosition() : 0;
     }
 
+    /** Timestamp of the frame actually released to the surface, not the ahead-running player clock. */
+    public long getShownFrameTimeMs() {
+        final long position = getCurrentPosition();
+        final long shown = shownFrameClock.getShownFrameMs(System.nanoTime());
+        return shown < 0 || Math.abs(shown - position) > 500 ? position : shown;
+    }
+
     public boolean isMuted() {
         return player != null && player.getVolume() == 0.0f;
     }
@@ -1710,6 +1721,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public void seekTo(long positionMs, boolean fast) {
+        shownFrameClock.reset();
         if (player != null) {
             player.setSeekParameters(fast ? SeekParameters.CLOSEST_SYNC : SeekParameters.EXACT);
             player.seekTo(positionMs);
@@ -1717,6 +1729,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     }
 
     public void seekTo(long positionMs, boolean fast, Runnable whenDone) {
+        shownFrameClock.reset();
         if (player != null) {
             if (whenDone != null) {
                 seekFinishedListeners.add(whenDone);
